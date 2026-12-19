@@ -8957,17 +8957,23 @@ shCss.textContent='.shGrid2{display:grid;grid-template-columns:repeat(3,minmax(0
 '.shCell .bd{position:absolute;top:4px;right:4px;min-width:20px;padding:0 6px;border-radius:999px;background:#e0a420;color:#3a2600;font:700 11px/18px var(--f-display)}'+
 '.shPop .shImg{width:150px;height:150px}.shPop .shIn{width:200px}.shPop .pr{display:flex;align-items:center;gap:6px;color:#ffd978;font-weight:700}.shPop .pr img,.shPop .pr i{width:20px;height:20px;font-style:normal}'+
 '.shPop .sub{font-size:12px;color:#9fb0bb;text-align:center}';
-shCss.textContent+='.shCell .cd,.shPop .cd{font-size:11px;line-height:1.3;color:#ff9f7a;font-weight:700;font-variant-numeric:tabular-nums;text-align:center}.shPop .cdEnd{font-size:11px;color:#9fb0bb;text-align:center}';
+shCss.textContent+='.shCell .cd,.shPop .cd{position:static;height:auto;border-radius:0;background:none;box-shadow:none;display:block;width:100%;font-size:12px;line-height:1.2;color:#ff9f7a;font-weight:700;font-variant-numeric:tabular-nums;text-align:center;letter-spacing:.3px}.shPop .cd{width:auto;font-size:14px}.shPop .cdEnd{font-size:11px;color:#9fb0bb;text-align:center}';
 document.head.appendChild(shCss);
 /* ---- นับถอยหลังเวลาขาย (เวลาไทย UTC+7) ---- */
 function cdFmt(ms){
  var s=Math.max(0,Math.floor(ms/1000)),d=Math.floor(s/86400),h=Math.floor(s%86400/3600),mi=Math.floor(s%3600/60),se=s%60;
  function z(x){return (x<10?'0':'')+x}
- return 'เหลือเวลา '+(d>0?d+' วัน ':'')+z(h)+':'+z(mi)+':'+z(se);
+ return (d>0?d+':':'')+z(h)+':'+z(mi)+':'+z(se);
 }
 function cdThai(u){
  var d=new Date(u+7*3600000);function z(x){return (x<10?'0':'')+x}
  return z(d.getUTCDate())+'/'+z(d.getUTCMonth()+1)+'/'+d.getUTCFullYear()+' '+z(d.getUTCHours())+':'+z(d.getUTCMinutes())+' น. (เวลาไทย)';
+}
+function sbImgFb(im,dir,name){
+ var base=name.replace(/\.[^.]+$/,''),ext=(name.match(/\.[^.]+$/)||['.png'])[0];
+ var list=[name,base+'.webp',base+'.jpg',base+'.jpeg',base+'.PNG',base.toLowerCase()+ext,base.replace(/_box$/,'')+ext,base.replace(/_box$/,'_mystic_box')+ext].filter(function(x,i,a){return a.indexOf(x)===i}),i=0;
+ im.addEventListener('error',function(){i++;if(i<list.length)im.src=sbPub(dir,list[i]);else{im.style.visibility='hidden'}});
+ im.src=sbPub(dir,list[0]);
 }
 function cdEl(u){var e=E('span','cd',cdFmt(u-Date.now()));e.dataset.until=String(u);return e}
 setInterval(function(){
@@ -8975,7 +8981,7 @@ setInterval(function(){
  var gone=false;
  els.forEach(function(e){
   var l=(+e.dataset.until)-Date.now();
-  if(l<=0){e.removeAttribute('data-until');e.textContent='หมดเวลาขายแล้ว';gone=true;var pp=e.closest('.shPop');if(pp)pp.remove()}
+  if(l<=0){e.removeAttribute('data-until');e.textContent='00:00:00';gone=true;var pp=e.closest('.shPop');if(pp)pp.remove()}
   else e.textContent=cdFmt(l);
  });
  if(gone){try{if(!sbg.hidden)drawShop()}catch(x){}}
@@ -8985,13 +8991,13 @@ var COMMON_P=[{l:'Luffy Nikka Skin',c:'#ffd700'}].concat(MONEY_P);
 function shopItems(){
  var SHOP_END=Date.UTC(2026,11,19,16,59,59,999);
  var l=[{name:CHEST,price:PRICE,prizes:COMMON_P,sale:Date.now()<=SHOP_END,until:SHOP_END,
-  src:function(){return sbPub('shop','common_treasure.png')},
+  src:function(){return sbPub('shop','common_treasure.png')},dir:'shop',file:'common_treasure.png',
   owned:function(n){return rec(n).chest||0},
   add:function(n,q){rec(n).chest=(rec(n).chest||0)+q},
   open:function(n){openChest(n)}}];
  BOXES.forEach(function(box){
   l.push({name:box.name,price:box.price,sale:box.sale===true&&(!box.until||Date.now()<=box.until),until:box.until||0,prizes:boxPrizes(box),
-   src:function(){return sbPub(box.dir||'shop',box.img)},
+   src:function(){return sbPub(box.dir||'shop',box.img)},dir:box.dir||'shop',file:box.img,
    owned:function(n){return bxMap(rec(n))[box.id]||0},
    add:function(n,q){var b=bxMap(rec(n));b[box.id]=(b[box.id]||0)+q},
    open:function(n){openBox(n,box)}});
@@ -9003,10 +9009,11 @@ function shopPop(n,it){
  function fill(){
   ov.textContent='';
   var bal=window.cdCoins.get(n),own=it.owned(n);
+  if(it.until)ov.appendChild(cdEl(it.until));
   ov.appendChild(E('b','',it.name));
-  var im=document.createElement('img');im.className='shImg';im.alt=it.name;im.src=it.src();ov.appendChild(im);
+  var im=document.createElement('img');im.className='shImg';im.alt=it.name;if(it.file)sbImgFb(im,it.dir,it.file);else im.src=it.src();ov.appendChild(im);
   var pr=E('span','pr');pr.appendChild(coinIco());pr.appendChild(E('span','',num(it.price)+' เบรี'));ov.appendChild(pr);
-  if(it.until){ov.appendChild(cdEl(it.until));ov.appendChild(E('span','cdEnd','ขายถึง '+cdThai(it.until)))}
+  if(it.until){ov.appendChild(E('span','cdEnd','ขายถึง '+cdThai(it.until)))}
   ov.appendChild(E('span','sub','ของในกล่องนี้'));
   ov.appendChild(prizeRows(it.prizes));
   ov.appendChild(E('span','sub','ถ้าได้สกินที่มีอยู่แล้ว: โอกาสดรอป 1.5% ลงไปได้ 100,000 เบรี · สูงกว่านั้นได้ 50,000 เบรี'));
@@ -9041,10 +9048,10 @@ drawShop=function(){
  if(!onSale.length)sbx.appendChild(E('p','pfNote','ขณะนี้ไม่มีกล่องวางขายในร้านค้า'));
  onSale.forEach(function(it){
   var c=document.createElement('button');c.type='button';c.className='shCell';c.setAttribute('aria-label',it.name+' · ดูรายละเอียดและซื้อ');
-  var im=document.createElement('img');im.className='shImg';im.alt='';im.src=it.src();c.appendChild(im);
+  if(it.until)c.appendChild(cdEl(it.until));
+  var im=document.createElement('img');im.className='shImg';im.alt='';if(it.file)sbImgFb(im,it.dir,it.file);else im.src=it.src();c.appendChild(im);
   c.appendChild(E('b','',it.name));
   var pr=E('span','pr');pr.appendChild(coinIco());pr.appendChild(E('span','',num(it.price)));c.appendChild(pr);
-  if(it.until)c.appendChild(cdEl(it.until));
   var k=it.owned(n);if(k>0)c.appendChild(E('span','bd',String(k)));
   c.addEventListener('click',function(){shopPop(n,it)});
   grid.appendChild(c);
