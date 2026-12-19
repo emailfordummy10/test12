@@ -13528,12 +13528,18 @@ html body.cdLobby .setup{padding-bottom:calc(8px + min(env(safe-area-inset-botto
 })();
 </script>
 
-<!-- ===== แก้: วิดีโอพื้นหลังหาย + ปุ่มล่างสูงเกิน (เพิ่มท้ายไฟล์) ===== -->
+<!-- ===== แก้: วิดีโอพื้นหลังหาย + ปุ่มล่างสูงเกิน/แถบดำล่าง iOS (เพิ่มท้ายไฟล์) ===== -->
 <style id="cdBgBtnFix">
-/* body ต้องโปร่งใส ไม่งั้นบังวิดีโอ (html มีสีพื้นแล้ว body จึงไม่ถูกส่งไป canvas) */
+/* body ต้องโปร่งใส ไม่งั้นบังวิดีโอ */
 html body,html body.cdLobby{background:transparent!important}
-/* ปุ่มล่าง (Shop / Rank Match / ออนไลน์) ลดลงมา — ปรับตัวเลขตรงนี้ได้ถ้าอยากต่ำ/สูงกว่านี้ */
-:root{--btnDrop:34px}
-html body.cdLobby .setup{bottom:calc(-1 * var(--btnDrop))!important;padding-bottom:calc(8px + min(env(safe-area-inset-bottom,0px),10px))!important}
+/* iOS: html เคยถูก overflow-x:clip ตัดที่ความสูง innerHeight ทำให้วิดีโอ/ปุ่มขาดเป็นแถบดำด้านล่าง
+   -> ยกเลิกการตัด แล้วดันปุ่มลงไปชนขอบจอจริง (ส่วนต่าง = --bg-h - --app-h ที่สคริปต์เดิมคำนวณไว้) */
+html.cdIOS{overflow-x:hidden!important}
+html.cdIOS body{overflow-x:hidden!important}
+html.cdIOS:has(body.cdLobby){height:var(--bg-h)!important}
+html.cdIOS body.cdLobby .setup{bottom:calc(-1 * max(0px, var(--bg-h) - var(--app-h)))!important}
+html.cdIOS #cdBgVid{height:var(--bg-h)!important}
+/* Android/อื่นๆ: ปุ่มล่างชิดขอบล่างของหน้าเว็บ ไม่ถูกตัด และเว้นขอบล่างเพิ่มเล็กน้อย */
+html:not(.cdIOS) body.cdLobby .setup{bottom:0!important;padding-bottom:calc(14px + min(env(safe-area-inset-bottom,0px),10px))!important}
 </style>
 </body></html>
