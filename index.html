@@ -29,7 +29,21 @@
 <!-- ===== วิดีโอพื้นหลัง (ส่วนที่เพิ่มเข้ามา — ไม่แก้โค้ดเดิม) =====
      ใช้ loading_bg.mp4 เป็นพื้นหลังตลอดทั้งเกม (หน้าโหลด -> เลือกโปรไฟล์ -> ล็อบบี้ -> ตอนเล่น) ไม่มีเสียง เพลงเดิมทำงานตามปกติ
      แสดงทีละหน้า: หน้าโหลด / หน้า Login-เลือกโปรไฟล์ / หน้าล็อบบี้ ไม่ซ้อนกัน -->
-<video id="cdBgVid" src="loading_bg.mp4" autoplay muted loop playsinline preload="auto" aria-hidden="true" tabindex="-1" disablepictureinpicture disableremoteplayback></video>
+<video id="cdBgVid" autoplay muted loop playsinline preload="auto" aria-hidden="true" tabindex="-1" disablepictureinpicture disableremoteplayback></video>
+<script>
+/* พื้นหลัง: 18:00-06:00 น. (เวลาไทย) ใช้ bg_night.mp4 · 06:01-17:59 น. ใช้ loading_bg.mp4 */
+(function(){
+  var v=document.getElementById('cdBgVid');if(!v)return;
+  var DAY='loading_bg.mp4',NIGHT='bg_night.mp4',cur='';
+  function want(){var d=new Date(Date.now()+7*3600000),m=d.getUTCHours()*60+d.getUTCMinutes();return (m>=1080||m<=360)?NIGHT:DAY}
+  function apply(){
+    var w=want();if(w===cur)return;cur=w;
+    v.src=w;try{v.load();var p=v.play();if(p&&p.catch)p.catch(function(){})}catch(e){}
+  }
+  v.addEventListener('error',function(){if(cur===NIGHT){cur=DAY;v.src=DAY;try{v.load();var p=v.play();if(p&&p.catch)p.catch(function(){})}catch(e){}}});
+  apply();setInterval(apply,30000);
+})();
+</script>
 <style>
 #cdBgVid{position:fixed;left:0;top:0;width:100vw;height:100vh;height:100dvh;object-fit:cover;z-index:-1;pointer-events:none;background:#0b1115}
 /* เมื่อวิดีโอเล่นได้จริง หน้าโหลดและหน้า Login จะโปร่งใสเพื่อเห็นวิดีโอ (ตัวหนังสือ/ปุ่มยังอยู่ด้านบนเหมือนเดิม) */
