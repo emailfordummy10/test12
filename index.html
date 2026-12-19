@@ -13306,49 +13306,20 @@ setInterval(function(){if(fm&&!fm.hidden&&!gOpen())draw()},3000);
       });
   }
 
-  function openInfo(c,kind){
-    inf.textContent='';
-    var bx=h('div','gdBox sm');
-    bx.appendChild(head(inf,c.name,false));
-    var big=h('div','gdBig'),im=new Image();im.src=c.src;im.alt=c.name;big.appendChild(im);bx.appendChild(big);
-    var s1=sec('ข้อมูลการ์ด');
-    if(kind==='char'){
-      s1.appendChild(kv('ประเภท','การ์ดตัวละคร'));
-      s1.appendChild(kv('HP',String(c.hp>0?c.hp:BASE_HP)));
-      s1.appendChild(kv('จำนวนท่า',String((c.moves||[]).filter(cdMvOk).length)));
-      var sk=skillsOf(c);
-      s1.appendChild(kv('การ์ดสกิลของตัวนี้',sk.length?sk.length+' ใบ':'ไม่มี'));
-      bx.appendChild(s1);
-      var s2=sec('สกิลตัวละคร');
-      (c.moves||[]).filter(cdMvOk).forEach(function(m){s2.appendChild(moveBlock(m,c.name))});
-      if(!(c.moves||[]).filter(cdMvOk).length)s2.appendChild(h('div','gdNote','ยังไม่มีข้อมูลท่า'));
-      s2.appendChild(h('div','gdNote','ใช้ได้ตามจำนวนครั้งต่อเทิร์นที่เกมกำหนด (สกิลตัวละครและการโจมตีนับโควตาโจมตีของเทิร์น)'));
-      bx.appendChild(s2);
-      var ps=passives(c);
-      if(ps.length){var s3=sec('พาสซีฟ');ps.forEach(function(t){s3.appendChild(h('div','gdTx',t))});bx.appendChild(s3)}
-    }else{
-      s1.appendChild(kv('ประเภท','การ์ดสกิล'));
-      s1.appendChild(kv('จำนวนท่า',String((c.moves||[]).filter(cdMvOk).length)));
-      s1.appendChild(kv('การใช้งาน',c.once?'ใช้ได้ครั้งเดียวต่อเกม':'ใช้ได้หลายครั้ง (ตามโควตาสกิลของเทิร์น)'));
-      var ow=charsOf(c);
-      s1.appendChild(kv('ตัวละครที่ใช้',ow.length?ow.map(function(x){return x.name}).join(', '):'ใช้ได้ทุกทีม (ไม่ผูกกับตัวละครใด)'));
-      bx.appendChild(s1);
-      var s2b=sec('สกิลในการ์ด');
-      (c.moves||[]).filter(cdMvOk).forEach(function(m){s2b.appendChild(moveBlock(m,c.name))});
-      bx.appendChild(s2b);
+  function tipSection(c,getTips,key){
       var s4=sec('คำแนะนำในการใช้');s4.classList.add('ed');
       tipInit();
-      var tipKey=tipId(c.name),editing=false;
+      var tipKey=key,editing=false;
       var edBtn=h('button','gdEd','✎');edBtn.type='button';edBtn.setAttribute('aria-label','แก้ไขคำแนะนำ');edBtn.title='แก้ไขคำแนะนำ';
       s4.appendChild(edBtn);
       var tipBody=h('div','');tipBody.style.cssText='display:flex;flex-direction:column;gap:0';
       s4.appendChild(tipBody);
-      function autoText(){return skillTips(c).map(function(tp){return tp[0]+': '+tp[1]}).join('\n')}
+      function autoText(){return getTips(c).map(function(tp){return tp[0]+': '+tp[1]}).join('\n')}
       function showTips(){
         editing=false;tipBody.textContent='';edBtn.hidden=false;
         var cu=tipText(tipKey);
         if(cu){tipBody.appendChild(h('div','gdTx',cu));return}
-        skillTips(c).forEach(function(tp){
+        getTips(c).forEach(function(tp){
           var row=h('div','gdTx','');
           var b=document.createElement('b');b.textContent=tp[0];
           row.appendChild(b);row.appendChild(document.createTextNode(' '+tp[1]));
@@ -13405,6 +13376,49 @@ setInterval(function(){if(fm&&!fm.hidden&&!gOpen())draw()},3000);
       edBtn.addEventListener('click',function(){if(tipUnlocked||window.__cdPinOk)editTips();else askPin()});
       tipCur=function(){if(!editing&&tipBody.isConnected)showTips()};
       showTips();
+      return s4;
+  }
+  function charTips(c){
+    var tips=[],mv=(c.moves||[]).filter(cdMvOk);
+    tips.push(['ดูโควตาโจมตี','สกิลตัวละครและโจมตีปกติใช้โควตาโจมตีของเทิร์นร่วมกัน เลือกท่าที่คุ้มที่สุดในเทิร์นนั้น อย่าใช้โควตาไปกับท่าที่เบากว่า']);
+    mv.forEach(function(m){moveTips(m,c).forEach(function(x){tips.push(['ท่า '+m.n,x])})});
+    if(passives(c).length)tips.push(['พาสซีฟ','พาสซีฟทำงานเองตลอดเวลาที่อยู่ในสนาม จัดตำแหน่งและปกป้องตัวนี้ให้อยู่รอดนานที่สุดเพื่อใช้ประโยชน์เต็มที่']);
+    var n=skillsOf(c).length;
+    if(n)tips.push(['การ์ดสกิลของตัวนี้','มีการ์ดสกิล '+n+' ใบ ต้องให้ตัวนี้อยู่ในสนามและยังไม่ตายจึงจะได้การ์ดสกิลมาใช้ ถ้ามันเสี่ยงตายให้ใช้การ์ดสกิลก่อน']);
+    return tips;
+  }
+  function openInfo(c,kind){
+    inf.textContent='';
+    var bx=h('div','gdBox sm');
+    bx.appendChild(head(inf,c.name,false));
+    var big=h('div','gdBig'),im=new Image();im.src=c.src;im.alt=c.name;big.appendChild(im);bx.appendChild(big);
+    var s1=sec('ข้อมูลการ์ด');
+    if(kind==='char'){
+      s1.appendChild(kv('ประเภท','การ์ดตัวละคร'));
+      s1.appendChild(kv('HP',String(c.hp>0?c.hp:BASE_HP)));
+      s1.appendChild(kv('จำนวนท่า',String((c.moves||[]).filter(cdMvOk).length)));
+      var sk=skillsOf(c);
+      s1.appendChild(kv('การ์ดสกิลของตัวนี้',sk.length?sk.length+' ใบ':'ไม่มี'));
+      bx.appendChild(s1);
+      var s2=sec('สกิลตัวละคร');
+      (c.moves||[]).filter(cdMvOk).forEach(function(m){s2.appendChild(moveBlock(m,c.name))});
+      if(!(c.moves||[]).filter(cdMvOk).length)s2.appendChild(h('div','gdNote','ยังไม่มีข้อมูลท่า'));
+      s2.appendChild(h('div','gdNote','ใช้ได้ตามจำนวนครั้งต่อเทิร์นที่เกมกำหนด (สกิลตัวละครและการโจมตีนับโควตาโจมตีของเทิร์น)'));
+      bx.appendChild(s2);
+      var ps=passives(c);
+      if(ps.length){var s3=sec('พาสซีฟ');ps.forEach(function(t){s3.appendChild(h('div','gdTx',t))});bx.appendChild(s3)}
+      bx.appendChild(tipSection(c,charTips,'c-'+tipId(c.name)));
+    }else{
+      s1.appendChild(kv('ประเภท','การ์ดสกิล'));
+      s1.appendChild(kv('จำนวนท่า',String((c.moves||[]).filter(cdMvOk).length)));
+      s1.appendChild(kv('การใช้งาน',c.once?'ใช้ได้ครั้งเดียวต่อเกม':'ใช้ได้หลายครั้ง (ตามโควตาสกิลของเทิร์น)'));
+      var ow=charsOf(c);
+      s1.appendChild(kv('ตัวละครที่ใช้',ow.length?ow.map(function(x){return x.name}).join(', '):'ใช้ได้ทุกทีม (ไม่ผูกกับตัวละครใด)'));
+      bx.appendChild(s1);
+      var s2b=sec('สกิลในการ์ด');
+      (c.moves||[]).filter(cdMvOk).forEach(function(m){s2b.appendChild(moveBlock(m,c.name))});
+      bx.appendChild(s2b);
+      var s4=tipSection(c,skillTips,tipId(c.name));
       bx.appendChild(s4);
     }
     inf.appendChild(bx);inf.hidden=false;
