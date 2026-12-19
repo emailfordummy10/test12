@@ -13053,9 +13053,9 @@ document.addEventListener('keydown',function(e){if(e.key==='Escape'){if(gm)gm.hi
   b.appendChild(E('span','lb','เพื่อน'));
   badge=E('span','bd','1');badge.hidden=true;b.appendChild(badge);
   b.addEventListener('click',openFriends);
-  side.insertBefore(b,side.firstChild); /* อยู่บนสุด เหนือรางวัลล็อกอิน */
+  side.insertBefore(b,side.firstChild); /* เพื่อน: ต่อจากปุ่มคู่มือ เหนือรางวัลล็อกอิน */
   /* ยกทั้งคอลัมน์ขึ้น 1 ช่อง ให้รางวัลล็อกอินอยู่ตำแหน่งเดิม ไม่ถูกต้นไม้บัง */
-  function lift(){var h=b.offsetHeight;if(!h)return;var g=parseFloat(getComputedStyle(side).rowGap)||14;side.style.marginTop=(-(h+g))+'px'}
+  function lift(){var h=b.offsetHeight;if(!h)return;var g=parseFloat(getComputedStyle(side).rowGap)||14;side.style.marginTop=(-((side.children.length-1)*(h+g)))+'px'}
   setInterval(lift,1000);window.addEventListener('resize',lift);lift();
 })();
 var lastMe='';
@@ -13065,6 +13065,217 @@ setInterval(function(){
 },1000);
 setInterval(function(){if(mine())loadGifts()},10000);
 setInterval(function(){if(fm&&!fm.hidden&&!gOpen())draw()},3000);
+})();
+/* ===================== คู่มือการ์ด (ปุ่มฝั่งขวา เหนือปุ่มเพื่อน) =====================
+   อ่านข้อมูลจากกองการ์ดจริงของเกม (deck) · จับคู่การ์ดสกิลกับตัวละครด้วย nameMatch เหมือนตอนสุ่มการ์ดขึ้นมือ
+   คำอธิบายท่าอ่านจากตาราง CAST_LABEL / CAST_SHORT ของเกมเอง จึงตรงกับที่เกมทำงานจริงเสมอ */
+(function(){
+  function h(tag,cls,txt){var e=document.createElement(tag);if(cls)e.className=cls;if(txt!==undefined&&txt!==null)e.textContent=txt;return e}
+  var css=document.createElement('style');
+  css.textContent=[
+    '.gdM{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(5,9,12,.82);padding:max(16px,env(safe-area-inset-top,0px)) 16px max(16px,env(safe-area-inset-bottom,0px))}',
+    '.gdM[hidden]{display:none!important}',
+    '#gdPg{z-index:7000}#gdCh{z-index:7100}#gdIn{z-index:7200}',
+    '.gdBox{position:relative;width:min(560px,100%);max-height:100%;overflow:auto;background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:14px 16px 18px;display:flex;flex-direction:column;gap:14px;box-shadow:0 14px 50px #000a;color:var(--fg);text-align:left}',
+    '.gdBox.sm{width:min(430px,100%)}',
+    '.gdHd{display:flex;align-items:center;gap:10px;min-height:36px}',
+    '.gdBack{flex:none;height:34px;padding:0 12px 0 8px;border-radius:17px;border:1px solid var(--line);background:#0c1216;color:var(--fg);font:600 13px var(--f-display);cursor:pointer;display:inline-flex;align-items:center;gap:4px;-webkit-tap-highlight-color:transparent}',
+    '.gdTtl{flex:1;margin:0;font:700 20px/1.2 var(--f-display);min-width:0;overflow-wrap:anywhere}',
+    '.gdX{flex:none;width:34px;height:34px;border-radius:50%;border:0;background:transparent;color:var(--muted);font-size:24px;cursor:pointer}',
+    '.gdSub{margin:-6px 0 0;color:var(--muted);font-size:12px}',
+    '.gdGrp .gdGh{font:700 14px var(--f-display);margin:0 0 8px;display:flex;justify-content:space-between;gap:8px}',
+    '.gdGh small{color:var(--muted);font:400 12px var(--f-body)}',
+    '.gdGrid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}',
+    '.gdGrid.m{grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}',
+    '.gdT{appearance:none;display:block;min-width:0;padding:2px;border-radius:8px;border:1px solid var(--line);background:#0c1216;color:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent;transition:transform .12s,border-color .12s;font:inherit;text-align:center}',
+    '.gdT:active{transform:scale(.94);border-color:var(--skill,#ffd45c)}',
+    '.gdT .im{aspect-ratio:5/7;border-radius:6px;overflow:hidden;background:#0c1216}',
+    '.gdT img{width:100%;height:100%;object-fit:cover;display:block}',
+    '.gdGrid.m .gdT{padding:4px;border-radius:12px}',
+    '.gdGrid.m .gdT .im{border-radius:9px}',
+    '.gdCap{display:block;margin-top:4px;font:600 11px/1.25 var(--f-display);color:var(--fg);overflow-wrap:anywhere}',
+    '.gdTag{display:inline-block;margin-bottom:2px;padding:1px 7px;border-radius:999px;font:700 10px/1.5 var(--f-display);background:#26343e;color:var(--muted)}',
+    '.gdTag.c{background:#5b3d12;color:#ffd98a}.gdTag.s{background:#1f3a5a;color:#9fd0ff}',
+    '.gdNone{grid-column:1/-1;color:var(--muted);font-size:13px;margin:4px 0}',
+    '.gdBig{width:150px;align-self:center;aspect-ratio:5/7;border-radius:10px;overflow:hidden;border:1px solid var(--line);background:#0c1216;box-shadow:0 8px 22px rgba(0,0,0,.5)}',
+    '.gdBig img{width:100%;height:100%;object-fit:cover;display:block}',
+    '.gdSec{background:#0f1a21;border:1px solid var(--line);border-radius:12px;padding:12px;display:flex;flex-direction:column;gap:8px}',
+    '.gdSec>h3{margin:0;font:700 14px var(--f-display);color:#ffd98a}',
+    '.gdKv{display:flex;justify-content:space-between;gap:12px;font-size:14px}.gdKv span:first-child{color:var(--muted);flex:none}.gdKv span:last-child{text-align:right;overflow-wrap:anywhere}',
+    '.gdMv{border-top:1px dashed #2a3b46;padding-top:8px;display:flex;flex-direction:column;gap:4px}',
+    '.gdMv:first-of-type{border-top:0;padding-top:0}',
+    '.gdMvH{display:flex;align-items:center;justify-content:space-between;gap:8px;font:700 15px var(--f-display)}',
+    '.gdDm{flex:none;padding:2px 10px;border-radius:999px;background:#5a1d12;color:#ffb8a8;font:700 12px var(--f-display)}',
+    '.gdDm.z{background:#26343e;color:var(--muted)}',
+    '.gdSum{font:600 12px var(--f-body);color:#9fd0ff}',
+    '.gdTx{font-size:14px;line-height:1.55;white-space:pre-line;overflow-wrap:anywhere}',
+    '.gdNote{font-size:12px;color:var(--muted);line-height:1.5}'
+  ].join('\n');
+  document.head.appendChild(css);
+
+  function mkModal(id){var m=h('div','gdM');m.id=id;m.hidden=true;document.body.appendChild(m);return m}
+  var pg=mkModal('gdPg'),ch=mkModal('gdCh'),inf=mkModal('gdIn'),stack=[pg,ch,inf];
+  function topOpen(){for(var i=stack.length-1;i>=0;i--)if(!stack[i].hidden)return stack[i];return null}
+  function close(m){m.hidden=true;m.textContent=''}
+  stack.forEach(function(m){m.addEventListener('click',function(e){if(e.target===m)close(m)})});
+  document.addEventListener('keydown',function(e){
+    if(e.key!=='Escape')return;var t=topOpen();if(t){e.stopPropagation();close(t)}
+  },true);
+
+  function head(m,title,withX){
+    var hd=h('div','gdHd'),b=h('button','gdBack','‹ ย้อนกลับ');b.type='button';
+    b.addEventListener('click',function(){close(m)});
+    hd.appendChild(b);hd.appendChild(h('h2','gdTtl',title));
+    if(withX){var x=h('button','gdX','×');x.type='button';x.setAttribute('aria-label','ปิด');x.addEventListener('click',function(){close(m)});hd.appendChild(x)}
+    return hd;
+  }
+  function thumb(c,tag,onClick,big){
+    var b=h('button','gdT');b.type='button';b.setAttribute('aria-label',c.name);
+    var box=h('div','im'),im=new Image();im.src=c.src;im.alt=c.name;im.draggable=false;box.appendChild(im);
+    if(tag){var t=h('span','gdTag '+(tag==='ตัวละคร'?'c':'s'),tag);b.appendChild(t)}
+    b.appendChild(box);
+    if(big)b.appendChild(h('span','gdCap',c.name));
+    b.addEventListener('click',onClick);return b;
+  }
+
+  /* ---- ข้อมูลการ์ด ---- */
+  var X={ /* ท่าที่เกมยังไม่มีคำอธิบายยาวของตัวเอง */
+    hpump:'เลือกเพื่อนร่วมทีมที่ HP ต่ำกว่า 75 · กันตาย 1 เทิร์น (ถ้าไม่มีเพื่อนที่ HP ต่ำกว่า 75 จะใช้ไม่ได้)',
+    kpain:'ใช้ได้เมื่อเทิร์นก่อนหน้าเพื่อนร่วมทีม (ไม่รวม Kuma) ไม่ได้รับดาเมจ · ผล: 50% ดาเมจทีม',
+    kopx:'ใช้ได้ครั้งเดียว เมื่อ Kuma มี HP ต่ำกว่า 50 · ประหารศัตรู 1 ตัว (Kuma จะถูกทำลายไปด้วย)',
+    nikyu:'ตัวที่เลือกหายไปจากเกม 4 เทิร์น แล้วกลับมารับ 75 ดาเมจ',
+    tskip:'ตัวที่เลือกหายไปจากเกม 4 เทิร์น แล้วกลับมาพลังโจมตี ×'+(typeof TS_MUL!=='undefined'?TS_MUL:2)+' เป็นเวลา 2 เทิร์นของตัวเอง'
+  };
+  function fxText(m,cardName){
+    var fx=fxOf(m.n),d=effD(m.n,m.d,cardName),txt='';
+    if(fx==='passive')return {d:0,sum:'พาสซีฟ',txt:'ท่านี้เป็นพาสซีฟ ทำงานอัตโนมัติตลอดเวลาที่อยู่ในสนาม ไม่ต้องกดใช้ (ดูรายละเอียดในหัวข้อพาสซีฟของการ์ดตัวละคร)'};
+    if(fx){txt=CAST_LABEL[fx]||X[fx]||fxLabel(fx,d)||''}
+    else if(d>0)txt='โจมตี '+d+' ดาเมจใส่ศัตรูเป้าหมาย 1 ตัว';
+    if(!txt&&fx&&CAST_SHORT[fx])txt=CAST_SHORT[fx];
+    if(!txt)txt='ท่านี้ไม่ทำดาเมจโดยตรง ผลของท่าจะทำงานตอนใช้งานในเกม';
+    var sum=fx?(CAST_SHORT[fx]||''):'';
+    if(fx&&!CAST_LABEL[fx]&&!X[fx]&&CAST_SHORT[fx]&&txt!==CAST_SHORT[fx])txt+=(txt?' · ':'')+CAST_SHORT[fx];
+    return {d:d,sum:sum,txt:txt};
+  }
+  var PASS={
+    kaido:'DRAGON · เมื่อเหลือตัวละครตัวนี้ตัวเดียวในสนาม โจมตีได้ 5 ครั้งต่อเทิร์น',
+    queen:'Mechanical Arms · ทุกเทิร์นทำดาเมจ 10 ใส่ศัตรูทุกตัว (ทำงาน 20 เทิร์น)',
+    mantra:'Mantra · ใช้การ์ดสกิลแล้วศัตรูทุกตัวโดน 5 ดาเมจ',
+    punisher:'Punisher · โจมตีปกติ มีโอกาส 25% ทำดาเมจ ×3 และ 50% ทำดาเมจ ×2',
+    hancock:'Empress · โจมตีปกติใส่ศัตรู → เป้าหมายรับดาเมจ ×2 จนกว่าจะโดนดาเมจครั้งถัดไป',
+    justice:'Justice · สกิลตัวละครใช้กับตัวนี้ไม่ได้ (ยกเว้นการ์ดสกิล การ์ดกลาง โจมตีปกติ และสกิลดาเมจหมู่)',
+    unarms:'Unarms · ศัตรูด้านหน้าโจมตีปกติไม่ได้',
+    tsar:'Tsar Bomba · ระเบิดใส่เพื่อนร่วมทีมที่ไม่ใช่ Tsar Bomba ตัวละ 30 ดาเมจ',
+    zunl:'Zombie Unleash · เมื่อถูกทำลาย เลือกตัวละครจากสุสานทั้งสองฝั่งมาแทนที่ด้วย HP 250'
+  };
+  function passives(c){
+    var out=[];
+    Object.keys(PK).forEach(function(k){
+      var ok=false;try{ok=has(c,k)}catch(e){}
+      if(!ok)return;
+      var t=PASS[k];
+      if(!t){var map={teach:'curse',fuji:'gravity',shanks:'haki',buggy:'sep',croc:'sand',ace:'flameg',wb:'quake',marco:'immortal',jack:'seal'};t=ICON_LABEL[map[k]]}
+      if(t&&out.indexOf(t)<0)out.push(t);
+    });
+    return out;
+  }
+  function skillsOf(c){return deck.skills.filter(function(s){return s&&s.src&&nameMatch(c.name,s.name)})}
+  function charsOf(s){return deck.chars.filter(function(c){return c&&c.src&&nameMatch(c.name,s.name)})}
+
+  function sec(title){var s=h('div','gdSec');s.appendChild(h('h3','',title));return s}
+  function kv(k,v){var r=h('div','gdKv');r.appendChild(h('span','',k));r.appendChild(h('span','',v));return r}
+  function moveBlock(m,cardName){
+    var f=fxText(m,cardName),b=h('div','gdMv'),hd=h('div','gdMvH');
+    hd.appendChild(h('span','',m.n));
+    hd.appendChild(h('span','gdDm'+(f.d>0?'':' z'),f.d>0?f.d+' ดาเมจ':'ไม่มีดาเมจตรง'));
+    b.appendChild(hd);
+    if(f.sum)b.appendChild(h('div','gdSum','สรุป: '+f.sum));
+    b.appendChild(h('div','gdTx',f.txt));
+    return b;
+  }
+
+  function openInfo(c,kind){
+    inf.textContent='';
+    var bx=h('div','gdBox sm');
+    bx.appendChild(head(inf,c.name,false));
+    var big=h('div','gdBig'),im=new Image();im.src=c.src;im.alt=c.name;big.appendChild(im);bx.appendChild(big);
+    var s1=sec('ข้อมูลการ์ด');
+    if(kind==='char'){
+      s1.appendChild(kv('ประเภท','การ์ดตัวละคร'));
+      s1.appendChild(kv('HP',String(c.hp>0?c.hp:BASE_HP)));
+      s1.appendChild(kv('จำนวนท่า',String((c.moves||[]).length)));
+      var sk=skillsOf(c);
+      s1.appendChild(kv('การ์ดสกิลของตัวนี้',sk.length?sk.length+' ใบ':'ไม่มี'));
+      bx.appendChild(s1);
+      var s2=sec('สกิลตัวละคร');
+      (c.moves||[]).forEach(function(m){s2.appendChild(moveBlock(m,c.name))});
+      if(!(c.moves||[]).length)s2.appendChild(h('div','gdNote','ยังไม่มีข้อมูลท่า'));
+      s2.appendChild(h('div','gdNote','ใช้ได้ตามจำนวนครั้งต่อเทิร์นที่เกมกำหนด (สกิลตัวละครและการโจมตีนับโควตาโจมตีของเทิร์น)'));
+      bx.appendChild(s2);
+      var ps=passives(c);
+      if(ps.length){var s3=sec('พาสซีฟ');ps.forEach(function(t){s3.appendChild(h('div','gdTx',t))});bx.appendChild(s3)}
+    }else{
+      s1.appendChild(kv('ประเภท','การ์ดสกิล'));
+      s1.appendChild(kv('จำนวนท่า',String((c.moves||[]).length)));
+      s1.appendChild(kv('การใช้งาน',c.once?'ใช้ได้ครั้งเดียวต่อเกม':'ใช้ได้หลายครั้ง (ตามโควตาสกิลของเทิร์น)'));
+      var ow=charsOf(c);
+      s1.appendChild(kv('ตัวละครที่ใช้',ow.length?ow.map(function(x){return x.name}).join(', '):'ใช้ได้ทุกทีม (ไม่ผูกกับตัวละครใด)'));
+      bx.appendChild(s1);
+      var s2b=sec('สกิลในการ์ด');
+      (c.moves||[]).forEach(function(m){s2b.appendChild(moveBlock(m,c.name))});
+      bx.appendChild(s2b);
+      var s4=sec('วิธีได้การ์ดนี้');
+      s4.appendChild(h('div','gdTx','การ์ดสกิลจะถูกสุ่มขึ้นมือทุกเทิร์น (ปกติ 3 ใบ) ถ้ามีตัวละครที่ชื่อตรงกับการ์ดอยู่ในสนามและยังไม่ตาย จะได้การ์ดสกิลของตัวนั้นอย่างน้อย 1 ใบ'));
+      bx.appendChild(s4);
+    }
+    inf.appendChild(bx);inf.hidden=false;
+  }
+
+  function openChar(c){
+    ch.textContent='';
+    var bx=h('div','gdBox sm');
+    bx.appendChild(head(ch,c.name,false));
+    var sk=skillsOf(c);
+    bx.appendChild(h('p','gdSub','การ์ดตัวละคร 1 ใบ · การ์ดสกิล '+sk.length+' ใบ · แตะที่การ์ดเพื่อดูรายละเอียด'));
+    var g=h('div','gdGrid m');
+    g.appendChild(thumb(c,'ตัวละคร',function(){openInfo(c,'char')},true));
+    sk.forEach(function(s){g.appendChild(thumb(s,'สกิล',function(){openInfo(s,'skill')},true))});
+    bx.appendChild(g);
+    if(!sk.length)bx.appendChild(h('div','gdNote','ตัวละครนี้ยังไม่มีการ์ดสกิลของตัวเอง'));
+    ch.appendChild(bx);ch.hidden=false;
+  }
+
+  function openGuide(){
+    pg.textContent='';
+    var bx=h('div','gdBox');
+    bx.appendChild(head(pg,'คู่มือการ์ด',true));
+    var chars=deck.chars.filter(function(c){return c&&c.src});
+    bx.appendChild(h('p','gdSub','แตะการ์ดตัวละครเพื่อดูการ์ดตัวละครและการ์ดสกิลของตัวนั้น · ทั้งหมด '+chars.length+' ตัวละคร'));
+    var grp=h('div','gdGrp'),gh=h('div','gdGh');gh.appendChild(h('span','','การ์ดตัวละคร'));grp.appendChild(gh);
+    var g=h('div','gdGrid');
+    if(!chars.length)g.appendChild(h('p','gdNone','ยังไม่มีการ์ดตัวละคร (รอเกมโหลดการ์ดสักครู่แล้วเปิดใหม่)'));
+    chars.forEach(function(c){g.appendChild(thumb(c,'',function(){openChar(c)},false))});
+    grp.appendChild(g);bx.appendChild(grp);
+    var loose=deck.skills.filter(function(s){return s&&s.src&&!charsOf(s).length});
+    if(loose.length){
+      var g2w=h('div','gdGrp'),gh2=h('div','gdGh');gh2.appendChild(h('span','','การ์ดสกิลที่ไม่ผูกกับตัวละคร'));g2w.appendChild(gh2);
+      var g2=h('div','gdGrid');
+      loose.forEach(function(s){g2.appendChild(thumb(s,'',function(){openInfo(s,'skill')},false))});
+      g2w.appendChild(g2);bx.appendChild(g2w);
+    }
+    pg.appendChild(bx);pg.hidden=false;
+  }
+
+  /* ---- ปุ่มคู่มือ: อยู่บนสุดของแถบขวา เหนือปุ่มเพื่อน ---- */
+  var side=document.getElementById('cdSideR');
+  if(side&&!side.querySelector('[data-gd]')){
+    var b=h('button');b.type='button';b.setAttribute('aria-label','คู่มือ');b.setAttribute('data-gd','1');
+    var ic=h('span','ic'),im=document.createElement('img');im.alt='';im.draggable=false;im.src='guide.png';
+    im.onerror=function(){var e=h('em','','📖');im.replaceWith(e)};
+    ic.appendChild(im);b.appendChild(ic);b.appendChild(h('span','lb','คู่มือ'));
+    b.addEventListener('click',openGuide);
+    side.insertBefore(b,side.firstChild);
+  }
 })();
 })();
 /* ---------- layout: ซ่อนแถบปุ่มตอนอยู่ในเกม / ซ่อนสนามตอนอยู่ล็อบบี้ / เอาโลโก้ออก ---------- */
@@ -13539,6 +13750,9 @@ html.cdIOS body{overflow-x:hidden!important}
 html.cdIOS:has(body.cdLobby){height:var(--bg-h)!important}
 html.cdIOS body.cdLobby .setup{bottom:calc(-1 * max(0px, var(--bg-h) - var(--app-h)))!important}
 html.cdIOS #cdBgVid{height:var(--bg-h)!important}
+/* หน้า Login + เลือกโปรไฟล์: โปร่งใสให้เห็นวิดีโอพื้นหลัง (กฎเดิมเขียนซ้อน html.cdVidOn สองชั้น จึงไม่เคยทำงาน) */
+html.cdVidOn .pfPick,html.cdVidOn .pfGateScr{background:linear-gradient(180deg,rgba(11,17,21,.18),rgba(11,17,21,.42))!important}
+html.cdVidOn #ldScr{background:transparent!important}
 /* Android/อื่นๆ: ปุ่มล่างชิดขอบล่างของหน้าเว็บ ไม่ถูกตัด และเว้นขอบล่างเพิ่มเล็กน้อย */
 html:not(.cdIOS) body.cdLobby .setup{bottom:0!important;padding-bottom:calc(14px + min(env(safe-area-inset-bottom,0px),10px))!important}
 </style>
