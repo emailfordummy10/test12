@@ -1060,7 +1060,7 @@ function canon(v){
   return JSON.stringify(v===undefined?null:v);
 }
 function srt(a){return Array.isArray(a)?a.slice().sort():[]}
-function sigP(r){r=r||{};var o=r.own||{};return canon([r.avatar||'default',r.frame||'default',r.art||{},srt(o.avatars),srt(o.frames),typeof r.badge==='number'?r.badge:-1,r.hist||[],r.cskin||{},r.hl||''])}
+function sigP(r){r=r||{};var o=r.own||{};return canon([r.avatar||'default',r.frame||'default',r.art||{},srt(o.avatars),srt(o.frames),typeof r.badge==='number'?r.badge:-1,r.hist||[],r.cskin||{},r.hl||'',Math.floor((+r.pt||0)/300000)])}
 function sigW(c,h){return canon([Math.floor(+c)||0,h||[]])}
 function localP(){var d=rd(PK);return d&&d.p&&typeof d.p==='object'?d.p:{}}
 function localW(){var d=rd(WK);if(!d||!d.c||typeof d.c!=='object')d={c:{},h:{}};if(!d.h||typeof d.h!=='object')d.h={};return d}
@@ -1099,6 +1099,7 @@ function applyRec(r,rec){
   if(typeof rec.hl==='string')r.hl=rec.hl.slice(0,80); /* highlight card (character stem) */
   var b=+rec.badge;if(isFinite(b)&&(b===-1||(b>=0&&b<=r.best)))r.badge=b;
   if(Array.isArray(rec.hist))r.hist=rec.hist.slice(0,40);
+  r.pt=Math.max(+r.pt||0,+rec.pt||0); /* เวลาเล่นสะสม: เอาค่าที่มากกว่า ไม่ให้หาย */
 }
 function adoptP(n,rec){
   if(!rec||typeof rec!=='object')return;
@@ -1948,6 +1949,7 @@ CAST_LABEL.nfreeze='เลือกศัตรู 1 ตัว แช่แข�
 CAST_LABEL.nsoul='เลือกศัตรู 2 ตัว ลบพลังโจมตี 15 ถาวร (ล้างไม่ได้ · ใช้ได้ทีมละ 1 ครั้ง)';
 CAST_LABEL.nrelife='ชุบชีวิตตัวละครที่ตายของทีมเรา 1 ตัว (ใช้ได้ทีมละ 1 ครั้ง)';
 CAST_SHORT.nmflame='ลบ Buff ศัตรู';CAST_SHORT.nluck='การ์ดกลาง ×2';CAST_SHORT.npoison='พิษ 20×3';CAST_SHORT.nfreeze='แช่แข็ง';CAST_SHORT.nsoul='ATK −15 ถาวร';CAST_SHORT.nrelife='ชุบชีวิต';
+CAST_LABEL.nrevive='ล้างสถานะผิดปกติทั้งหมดของเพื่อนร่วมทีมทุกตัว (ยกเว้น Soul Stole, สถานะจาก Rage Stinger ของ Usopp และ Omori Karyudon ของ King ที่ล้างไม่ได้)';CAST_SHORT.nrevive='ล้างสถานะทีม';
 CAST_LABEL.zrush='เลือกตัวละครจากสุสานทั้งสองฝั่งมาเล่น 1 ตัว (ต้องมีช่องว่าง) จบเทิร์นแล้วถูกทำลายกลับลงสุสานเดิม';
 CAST_LABEL.sclash='ศัตรู 1 ตัว HP −100 ชั่วคราว จบเทิร์นแล้ว HP กลับมา (ใช้กับตัวที่ HP ≤ 100 ไม่ได้)';
 CAST_LABEL.scontrol='เลือกศัตรู 1 ตัว · โจมตีตัวซ้ายและขวาของมันด้วยพลังโจมตีของตัวที่เลือก';
@@ -1985,7 +1987,8 @@ var NEUTRAL_BUILTIN=[
   {fx:'npoison',name:'Poison Gum',c1:'#8be04a',c2:'#235a12',ic:'\u2620',sub:'พิษ 20 × 3 เทิร์น'},
   {fx:'nfreeze',name:'Freezing Area',c1:'#7fd8ff',c2:'#12467a',ic:'\u2744',sub:'แช่แข็ง 1 เทิร์น'},
   {fx:'nsoul',name:'Soul Stole',c1:'#c58bff',c2:'#3a1470',ic:'\uD83D\uDC80',sub:'ATK −15 ถาวร'},
-  {fx:'nrelife',name:'Re-Life',c1:'#ff9ec7',c2:'#7a1747',ic:'\u2764',sub:'ชุบชีวิต 1 ตัว'}
+  {fx:'nrelife',name:'Re-Life',c1:'#ff9ec7',c2:'#7a1747',ic:'\u2764',sub:'ชุบชีวิต 1 ตัว'},
+  {fx:'nrevive',name:'Pure Reviva',c1:'#7ef2c8',c2:'#0d5c4a',ic:'\u2728',sub:'ล้างสถานะผิดปกติทีม'}
 ];
 function nBuiltinSrc(b){
   var sv='<svg xmlns="http://www.w3.org/2000/svg" width="200" height="280"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="'+b.c1+'"/><stop offset="1" stop-color="'+b.c2+'"/></linearGradient></defs><rect width="200" height="280" rx="14" fill="url(#g)"/><rect x="8" y="8" width="184" height="264" rx="10" fill="none" stroke="#ffffff" stroke-opacity=".55" stroke-width="3"/><text x="100" y="120" font-size="70" text-anchor="middle" font-family="sans-serif">'+b.ic+'</text><text x="100" y="180" font-size="24" font-weight="700" text-anchor="middle" fill="#fff" font-family="sans-serif">'+b.name+'</text><text x="100" y="212" font-size="14" text-anchor="middle" fill="#fff" fill-opacity=".9" font-family="sans-serif">'+b.sub+'</text></svg>';
@@ -2053,6 +2056,7 @@ function neutralFx(name){
   if(n.indexOf('freezingarea')>=0)return 'nfreeze';
   if(n.indexOf('soulstole')>=0)return 'nsoul';
   if(n.indexOf('relife')>=0)return 'nrelife';
+  if(n.indexOf('purereviva')>=0)return 'nrevive';
   return '';
 }
 function useNeutral(side,hi){
@@ -2103,6 +2107,32 @@ function showPlayed(h,side,k){
   if(!h||(G&&G.aiv))return;
   playedBig(h.src,h.name,(k>=0&&h.skills&&h.skills[k])?h.skills[k].n:'',PN[side]);
 }
+/* Pure Reviva: ล้างสถานะผิดปกติของเพื่อนร่วมทีมทุกตัวถาวร (apply=false = นับเฉยๆ ให้ AI ประเมิน)
+   ไม่ล้าง: Soul Stole (soulD) · สถานะจาก Rage Stinger ของ Usopp (Bombadian = dot kill) · Omori Karyudon ของ King (dot fx omori) */
+function nReviveRun(side,apply){
+  var n=0,hit=[];
+  G.fields[side].forEach(function(z){
+    if(!z||z.dying)return;
+    var n0=n,sv=z.cleanSv||{};
+    HOFP_G.forEach(function(g){
+      if(g[0]==='hidden')return; /* Invisible เป็นผลดีของเรา ไม่ล้าง */
+      var on=false;
+      g.forEach(function(k){
+        if(z[k]){on=true;if(apply)z[k]=(typeof z[k]==='number')?0:false}
+        if(sv[k]){on=true;if(apply)delete sv[k]}
+      });
+      if(on)n++;
+    });
+    if(apply)z.cleanSv=sv;
+    var w=z.win&&z.win.dmx;if(w&&w[1]>G.turn){n++;if(apply)z.win.dmx=null}
+    if(z.jusLoss>0){n++;if(apply){z.hp+=z.jusLoss;z.jusLoss=0;G.jus=(G.jus||[]).filter(function(e){return e.c!==z})}}
+    (G.dots||[]).forEach(function(d){if(d.tgt===z&&d.ss!==side&&!d.kill&&d.fx!=='bomb'&&d.fx!=='omori')n++});
+    if(n>n0)hit.push(z);
+  });
+  (G.bless||[]).forEach(function(b){if(b.side!==side&&b.dl>0){n++;if(apply)b.dl=0}});
+  if(apply)G.dots=(G.dots||[]).filter(function(d){return !(d.ts===side&&d.ss!==side&&!d.kill&&d.fx!=='bomb'&&d.fx!=='omori')});
+  return apply?{n:n,hit:hit}:n;
+}
 function resolveNeutral(p){
   var side=p.side,foe=other(side),h=G.hands[side][p.hi];
   if(!h||h.used)return;
@@ -2121,6 +2151,11 @@ function resolveNeutral(p){
     var ct=A(p.chosen[0]);
     if(ct){var sv=ct.cleanSv||{},any=false;NBAD.forEach(function(k){if(ct[k]){sv[k]=ct[k];ct[k]=(typeof ct[k]==='number')?0:false;any=true}});ct.cleanSv=sv;if(any)evPush({src:fake,val:'ล้างสถานะ',tgts:[ct]})}
     msg=pre+' · '+(ct?ct.name:'')+' ปิดสถานะผิดปกติชั่วคราวจนจบเทิร์นนี้';render();
+  }else if(fx==='nrevive'){
+    var rv=nReviveRun(side,true);
+    if(rv.hit.length)evPush({src:fake,val:'ล้างสถานะ',tgts:rv.hit});
+    msg=pre+' · ล้างสถานะผิดปกติของทีมทั้งหมด ('+rv.n+' รายการ)'+(rv.n?'':' · ไม่มีสถานะให้ล้าง');render();
+    G.fields[side].forEach(function(z,i){if(z&&!z.dying){var ps=vpos(side,i);if(ps)vpillar(ps,'#9dffd8')}});
   }else if(fx==='nrepos'){
     var a=p.chosen[0],b=p.chosen[1],ra=A(a),rb=A(b);
     if(ra||rb){G.fields[side][a]=rb;G.fields[side][b]=ra;evPush({src:fake,val:'สลับที่',tgts:[ra,rb].filter(function(z){return z})})}
@@ -2556,8 +2591,9 @@ try{if(localStorage.getItem('cardduel.bgm')==='0')bgmOn=false}catch(e){}
 if(/[?&]aisim=1/.test(location.search))bgmOn=false;
 var BGM_MAIN=['bgm.mp3','kokoro.mp3','hope.mp3','Shinjidai.mp3','angeldevil.mp3','giveitback.mp3','memories.mp3','oneday.mp3','brandnewworld.mp3','saikou.mp3'],BGM_BATTLE=['battle.mp3','fierce.mp3'];
 function bgmPickBattle(){return BGM_BATTLE[Math.floor(Math.random()*BGM_BATTLE.length)]}
-function bgmPickMain(prev){var l=BGM_MAIN.filter(function(x){return x!==prev});return l[Math.floor(Math.random()*l.length)]||BGM_MAIN[0]}
-function bgmInit(k){if(bgmAuds[k])return bgmAuds[k];try{var a=new Audio(k==='main'?BGM_MAIN[Math.floor(Math.random()*BGM_MAIN.length)]:(k==='battle'?bgmPickBattle():BGM_SRC[k]));a.loop=(k!=='main');
+var BGM_SEL='';try{BGM_SEL=localStorage.getItem('cardduel.bgmSel')||''}catch(e){}if(BGM_MAIN.indexOf(BGM_SEL)<0)BGM_SEL='';
+function bgmPickMain(prev){if(BGM_SEL)return BGM_SEL;var l=BGM_MAIN.filter(function(x){return x!==prev});return l[Math.floor(Math.random()*l.length)]||BGM_MAIN[0]}
+function bgmInit(k){if(bgmAuds[k])return bgmAuds[k];try{var a=new Audio(k==='main'?(BGM_SEL||BGM_MAIN[Math.floor(Math.random()*BGM_MAIN.length)]):(k==='battle'?bgmPickBattle():BGM_SRC[k]));a.loop=(k!=='main');
     a.addEventListener('error',function(){var fb=k==='main'?'bgm.mp3':(k==='battle'?'battle.mp3':'');if(fb&&(a.getAttribute('src')||'')!==fb){a.src=fb;if(bgmOn&&bgmTrack===k){try{a.play().catch(function(){})}catch(e){}}}});
     if(k==='main')a.addEventListener('ended',function(){var cur=(a.getAttribute('src')||a.src||'').split('/').pop();a.src=bgmPickMain(cur);try{a.play().catch(function(){})}catch(e){}});
     a.volume=Math.max(0,Math.min(1,(k==='draft'?0.45:(k==='battle'?0.4:0.35))*bgmVol));a.preload='auto';bgmAuds[k]=a}catch(e){bgmAuds[k]=null}return bgmAuds[k]}
@@ -2572,6 +2608,7 @@ function bgmSet(k){if(bgmTrack===k)return;bgmTrack=k;var a=bgmInit(k);if(a&&k===
   if(a&&k==='main'){var pm=bgmPickMain((a.getAttribute('src')||'').split('/').pop());a.src=pm}
   if(a&&(k==='draft'||k==='battle')){try{a.currentTime=0}catch(e){}}bgmSync()}
 function bgmDuck(on){bgmDucked=on;bgmSync()}
+window.__bgm={on:function(){return bgmOn},setOn:function(v){bgmOn=!!v},init:bgmInit,sync:bgmSync,pickMain:bgmPickMain,sel:function(){return BGM_SEL},setSel:function(v){BGM_SEL=v||''}};
 bgmSync();
 
 /* ---------- เครื่องเล่นเพลงพื้นหลัง (แถบบนหน้าล็อบบี้): ชื่อเพลงเลื่อนไปทางขวา · ย้อนกลับ / หยุด-เล่น / เพลงถัดไป ---------- */
@@ -2948,7 +2985,7 @@ function chooseAtk(k){
   if(!a||!a.moves[k])return;
   attack(p.side,p.from,p.to,{n:a.moves[k].n,d:a.moves[k].d});
 }
-var CASTS={gdivide:{pool:'enemy',need:2,dmg:true},lhero:{pool:'none',need:0,dmg:false},bhole:{pool:'enemy',need:1,dmg:true},gimpact:{pool:'none',need:0,dmg:true},sparking:{pool:'none',need:0,dmg:true},experiment:{pool:'none',need:0,dmg:false},plague:{pool:'none',need:0,dmg:false},pcoll:{pool:'enemy',need:1,dmg:false},interv:{pool:'none',need:0,dmg:false},pcharge:{pool:'none',need:0,dmg:false},sentinel:{pool:'none',need:0,dmg:false},pguard:{pool:'none',need:0,dmg:false},pheal:{pool:'ally',need:1,dmg:false},nemesis:{pool:'none',need:0,dmg:false},xguild:{pool:'ally',need:2,dmg:false},lucky:{pool:'none',need:0,dmg:false},vboost:{pool:'none',need:0,dmg:true},redraw:{pool:'none',need:0,dmg:false},bwheel:{pool:'none',need:0,dmg:false},bbomb:{pool:'enemy',need:1,dmg:true},kari:{pool:'enemy',need:2,dmg:true},raigo:{pool:'enemy',need:1,dmg:true},volt30:{pool:'none',need:0,dmg:true},volt60:{pool:'enemy',need:1,dmg:true},chaos:{pool:'none',need:0,dmg:false},omori:{pool:'none',need:0,dmg:true},clearl:{pool:'enemy',need:1,dmg:true},bird:{pool:'none',need:0,dmg:false},fsword:{pool:'enemy',need:1,dmg:true},wingb:{pool:'none',need:0,dmg:true},nika:{pool:'none',need:0,dmg:false},rewind:{pool:'none',need:0,dmg:false},timelapse:{pool:'none',need:0,dmg:false},nde:{pool:'enemy',need:2,dmg:true},bigfist:{pool:'enemy',need:1,dmg:true},parasite:{pool:'enemy',need:1,dmg:true},recov:{pool:'none',need:0,dmg:false},untch:{pool:'none',need:0,dmg:false},pforce:{pool:'enemy',need:2,dmg:true},edgec:{pool:'none',need:0,dmg:false},rebirth:{pool:'ally',need:1,dmg:false,dual:true},cfire:{pool:'enemy',need:1,dmg:true},shira:{pool:'enemy',need:2,dmg:true},fheal:{pool:'none',need:0,dmg:true},fpillar:{pool:'none',need:0,dmg:true},femp:{pool:'none',need:0,dmg:false},pcdio:{pool:'enemy',need:1,dmg:true},metalm:{pool:'enemy',need:1,dmg:true},mpol:{pool:'enemy',need:1,dmg:true},mflight:{pool:'none',need:0,dmg:true},dpunk:{pool:'ally',need:1,dmg:true,dual:true},bwhite:{pool:'enemy',need:2,dmg:true},bblack:{pool:'enemy',need:1,dmg:true},breakw:{pool:'enemy',need:2,dmg:true},gthread:{pool:'none',need:0,dmg:false},heal:{pool:'ally',need:1,dmg:false},heal2:{pool:'ally',need:2,dmg:false},tatsu:{pool:'enemy',need:2,dmg:true},cold:{pool:'enemy',need:1,dmg:true},thunder:{pool:'none',need:0,dmg:true},smoke:{pool:'ally',need:1,dmg:false},vuln:{pool:'enemy',need:1,dmg:false},silence:{pool:'enemy',need:1,dmg:false},delit:{pool:'enemy',need:1,dmg:false},theal:{pool:'none',need:0,dmg:false},bshock:{pool:'none',need:0,dmg:true},bless:{pool:'none',need:0,dmg:false},clutch:{pool:'enemy',need:1,dmg:false},lava:{pool:'none',need:0,dmg:true,front:true},precis:{pool:'none',need:0,dmg:false,front:true},freeze:{pool:'enemy',need:1,dmg:false},consume:{pool:'enemy',need:1,dmg:true,lim:1},karyu:{pool:'enemy',need:1,dmg:true,lim:1},mantra:{pool:'enemy',need:1,dmg:true,lim:2},punisher:{pool:'enemy',need:1,dmg:true},fulgora:{pool:'enemy',need:2,dmg:true},punk:{pool:'ally',need:1,dmg:true,dual:true},shamble:{pool:'ally',need:1,dmg:false,dual:true},observer:{pool:'enemy',need:1,dmg:false},obskill:{pool:'none',need:0,dmg:true},infuse:{pool:'enemy',need:1,dmg:true},newgen:{pool:'none',need:0,dmg:false},divine:{pool:'enemy',need:1,dmg:true},skywalk:{pool:'enemy',need:1,dmg:true},mouton:{pool:'none',need:0,dmg:true},catcher:{pool:'none',need:0,dmg:true},bajrang:{pool:'enemy',need:1,dmg:true},halve:{pool:'none',need:0,dmg:false},cull:{pool:'none',need:0,dmg:false},guardpt:{pool:'enemy',need:1,dmg:false},diable:{pool:'enemy',need:1,dmg:true},monster:{pool:'none',need:0,dmg:false},ocho:{pool:'enemy',need:1,dmg:true},cien:{pool:'none',need:0,dmg:false},spider:{pool:'none',need:0,dmg:true,front:true},demonio:{pool:'enemy',need:1,dmg:true},cannon:{pool:'enemy',need:1,dmg:true},super:{pool:'none',need:0,dmg:false},repair:{pool:'none',need:0,dmg:false},tank:{pool:'ally',need:1,dmg:false},aubade:{pool:'ally',need:1,dmg:false},revive:{pool:'none',need:0,dmg:false},milky:{pool:'none',need:0,dmg:false},fortune:{pool:'none',need:0,dmg:false},tempo:{pool:'ally',need:1,dmg:false},mirage:{pool:'enemy',need:3,dmg:true},tstrike:{pool:'enemy',need:3,dmg:true},cmd:{pool:'enemy',need:1,dmg:false},iceblock:{pool:'none',need:0,dmg:false},icewave:{pool:'none',need:0,dmg:false},freezing:{pool:'none',need:0,dmg:false},abszero:{pool:'none',need:0,dmg:false},donut:{pool:'none',need:0,dmg:true},mblast:{pool:'none',need:0,dmg:true},mpunch:{pool:'none',need:0,dmg:true,front:true},mrain:{pool:'none',need:0,dmg:true},ryusei:{pool:'enemy',need:2,dmg:true},removal:{pool:'enemy',need:1,dmg:false},selfrem:{pool:'ally',need:1,dmg:false},explode:{pool:'none',need:0,dmg:false},idial:{pool:'enemy',need:1,dmg:true},bomb:{pool:'enemy',need:1,dmg:false},fmk:{pool:'enemy',need:1,dmg:true},jus:{pool:'enemy',need:1,dmg:false},gawara:{pool:'enemy',need:1,dmg:true},ofa:{pool:'none',need:0,dmg:false},callsea:{pool:'none',need:0,dmg:false},lib:{pool:'enemy',need:1,dmg:false},shock:{pool:'none',need:0,dmg:true},hole:{pool:'enemy',need:1,dmg:false},eq:{pool:'none',need:0,dmg:true},yata:{pool:'enemy',need:1,dmg:true},amalow:{pool:'enemy',need:2,dmg:true},tensho:{pool:'enemy',need:1,dmg:true},amahigh:{pool:'enemy',need:2,dmg:true},logia:{pool:'none',need:0,dmg:true},gmanip:{pool:'none',need:0,dmg:false},grepel:{pool:'none',need:0,dmg:true},grev:{pool:'enemy',need:1,dmg:true},garea:{pool:'none',need:0,dmg:true},wthorn:{pool:'none',need:0,dmg:false},tconsume:{pool:'none',need:0,dmg:false},transf:{pool:'none',need:0,dmg:false},hakai:{pool:'none',need:0,dmg:false},boro:{pool:'enemy',need:1,dmg:true},kaifu:{pool:'none',need:0,dmg:false},dd:{pool:'enemy',need:1,dmg:false},shuron:{pool:'none',need:0,dmg:false},dragond:{pool:'none',need:0,dmg:true},rengoku:{pool:'none',need:0,dmg:true},bufb:{pool:'none',need:0,dmg:true},hellmem:{pool:'enemy',need:1,dmg:true},amput:{pool:'ally',need:1,dmg:false},mes:{pool:'ally',need:1,dmg:false},lswap:{pool:'enemy',need:2,dmg:true},kroom:{pool:'none',need:0,dmg:true},gfinal:{pool:'ally',need:1,dmg:false,dual:true},eshake:{pool:'none',need:0,dmg:true},shsmash:{pool:'enemy',need:2,dmg:true},seis:{pool:'enemy',need:2,dmg:true},tect:{pool:'enemy',need:2,dmg:true},manem:{pool:'none',need:0,dmg:true},peerless:{pool:'none',need:0,dmg:true},massacre:{pool:'none',need:0,dmg:false},basher:{pool:'enemy',need:1,dmg:true},dtap:{pool:'none',need:0,dmg:false},critical:{pool:'enemy',need:1,dmg:true},kamaa:{pool:'none',need:0,dmg:false},sandst:{pool:'enemy',need:1,dmg:true},spada:{pool:'enemy',need:2,dmg:true},dryseason:{pool:'none',need:0,dmg:true},dgrande:{pool:'enemy',need:1,dmg:true},doa:{pool:'enemy',need:1,dmg:true},doakill:{pool:'enemy',need:1,dmg:false},kokuto:{pool:'enemy',need:2,dmg:true},yoru:{pool:'enemy',need:1,dmg:true},supreme:{pool:'enemy',need:1,dmg:true},cognac:{pool:'enemy',need:1,dmg:true},napo:{pool:'enemy',need:1,dmg:true},maser:{pool:'enemy',need:1,dmg:true},hela:{pool:'none',need:0,dmg:false},obo:{pool:'enemy',need:1,dmg:false},nheal:{pool:'ally',need:1,dmg:false},ncleanse:{pool:'ally',need:1,dmg:false},nrepos:{pool:'ally',need:2,dmg:false},nappear:{pool:'none',need:0,dmg:false},ndouble:{pool:'ally',need:1,dmg:false},nsmoke:{pool:'ally',need:1,dmg:false},narmor:{pool:'enemy',need:1,dmg:false},ndinner:{pool:'none',need:0,dmg:false},aging:{pool:'enemy',need:1,dmg:true},zrush:{pool:'none',need:0,dmg:false},sclash:{pool:'enemy',need:1,dmg:false},scontrol:{pool:'enemy',need:1,dmg:true},bheal:{pool:'ally',need:1,dmg:true,dual:true},ymine:{pool:'none',need:0,dmg:false},nmflame:{pool:'none',need:0,dmg:false},nluck:{pool:'none',need:0,dmg:false},npoison:{pool:'enemy',need:1,dmg:false},nfreeze:{pool:'enemy',need:1,dmg:false},nsoul:{pool:'enemy',need:2,dmg:false},nrelife:{pool:'none',need:0,dmg:false},mtrans:{pool:'none',need:0,dmg:false},evol:{pool:'none',need:0,dmg:false},fdest:{pool:'none',need:0,dmg:false},nhaki:{pool:'none',need:0,dmg:false},nbball:{pool:'enemy',need:1,dmg:true},nryuo:{pool:'ally',need:1,dmg:false},kop:{pool:'none',need:0,dmg:false},kopx:{pool:'enemy',need:1,dmg:false},nikyu:{pool:'enemy',need:1,dmg:false},tskip:{pool:'ally',need:1,dmg:false},kpain:{pool:'enemy',need:1,dmg:true},famt:{pool:'none',need:0,dmg:false},hpump:{pool:'ally',need:1,dmg:false},ladyb:{pool:'none',need:0,dmg:true},lgbt:{pool:'ally',need:1,dmg:false},dwink:{pool:'enemy',need:2,dmg:true},lhorm:{pool:'ally',need:1,dmg:false},rfield:{pool:'none',need:0,dmg:false},hofp:{pool:'ally',need:1,dmg:false}};
+var CASTS={gdivide:{pool:'enemy',need:2,dmg:true},lhero:{pool:'none',need:0,dmg:false},bhole:{pool:'enemy',need:1,dmg:true},gimpact:{pool:'none',need:0,dmg:true},sparking:{pool:'none',need:0,dmg:true},experiment:{pool:'none',need:0,dmg:false},plague:{pool:'none',need:0,dmg:false},pcoll:{pool:'enemy',need:1,dmg:false},interv:{pool:'none',need:0,dmg:false},pcharge:{pool:'none',need:0,dmg:false},sentinel:{pool:'none',need:0,dmg:false},pguard:{pool:'none',need:0,dmg:false},pheal:{pool:'ally',need:1,dmg:false},nemesis:{pool:'none',need:0,dmg:false},xguild:{pool:'ally',need:2,dmg:false},lucky:{pool:'none',need:0,dmg:false},vboost:{pool:'none',need:0,dmg:true},redraw:{pool:'none',need:0,dmg:false},bwheel:{pool:'none',need:0,dmg:false},bbomb:{pool:'enemy',need:1,dmg:true},kari:{pool:'enemy',need:2,dmg:true},raigo:{pool:'enemy',need:1,dmg:true},volt30:{pool:'none',need:0,dmg:true},volt60:{pool:'enemy',need:1,dmg:true},chaos:{pool:'none',need:0,dmg:false},omori:{pool:'none',need:0,dmg:true},clearl:{pool:'enemy',need:1,dmg:true},bird:{pool:'none',need:0,dmg:false},fsword:{pool:'enemy',need:1,dmg:true},wingb:{pool:'none',need:0,dmg:true},nika:{pool:'none',need:0,dmg:false},rewind:{pool:'none',need:0,dmg:false},timelapse:{pool:'none',need:0,dmg:false},nde:{pool:'enemy',need:2,dmg:true},bigfist:{pool:'enemy',need:1,dmg:true},parasite:{pool:'enemy',need:1,dmg:true},recov:{pool:'none',need:0,dmg:false},untch:{pool:'none',need:0,dmg:false},pforce:{pool:'enemy',need:2,dmg:true},edgec:{pool:'none',need:0,dmg:false},rebirth:{pool:'ally',need:1,dmg:false,dual:true},cfire:{pool:'enemy',need:1,dmg:true},shira:{pool:'enemy',need:2,dmg:true},fheal:{pool:'none',need:0,dmg:true},fpillar:{pool:'none',need:0,dmg:true},femp:{pool:'none',need:0,dmg:false},pcdio:{pool:'enemy',need:1,dmg:true},metalm:{pool:'enemy',need:1,dmg:true},mpol:{pool:'enemy',need:1,dmg:true},mflight:{pool:'none',need:0,dmg:true},dpunk:{pool:'ally',need:1,dmg:true,dual:true},bwhite:{pool:'enemy',need:2,dmg:true},bblack:{pool:'enemy',need:1,dmg:true},breakw:{pool:'enemy',need:2,dmg:true},gthread:{pool:'none',need:0,dmg:false},heal:{pool:'ally',need:1,dmg:false},heal2:{pool:'ally',need:2,dmg:false},tatsu:{pool:'enemy',need:2,dmg:true},cold:{pool:'enemy',need:1,dmg:true},thunder:{pool:'none',need:0,dmg:true},smoke:{pool:'ally',need:1,dmg:false},vuln:{pool:'enemy',need:1,dmg:false},silence:{pool:'enemy',need:1,dmg:false},delit:{pool:'enemy',need:1,dmg:false},theal:{pool:'none',need:0,dmg:false},bshock:{pool:'none',need:0,dmg:true},bless:{pool:'none',need:0,dmg:false},clutch:{pool:'enemy',need:1,dmg:false},lava:{pool:'none',need:0,dmg:true,front:true},precis:{pool:'none',need:0,dmg:false,front:true},freeze:{pool:'enemy',need:1,dmg:false},consume:{pool:'enemy',need:1,dmg:true,lim:1},karyu:{pool:'enemy',need:1,dmg:true,lim:1},mantra:{pool:'enemy',need:1,dmg:true,lim:2},punisher:{pool:'enemy',need:1,dmg:true},fulgora:{pool:'enemy',need:2,dmg:true},punk:{pool:'ally',need:1,dmg:true,dual:true},shamble:{pool:'ally',need:1,dmg:false,dual:true},observer:{pool:'enemy',need:1,dmg:false},obskill:{pool:'none',need:0,dmg:true},infuse:{pool:'enemy',need:1,dmg:true},newgen:{pool:'none',need:0,dmg:false},divine:{pool:'enemy',need:1,dmg:true},skywalk:{pool:'enemy',need:1,dmg:true},mouton:{pool:'none',need:0,dmg:true},catcher:{pool:'none',need:0,dmg:true},bajrang:{pool:'enemy',need:1,dmg:true},halve:{pool:'none',need:0,dmg:false},cull:{pool:'none',need:0,dmg:false},guardpt:{pool:'enemy',need:1,dmg:false},diable:{pool:'enemy',need:1,dmg:true},monster:{pool:'none',need:0,dmg:false},ocho:{pool:'enemy',need:1,dmg:true},cien:{pool:'none',need:0,dmg:false},spider:{pool:'none',need:0,dmg:true,front:true},demonio:{pool:'enemy',need:1,dmg:true},cannon:{pool:'enemy',need:1,dmg:true},super:{pool:'none',need:0,dmg:false},repair:{pool:'none',need:0,dmg:false},tank:{pool:'ally',need:1,dmg:false},aubade:{pool:'ally',need:1,dmg:false},revive:{pool:'none',need:0,dmg:false},milky:{pool:'none',need:0,dmg:false},fortune:{pool:'none',need:0,dmg:false},tempo:{pool:'ally',need:1,dmg:false},mirage:{pool:'enemy',need:3,dmg:true},tstrike:{pool:'enemy',need:3,dmg:true},cmd:{pool:'enemy',need:1,dmg:false},iceblock:{pool:'none',need:0,dmg:false},icewave:{pool:'none',need:0,dmg:false},freezing:{pool:'none',need:0,dmg:false},abszero:{pool:'none',need:0,dmg:false},donut:{pool:'none',need:0,dmg:true},mblast:{pool:'none',need:0,dmg:true},mpunch:{pool:'none',need:0,dmg:true,front:true},mrain:{pool:'none',need:0,dmg:true},ryusei:{pool:'enemy',need:2,dmg:true},removal:{pool:'enemy',need:1,dmg:false},selfrem:{pool:'ally',need:1,dmg:false},explode:{pool:'none',need:0,dmg:false},idial:{pool:'enemy',need:1,dmg:true},bomb:{pool:'enemy',need:1,dmg:false},fmk:{pool:'enemy',need:1,dmg:true},jus:{pool:'enemy',need:1,dmg:false},gawara:{pool:'enemy',need:1,dmg:true},ofa:{pool:'none',need:0,dmg:false},callsea:{pool:'none',need:0,dmg:false},lib:{pool:'enemy',need:1,dmg:false},shock:{pool:'none',need:0,dmg:true},hole:{pool:'enemy',need:1,dmg:false},eq:{pool:'none',need:0,dmg:true},yata:{pool:'enemy',need:1,dmg:true},amalow:{pool:'enemy',need:2,dmg:true},tensho:{pool:'enemy',need:1,dmg:true},amahigh:{pool:'enemy',need:2,dmg:true},logia:{pool:'none',need:0,dmg:true},gmanip:{pool:'none',need:0,dmg:false},grepel:{pool:'none',need:0,dmg:true},grev:{pool:'enemy',need:1,dmg:true},garea:{pool:'none',need:0,dmg:true},wthorn:{pool:'none',need:0,dmg:false},tconsume:{pool:'none',need:0,dmg:false},transf:{pool:'none',need:0,dmg:false},hakai:{pool:'none',need:0,dmg:false},boro:{pool:'enemy',need:1,dmg:true},kaifu:{pool:'none',need:0,dmg:false},dd:{pool:'enemy',need:1,dmg:false},shuron:{pool:'none',need:0,dmg:false},dragond:{pool:'none',need:0,dmg:true},rengoku:{pool:'none',need:0,dmg:true},bufb:{pool:'none',need:0,dmg:true},hellmem:{pool:'enemy',need:1,dmg:true},amput:{pool:'ally',need:1,dmg:false},mes:{pool:'ally',need:1,dmg:false},lswap:{pool:'enemy',need:2,dmg:true},kroom:{pool:'none',need:0,dmg:true},gfinal:{pool:'ally',need:1,dmg:false,dual:true},eshake:{pool:'none',need:0,dmg:true},shsmash:{pool:'enemy',need:2,dmg:true},seis:{pool:'enemy',need:2,dmg:true},tect:{pool:'enemy',need:2,dmg:true},manem:{pool:'none',need:0,dmg:true},peerless:{pool:'none',need:0,dmg:true},massacre:{pool:'none',need:0,dmg:false},basher:{pool:'enemy',need:1,dmg:true},dtap:{pool:'none',need:0,dmg:false},critical:{pool:'enemy',need:1,dmg:true},kamaa:{pool:'none',need:0,dmg:false},sandst:{pool:'enemy',need:1,dmg:true},spada:{pool:'enemy',need:2,dmg:true},dryseason:{pool:'none',need:0,dmg:true},dgrande:{pool:'enemy',need:1,dmg:true},doa:{pool:'enemy',need:1,dmg:true},doakill:{pool:'enemy',need:1,dmg:false},kokuto:{pool:'enemy',need:2,dmg:true},yoru:{pool:'enemy',need:1,dmg:true},supreme:{pool:'enemy',need:1,dmg:true},cognac:{pool:'enemy',need:1,dmg:true},napo:{pool:'enemy',need:1,dmg:true},maser:{pool:'enemy',need:1,dmg:true},hela:{pool:'none',need:0,dmg:false},obo:{pool:'enemy',need:1,dmg:false},nheal:{pool:'ally',need:1,dmg:false},ncleanse:{pool:'ally',need:1,dmg:false},nrepos:{pool:'ally',need:2,dmg:false},nappear:{pool:'none',need:0,dmg:false},ndouble:{pool:'ally',need:1,dmg:false},nsmoke:{pool:'ally',need:1,dmg:false},narmor:{pool:'enemy',need:1,dmg:false},ndinner:{pool:'none',need:0,dmg:false},nrevive:{pool:'none',need:0,dmg:false},aging:{pool:'enemy',need:1,dmg:true},zrush:{pool:'none',need:0,dmg:false},sclash:{pool:'enemy',need:1,dmg:false},scontrol:{pool:'enemy',need:1,dmg:true},bheal:{pool:'ally',need:1,dmg:true,dual:true},ymine:{pool:'none',need:0,dmg:false},nmflame:{pool:'none',need:0,dmg:false},nluck:{pool:'none',need:0,dmg:false},npoison:{pool:'enemy',need:1,dmg:false},nfreeze:{pool:'enemy',need:1,dmg:false},nsoul:{pool:'enemy',need:2,dmg:false},nrelife:{pool:'none',need:0,dmg:false},mtrans:{pool:'none',need:0,dmg:false},evol:{pool:'none',need:0,dmg:false},fdest:{pool:'none',need:0,dmg:false},nhaki:{pool:'none',need:0,dmg:false},nbball:{pool:'enemy',need:1,dmg:true},nryuo:{pool:'ally',need:1,dmg:false},kop:{pool:'none',need:0,dmg:false},kopx:{pool:'enemy',need:1,dmg:false},nikyu:{pool:'enemy',need:1,dmg:false},tskip:{pool:'ally',need:1,dmg:false},kpain:{pool:'enemy',need:1,dmg:true},famt:{pool:'none',need:0,dmg:false},hpump:{pool:'ally',need:1,dmg:false},ladyb:{pool:'none',need:0,dmg:true},lgbt:{pool:'ally',need:1,dmg:false},dwink:{pool:'enemy',need:2,dmg:true},lhorm:{pool:'ally',need:1,dmg:false},rfield:{pool:'none',need:0,dmg:false},hofp:{pool:'ally',need:1,dmg:false}};
 function lucky(side){return !!(G&&G.luck&&G.luck[side])}
 function aliveCnt(side){return G.fields[side].filter(function(z){return alive(z)&&!z.holeUntil}).length}
 var SELF_COST={grepel:100,garea:100,grev:40,bufb:100};
@@ -4749,6 +4786,7 @@ function aiNeutralPlan(h,hi){
   if(fx==='nheal'||fx==='nsmoke'){el.sort(function(a,b){return rt(a)-rt(b)});ch=[el[0]];sc=(1-rt(el[0]))*(fx==='nheal'?50:30)}
   else if(fx==='ncleanse'){var bad=el.filter(function(i){var z=G.fields[S][i];return z.frozen||z.silenced||z.noSkill||z.noBasic||z.vuln});if(!bad.length)return null;ch=[bad[0]];sc=28}
   else if(fx==='nappear'){if(!G.fields[F].some(function(z){return alive(z)&&z.hidden}))return null;sc=24}
+  else if(fx==='nrevive'){var rvc=nReviveRun(S,false);if(!rvc)return null;sc=10+rvc*9}
   else if(fx==='ndouble'){var bd=el.filter(function(i){return aiCanNormal(i)});if(!bd.length)return null;bd.sort(function(a,b){return aiBestNormal(G.fields[S][b],b)-aiBestNormal(G.fields[S][a],a)});ch=[bd[0]];sc=14+aiBestNormal(G.fields[S][bd[0]],bd[0])/4}
   else if(fx==='narmor'){el.sort(function(a,b){return aiThreat(G.fields[F][b])-aiThreat(G.fields[F][a])});ch=[el[0]];sc=14}
   else if(fx==='ndinner'){G.fields[S].forEach(function(z,i){if(alive(z))sc+=(1-z.hp/z.max)*14})}
@@ -6162,13 +6200,13 @@ function rkImg(img,t){
 function rkSetTier(t,exp){
   var r=RANKS[t];
   $('#rkName').textContent=r.n;rkImg($('#rkImg'),t);
-  $('#rkExp').textContent=r.hi?rkFmt(exp)+' / '+rkFmt(r.hi)+' EXP':rkFmt(exp)+' EXP (สูงสุด)';
+  $('#rkExp').textContent=r.hi?rkFmt(exp)+' / '+rkFmt(r.hi)+' ค่าหัว':rkFmt(exp)+' ค่าหัว (สูงสุด)';
 }
 function rkShow(res,won,cards){
   var tb=res.tier_before-1,ta=res.tier_after-1,fill=$('#rkFill'),d=$('#rkDelta');
   $('#rkSub').textContent=res.name+' · '+(won?'ชนะ':'แพ้')+' · การ์ดเหลือ '+cards+' ใบ · ชนะ '+res.wins+' แพ้ '+res.losses;
   $('#rkNote').textContent='';
-  d.textContent=(res.delta>=0?'+':'')+rkFmt(res.delta)+' EXP';d.className=res.delta>0?'up':(res.delta<0?'down':'');
+  d.textContent=(res.delta>=0?'+':'')+rkFmt(res.delta)+' ค่าหัว';d.className=res.delta>0?'up':(res.delta<0?'down':'');
   rkSetTier(tb,res.exp_before);
   fill.style.transition='none';fill.style.width=rkPct(res.exp_before,tb)+'%';
   $('#rankModal').hidden=false;
@@ -6230,7 +6268,7 @@ function rkBoard(box){
       rows.forEach(function(p,i){
         var ti=rkTier(p.exp),c=rkEl('div','rkRow'+(i<3?' r'+(i+1):''));
         c.style.setProperty('--tc',RK_COL[ti]);
-        c.title=RANKS[ti].n+' · '+rkFmt(p.exp)+' EXP';
+        c.title=RANKS[ti].n+' · '+rkFmt(p.exp)+' ค่าหัว';
         c.appendChild(rkEl('span','no',(i+1)+'.'));
         var md=rkEl('span','md'),im=document.createElement('img');im.alt=RANKS[ti].n;rkImg(im,ti);md.appendChild(im);c.appendChild(md);
         var pn=rkEl('span','pn');pn.appendChild(document.createTextNode(p.name));
@@ -7279,6 +7317,8 @@ $('#againBtn').addEventListener('click',function(e){if(NET.role==='host'){e.stop
    window.cdProfile.grant('Jek','avatars','item-id')  /  window.cdProfile.addItem('avatars',{id,n,src}) */
 (function(){
   var KEY='cardduel.profile.v2',NAMES=window.__cdNames;
+  /* เวลาเล่นสะสมเริ่มต้น (นาที) · ใช้ค่าที่มากกว่าเสมอ จึงไม่ซ้ำ/ไม่ทับเวลาที่นับต่อจากนี้ */
+  var SEED_PT={Jek:29*60+37,NP:18*60+1,Ling_Lorn:2*60+25,HeeKuyTad:4*60+19};
   var BASE={Jek:22500,NP:242500,Fluke:0,Tak:0,Tent:0}; /* Fluke / Tak / Tent start at the first rank (Newbie, 0 EXP) */
   var CLR={Jek:['#58bad6','#1f6f8a'],NP:['#f0b24c','#a8661a'],Fluke:['#b8a0ff','#5a3fb0'],Tak:['#74d39b','#2a7f55'],Tent:['#ff8f7a','#b2402b']};
   var DEF_AV='data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAUDBAQEAwUEBAQFBQUGBwwIBwcHBw8LCwkMEQ8SEhEPERETFhwXExQaFRERGCEYGh0dHx8fExciJCIeJBweHx7/2wBDAQUFBQcGBw4ICA4eFBEUHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh7/wAARCAEAAQADASIAAhEBAxEB/8QAHAABAAMBAQEBAQAAAAAAAAAAAAUGBwQDAgEI/8QAOxAAAgECAgYHBQYGAwAAAAAAAAECAwQFEQYSITFRUkFhcYGSodETIkKRsRQjMlNiwSQzQ2NygqLh8f/EABYBAQEBAAAAAAAAAAAAAAAAAAABAv/EABYRAQEBAAAAAAAAAAAAAAAAAAABEf/aAAwDAQACEQMRAD8A/qMAGmQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAPmpOFODqVJxhBb5SeSREY5j1DD26NFKtc9Mc/dh2+hT7++ur6pr3VaVThHdGPYi4auN3pJhlBtQnOu1+XHZ83kR9TS5Z/d2Da/VV9EVYFxnVohpdt9/D9n6av/R22ulGHVWlVjWoPjKOsvmilAYa023r0bin7S3qwqw5oSzR6GZW1xXtqqq29WdKa+KLy/8AS14HpJCvKNvf6tKo9kaq2Rl28H5dhLFlWIAEUAAAAAAAAAAAAAAAAAAAAAAAAAAAgNKMadnH7Hay/iJL35L+mvV+RJ41fRw7D53Dyc/w04vpk93r3GeVak6tWVWpJznNuUpPe2yyJa+Xm223m3vABpkAAAAAAABZtFcbcZQsLyecXspVG9z5X1cC1mXF60VxJ39j7OrLOvRyjJvfJdEjNjUqXABFAAAAAAAAAAAAAAAAAAAAAAA/JSUYuUt0Vm+wCmaaXjr4krWL9y3WT/ye1+WSII+7irKvcVK8vxVJuT72fBqMgAKgAAAAAAAASGj159ixajVbypyfs6nY/R5Mjz8A1IHLhFf7VhdtXe1zprW7dz80dRhsAAAAAAAAAAAAAAAAAAAAADkxqfs8IvJreqMsvkdZw4+m8EvUvyZAZ4ADbAAAAAAAAAAAAAAvOh03PAqa5Kk4+ef7kwQmhSawNN9Nab+hNmK3AAAAAAAAAAAAAAAAAAAAAAPK7pe3tK1H8ynKPzR6gDLsmtj39IO/SG1+yYxcUksoSlrw7JbfU4DbAAAAAAAAAAAAB6WtCdzc07eC96pJRXeBe9GKXscCtU1k5Rc33tv0JI+aUI06cacFlGEVFdi2H0YbAAAAAAAAAAAAAAAAAAAAAAAAV/TSwdezje01nOhsnl0wfo/3KcajJKScZJNNZNPpKFpFhUsNu84Ju2qPOm+H6X1r6FlSxFgA0yAAAAAAAAFk0JsHOtPEKkfdhnCn1ye99y2d5DYTYVsRvI29LYt859EI8TQrWhStrenb0Y6tOmsoolqyPQAGWgAAAAAAAAAAAAAAAAAAAAAAAA8ru3o3VvOhcQU6c1tX79p6gChY5gtxhs3NZ1bZvZUS3dUuHbuIs1GSUk4ySaayaa2MgMT0YtK7dS0n9mm/hyzg+7eu4sqWKaCTu8BxS3b/AIZ1or4qT1vLf5EfUo1qbyqUasH+qDRpl8A+o06s3lClUk+Ci2dtrg2KXDWpZ1IxfxVPcXmBwHZhWGXOJVtShHKCfv1H+GPq+osGHaK04NTv63tX+XT2R73vfkWKjSp0aUaVGnGnCO6MVkkS1qR4YXYW+HWqoUF1zm983xZ1AGVAAAAAAAAAAAAAAAAAAAAAAAAAG0k22kltbfQQuI6SWFtnCg3dVFyPKK/29AJo87ivQt461etTpLjOSRSL7SLErnNQqq3g/hpLJ/PeRU5SnPXnKUpPpk82XE1ebjSPCqWajWnWf9uDfm8jgq6W0l/JsakuudRL6ZlUBcTViqaWXb/BaW8e2UmeT0qxN7oWy/0fqQQGGp1aVYmvgtvA/U9IaWXi/Ha28uxyRXgMhtWqlpdB/wA6xmuuFRP6o77fSXCquydSpRf9yGz5rMowGGtMtrq2uVnb16VVfokmepl0W4y1otxktzTyZKWWP4na5L2/t4L4avvee8mLq+ggsO0nsrjKFzGVrPi3nD59HeTkJRnFThJSi9qaeaZMV+gAAAAAAAAAAAAAAAAAARmM41a4anB/e3GWylF7u19H1IzSHSLUcrXDppyWydZdHVH1+RVG22222282295ZEtd2KYre4jL7+plT6KUNkV695wgGmQAAAAAAAAAAAAAAAA68NxK8w+edtVai3tpy2xfccgAveDY7a4hq0p5ULh/BJ7Jf4vp7N5LGXFm0f0ilBxtcRnrQ3RrPeuqXV1mbGpVrATTWaeaYIoAAAAAAAAAABVtK8aetPD7OeSWytUT/AOK/f5ElpRibw+zVOjLK4rZqD5V0y9CilkS0ABpkAAAAAAAAAAAAAAAAAAAAAAABYtFcadCULC7n9y3lTm/gfB9X0LeZaXXRHFHd2ztK8s69FbG98oeq3fIzY1KnQARQAAAAADaSbbSS2tvoBF6U3LtsFrOLylUypx79/lmBTsZvZYhiNW5beo3lTXCK3evecYBtgAAAAAAAAAAAAAAAAAAAAAAAAAAA98Oup2V7Suqe+nLNriulfI8ABp9KcKtKFWm84TipRfFM+iF0Nufb4MqcnnKhNw7t6+vkTRhsAAAAACs6e1cqNpRz2OUpvuSX7lmDSe9J9qAy3NcRmuJqOpDkj4UNSHJHwoupjLs1xGa4mo6kOSPhQ1IckfChpjLs1xGa4mo6kOSPhQ1IckfChpjLs1xGa4mo6kOSPhQ1IckfChpjLs1xGa4mo6kOSPhQ1IckfChpjLs1xGa4mo6kOSPhQ1IckfChpjLs1xGa4mo6kOSPhQ1IckfChpjLs1xGa4mo6kOSPhQ1IckfChpjLs1xGa4mo6kOSPhQ1IckfChpjLs1xGa4mo6kOSPhQ1IckfChpjLs1xGa4mo6kOSPhQ1IckfChpjLs1xGa4mo6kOSPhQ1IckfChpiqaBVfv7ujnscIz+Ta/cth+KMVuil2I/SLAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAB//9k=';
@@ -7321,7 +7361,7 @@ $('#againBtn').addEventListener('click',function(e){if(NET.role==='host'){e.stop
     NAMES.forEach(function(n){
       var r=d.p[n]||(d.p[n]={});
       if(typeof r.exp!=='number'||!isFinite(r.exp))r.exp=BASE[n]||0;
-      r.wins=+r.wins||0;r.losses=+r.losses||0;
+      r.wins=+r.wins||0;r.losses=+r.losses||0;r.pt=Math.max(0,+r.pt||0,(SEED_PT[n]||0)*60000);
       r.best=Math.max(+r.best||0,rkTier(r.exp));
       if(!Array.isArray(r.hist))r.hist=[];
       delete r.photo; /* uploading own pictures is not allowed */
@@ -7370,6 +7410,7 @@ $('#againBtn').addEventListener('click',function(e){if(NET.role==='host'){e.stop
   '.pfBar i{display:block;height:100%;border-radius:4px}',
   '.pfEx{font:700 15px var(--f-display);color:#ffe9b0;white-space:nowrap}',
   '.pfWl{font-size:12px;color:var(--muted);white-space:nowrap}',
+  '.pfPt{display:block;margin-top:2px;color:#ffe9b0}',
   '.pfHint{margin:4px 0 0;font-size:12px;color:var(--muted);text-align:center}',
   '.pfAvW{--s:96px;--rc:#fff;position:relative;flex:none;width:var(--s);height:var(--s)}',
   '.pfAv{width:100%;height:100%;border-radius:26%;overflow:hidden;background:#e4e6e8;border:3px solid var(--rc);box-shadow:0 0 14px color-mix(in srgb,var(--rc) 55%,transparent)}',
@@ -7699,7 +7740,10 @@ $('#againBtn').addEventListener('click',function(e){if(NET.role==='host'){e.stop
     if(Date.now()-lastAP<4000)return;lastAP=Date.now();
     try{acctPull().then(function(ch){if(ch&&!pick.hidden)drawPick()},function(){})}catch(e){}
   }
+  function seedPt(){var ch=false;Object.keys(SEED_PT).forEach(function(n){var r=P.p[n];if(r&&(+r.pt||0)<SEED_PT[n]*60000){r.pt=SEED_PT[n]*60000;ch=true}});if(ch)save()}
+  function fmtPt(ms){var m=Math.floor((+ms||0)/60000),h=Math.floor(m/60);return h+' ชม. '+(m%60)+' นาที'}
   function drawPick(){
+    try{seedPt()}catch(e){}
     pick.textContent='';
     pick.appendChild(cdLogoEl());
     pick.appendChild(E('h2','','เลือกโปรไฟล์ผู้เล่น'));
@@ -7707,14 +7751,15 @@ $('#againBtn').addEventListener('click',function(e){if(NET.role==='host'){e.stop
     list.forEach(function(n){
       var r=P.p[n],t=rkTier(r.exp),b=E('button','pfFrame');b.type='button';
       var cl=clrOf(n);b.style.setProperty('--c1',cl[0]);b.style.setProperty('--c2',cl[1]);
-      b.setAttribute('aria-label','เข้าโปรไฟล์ '+n+' · '+RANKS[t].n+' · '+rkFmt(r.exp)+' EXP');
+      b.setAttribute('aria-label','เข้าโปรไฟล์ '+n+' · '+RANKS[t].n+' · '+rkFmt(r.exp)+' ค่าหัว');
       if(P.cur===n)b.appendChild(E('span','pfLast','ล่าสุด'));
       b.appendChild(avatar(n,92));
       b.appendChild(E('b','pfNm',n));
       var tr=E('span','pfTr',RANKS[t].n);tr.style.color=RK_COL[t];b.appendChild(tr);
       var bar=E('div','pfBar'),fi=document.createElement('i');fi.style.width=rkPct(r.exp,t)+'%';fi.style.background=RK_COL[t];bar.appendChild(fi);b.appendChild(bar);
-      b.appendChild(E('span','pfEx',rkFmt(r.exp)+' EXP'));
+      b.appendChild(E('span','pfEx',rkFmt(r.exp)+' ค่าหัว'));
       b.appendChild(E('span','pfWl','ชนะ '+r.wins+' · แพ้ '+r.losses));
+      b.appendChild(E('span','pfWl pfPt','⏱ เล่นสะสม '+fmtPt(r.pt)));
       b.addEventListener('click',function(){login(n)});
       row.appendChild(b);
     });
@@ -8120,7 +8165,7 @@ $('#againBtn').addEventListener('click',function(e){if(NET.role==='host'){e.stop
     RANKS.forEach(function(rk,i){
       var im=document.createElement('img');im.alt=rk.n;rkImg(im,i);
       var un=i<=r.best,on=!auto&&r.badge===i;
-      g.appendChild(item((on?'sel ':'')+(un?'':'lock ')+'med',im,un?rk.n:'🔒 '+rk.n,on?'✓ ใช้งานอยู่':(un?'แตะเพื่อใช้':rkFmt(rk.lo)+'+ EXP'),un?function(){equip('badge',i)}:null,rk.n+(un?'':' · ยังไม่ปลดล็อก')));
+      g.appendChild(item((on?'sel ':'')+(un?'':'lock ')+'med',im,un?rk.n:'🔒 '+rk.n,on?'✓ ใช้งานอยู่':(un?'แตะเพื่อใช้':rkFmt(rk.lo)+'+ ค่าหัว'),un?function(){equip('badge',i)}:null,rk.n+(un?'':' · ยังไม่ปลดล็อก')));
     });
     wrap.appendChild(g);
   }
@@ -8321,7 +8366,7 @@ $('#againBtn').addEventListener('click',function(e){if(NET.role==='host'){e.stop
     info.appendChild(E('small','','แตะรูปเพื่อเลือกรูปโปรไฟล์'));
     h.appendChild(info);try{var hc=hlCardFor(n);if(hc)h.appendChild(hc)}catch(e){}box.appendChild(h);
     var bar=E('div','rkBar'),fi=document.createElement('i');fi.style.width=rkPct(r.exp,t)+'%';bar.appendChild(fi);box.appendChild(bar);
-    box.appendChild(E('div','pfExp',rk.hi?rkFmt(r.exp)+' / '+rkFmt(rk.hi)+' EXP':rkFmt(r.exp)+' EXP (สูงสุด)'));
+    box.appendChild(E('div','pfExp',rk.hi?rkFmt(r.exp)+' / '+rkFmt(rk.hi)+' ค่าหัว':rkFmt(r.exp)+' ค่าหัว (สูงสุด)'));
 
     var tabs=E('div','pfTabs');tabs.setAttribute('role','tablist');
     [['av','รูปโปรไฟล์'],['fr','กรอบการ์ด'],['sk','สกินการ์ด'],['bd','เหรียญตรา']].forEach(function(x){
@@ -8348,7 +8393,7 @@ $('#againBtn').addEventListener('click',function(e){if(NET.role==='host'){e.stop
     r.hist.slice(0,15).forEach(function(x){
       var it=E('div','pfHi'),lf=E('div');lf.appendChild(E('span','',x.m||''));
       lf.appendChild(E('small','',new Date(x.t).toLocaleString('th-TH',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})));
-      var rt=E('span',x.w?'w':'l',(x.w?'ชนะ':'แพ้')+(typeof x.d==='number'?' · '+(x.d>=0?'+':'')+rkFmt(x.d)+' EXP':''));
+      var rt=E('span',x.w?'w':'l',(x.w?'ชนะ':'แพ้')+(typeof x.d==='number'?' · '+(x.d>=0?'+':'')+rkFmt(x.d)+' ค่าหัว':''));
       it.appendChild(lf);it.appendChild(rt);hist.appendChild(it);
     });
     det.appendChild(hist);box.appendChild(det);
@@ -8378,6 +8423,18 @@ $('#againBtn').addEventListener('click',function(e){if(NET.role==='host'){e.stop
     if(!inv.hidden)drawInv();
     refreshTop();
   }
+
+  /* ---------- เวลาเล่นสะสม: นับเมื่อล็อกอินโปรไฟล์จริง (ไม่ใช่ Guest) และหน้าเกมเปิดอยู่ · บันทึกทุก ~30 วินาที ---------- */
+  var ptLast=Date.now(),ptAcc=0;
+  setInterval(function(){
+    var now=Date.now(),d=Math.min(now-ptLast,20000);ptLast=now;
+    try{seedPt()}catch(e){}
+    if(!ready||GUEST||document.hidden||!P.cur||!P.p[P.cur])return;
+    P.p[P.cur].pt=(+P.p[P.cur].pt||0)+d;ptAcc+=d;
+    if(ptAcc>=30000){ptAcc=0;save()}
+  },5000);
+  document.addEventListener('visibilitychange',function(){if(document.hidden&&ptAcc>0){ptAcc=0;save()}else ptLast=Date.now()});
+  window.addEventListener('pagehide',function(){if(ptAcc>0){ptAcc=0;save()}});
 
   /* ---------- hooks (wrap existing functions, originals are called unchanged) ---------- */
   var oSetProf=setProf;
@@ -8628,7 +8685,6 @@ var m=rec(n),any=false;
 if(last)wrap.appendChild(E('p','pfNote',last));
 function row(img,name,sub,b){var r=E('div','qsRow'),t=E('div','qsTask',name);t.appendChild(E('small','',sub));img.style.cssText='width:56px;height:70px;margin:0';r.appendChild(img);r.appendChild(t);if(b)r.appendChild(b);wrap.appendChild(r);any=true}
 if(m.chest>0)row(chestImg(),CHEST,'มี '+m.chest+' กล่อง',btn('qsBtn go','เปิด',function(){preview(n)}));
-history(n,wrap);
 if(!any)wrap.appendChild(E('p','pfNote','คลังยังว่าง · แตะยอดเบรีมุมบนเพื่อเข้าร้านค้า'));
 }
 var inv1=drawInv;drawInv=function(){
@@ -8967,7 +9023,6 @@ bag=function(n,wrap){
    grid.appendChild(c);
   });
  }
- history(n,wrap);
  if(!have.length)wrap.appendChild(E('p','pfNote','คลังยังว่าง · แตะยอดเบรีมุมบนเพื่อเข้าร้านค้า'));
 };
 
@@ -9701,6 +9756,24 @@ var evBag0=bag;bag=function(n,wrap){
  });
 };
 
+/* ---- บันทึกการใช้จ่ายและรางวัล: ย้ายจากคลังไปเป็นไอคอนบนแถบบน (ข้างข่าวอัปเดต) ---- */
+var LG=mkModal();LG.bx.setAttribute('aria-label','บันทึกการใช้จ่ายและรางวัล');
+function drawLedger(){
+ var n=me(),bx=LG.bx;bx.textContent='';
+ var hd=E('div','qkHd');hd.appendChild(E('h2','','บันทึกการใช้จ่ายและรางวัล'));
+ var x=E('button','qkX','✕');x.type='button';x.setAttribute('aria-label','ปิด');x.addEventListener('click',function(){LG.bg.hidden=true});hd.appendChild(x);bx.appendChild(hd);
+ var wrap=E('div');bx.appendChild(wrap);
+ if(!n){wrap.appendChild(E('p','pfNote','เข้าสู่ระบบเพื่อดูบันทึก'));return}
+ var list=(rec(n).log||[]).slice();
+ try{((JSON.parse(localStorage.getItem('cardduel.wallet.v1')).h||{})[n]||[]).forEach(function(x){if(!/^(ซื้อ|เปิด|รางวัลภารกิจ)/.test(x.d))list.push({t:x.t,d:(x.a>0?'+':'')+num(x.a)+' เบรี · '+x.d})})}catch(e){}
+ if(!list.length)wrap.appendChild(E('p','pfNote','ยังไม่มีรายการ'));
+ list.sort(function(a,b){return b.t-a.t}).slice(0,100).forEach(function(x){var r=E('div','qsRow'),t=E('div','qsTask',x.d);t.appendChild(E('small','',new Date(x.t).toLocaleString('th-TH',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})));r.appendChild(t);wrap.appendChild(r)});
+}
+window.__openLedger=function(){
+ if(!me()){toast('ต้องเข้าสู่ระบบก่อน','Guest ไม่มีบันทึก');return}
+ drawLedger();LG.bg.hidden=false;
+};
+document.addEventListener('keydown',function(e){if(e.key==='Escape')LG.bg.hidden=true});
 /* ---- ป้ายแจ้งเตือนที่ไอคอน Event ---- */
 /* ---- ไอคอน Leaderboard (ย้ายสถิติมาไว้ต่อจาก Quest) ---- */
 sideBtn('leaderboard.png','🏆','Ranking',function(){var b=document.getElementById('statBtn');if(b)b.click()});
@@ -9792,9 +9865,8 @@ function drawMini(){
    MG.bg.hidden=true;mgStopTick();g.go(me());
   });
   grid.appendChild(c);
-  var tm=E('small','',n?g.name+': '+mgTimerText(n,g.k):'เข้าสู่ระบบเพื่อเล่น');tm.style.cssText='display:block;margin-top:8px;text-align:center;color:#9fb0bb';bx.appendChild(tm);tms.push(tm);
  });
- mgStopTick();mgTick=setInterval(function(){if(MG.bg.hidden){mgStopTick();return}var nn=me();GAMES.forEach(function(g,i){tms[i].textContent=nn?g.name+': '+mgTimerText(nn,g.k):'เข้าสู่ระบบเพื่อเล่น';prs[i].textContent=mgInfo(nn,g.k).tries+'/'+MG_MAX+' ครั้ง'})},1000);
+ mgStopTick();mgTick=setInterval(function(){if(MG.bg.hidden){mgStopTick();return}var nn=me();GAMES.forEach(function(g,i){prs[i].textContent=mgInfo(nn,g.k).tries+'/'+MG_MAX+' ครั้ง'})},1000);
 }
 function openZoroGame(n){
  var pg=document.createElement('div');pg.id='mgPage';
@@ -10600,14 +10672,14 @@ var wkCss=document.createElement('style');
 wkCss.textContent='.wkPanel{position:relative;margin:6px 0 10px;padding:10px 10px 8px;border-radius:12px;background:rgba(0,0,0,.28);border:1px solid rgba(255,207,90,.4);text-align:left}'+
 '.wkPanel .wkH{display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap;font:800 14px var(--f-display);color:#ffe9b0}.wkPanel .wkT{font:800 15px var(--f-display);color:#fff;font-variant-numeric:tabular-nums}'+
 '.wkPanel .wkR{display:grid;gap:2px;margin:6px 0;font-size:12px;color:#ffffffd0}.wkPanel .wkR b{color:#ffd978}'+
-'.wkPanel .wkL{display:grid;gap:3px;margin-top:6px}.wkPanel .wkRow{display:grid;grid-template-columns:26px 1fr auto;gap:6px;padding:4px 8px;border-radius:8px;background:rgba(255,255,255,.06);font-size:13px}.wkPanel .wkRow.me{outline:1px solid #ffd978}.wkPanel .wkRow em{font-style:normal;color:#9fe3a0;font-variant-numeric:tabular-nums}.wkPanel small{color:#ffffff99}';
+'.wkPanel .wkL{display:grid;gap:3px;margin-top:6px}.wkPanel .wkRow{display:grid;grid-template-columns:26px 1fr auto;gap:6px;padding:4px 8px;border-radius:8px;background:rgba(255,255,255,.06);font-size:13px}.wkPanel .wkRow.me{outline:1px solid #ffd978}.wkPanel .wkRow em{font-style:normal;color:#9fe3a0;font-variant-numeric:tabular-nums}.wkPanel small{color:#ffffff99}'+
+'.wkPanel .wkR[hidden]{display:none}.wkPanel .wkBtn{font:800 12px var(--f-display);color:#ffe9b0;background:rgba(255,207,90,.14);border:1px solid rgba(255,207,90,.55);border-radius:999px;padding:3px 10px;cursor:pointer}.wkPanel .wkBtn[aria-expanded="true"]{background:rgba(255,207,90,.32);color:#fff}';
 document.head.appendChild(wkCss);
 function wkHms(ms){var s=Math.max(0,Math.floor(ms/1000)),d=Math.floor(s/86400),h=Math.floor(s%86400/3600),m=Math.floor(s%3600/60);s%=60;return (d?d+' วัน ':'')+('0'+h).slice(-2)+':'+('0'+m).slice(-2)+':'+('0'+s).slice(-2)}
 function wkPanel(box){
  var p=E('div','wkPanel'),hd=box.querySelector('.rkHd');
- var h=E('div','wkH');h.appendChild(E('span','','🏆 อันดับประจำสัปดาห์'));var tm=E('span','wkT','');h.appendChild(tm);p.appendChild(h);
- p.appendChild(E('small','','รีเซ็ตทุกวันอาทิตย์ 23:59 น. · แร้งของทุกคนลดลง '+WK_DROP+' ระดับ · จัดอันดับจาก EXP ที่ได้ในสัปดาห์ · ต้องเล่นแร้งอย่างน้อย 1 เกม'));
- var rw=E('div','wkR'),shownRew=null;function drawRew(tb){rw.textContent='';(tb||WK_REW).forEach(function(x){var r=E('div');r.appendChild(document.createTextNode(x.l+': '));r.appendChild(E('b','',x.t));rw.appendChild(r)})}drawRew();p.appendChild(rw);
+ var h=E('div','wkH');h.appendChild(E('span','','🏆 อันดับประจำสัปดาห์'));var rb=E('button','wkBtn','🎁 รางวัล');rb.type='button';rb.setAttribute('aria-expanded','false');h.appendChild(rb);p.appendChild(h);var tm=E('div','wkT','');p.appendChild(tm);
+  var rw=E('div','wkR'),shownRew=null;rw.hidden=true;rb.addEventListener('click',function(){rw.hidden=!rw.hidden;rb.setAttribute('aria-expanded',rw.hidden?'false':'true')});function drawRew(tb){rw.textContent='';(tb||WK_REW).forEach(function(x){var r=E('div');r.appendChild(document.createTextNode(x.l+': '));r.appendChild(E('b','',x.t));rw.appendChild(r)})}drawRew();p.appendChild(rw);
  var lst=E('div','wkL');p.appendChild(lst);
  if(hd&&hd.nextSibling)box.insertBefore(p,hd.nextSibling);else box.appendChild(p);
  function paint(){
@@ -10616,9 +10688,9 @@ function wkPanel(box){
   if(!WKS.base){lst.textContent='';lst.appendChild(E('small','','กำลังโหลดอันดับสัปดาห์…'));return}
   var tb=wkTable(WKS.rows||[],WKS.base),you=me();lst.textContent='';
   if(!tb.length){lst.appendChild(E('small','','สัปดาห์นี้ยังไม่มีใครเล่นแร้ง — ไปเล่นออนไลน์เลย!'));return}
-  tb.slice(0,10).forEach(function(x){var r=E('div','wkRow'+(x.n===you?' me':''));r.appendChild(E('b','',x.r+'.'));r.appendChild(E('span','',x.n));r.appendChild(E('em','',(x.g>=0?'+':'')+num(x.g)+' EXP'));lst.appendChild(r)});
+  tb.slice(0,10).forEach(function(x){var r=E('div','wkRow'+(x.n===you?' me':''));r.appendChild(E('b','',x.r+'.'));r.appendChild(E('span','',x.n));r.appendChild(E('em','',(x.g>=0?'+':'')+num(x.g)+' ค่าหัว'));lst.appendChild(r)});
   var mine=tb.filter(function(x){return x.n===you})[0];
-  if(mine&&mine.r>10){var r=E('div','wkRow me');r.appendChild(E('b','',mine.r+'.'));r.appendChild(E('span','',mine.n));r.appendChild(E('em','',(mine.g>=0?'+':'')+num(mine.g)+' EXP'));lst.appendChild(r)}
+  if(mine&&mine.r>10){var r=E('div','wkRow me');r.appendChild(E('b','',mine.r+'.'));r.appendChild(E('span','',mine.n));r.appendChild(E('em','',(mine.g>=0?'+':'')+num(mine.g)+' ค่าหัว'));lst.appendChild(r)}
  }
  paint();
  var iv=setInterval(function(){if(!p.isConnected){clearInterval(iv);return}paint()},1000);
@@ -11324,7 +11396,7 @@ function openProf(n){
   var hc=window.cdHlCard&&window.cdHlCard(n);if(hc)h.appendChild(hc);
   pfB.appendChild(h);
   var bar=el('div','rkBar'),fi=document.createElement('i');fi.style.width=rkPct(exp,t)+'%';bar.appendChild(fi);pfB.appendChild(bar);
-  pfB.appendChild(el('div','pfExp',rk.hi?rkFmt(exp)+' / '+rkFmt(rk.hi)+' EXP':rkFmt(exp)+' EXP (สูงสุด)'));
+  pfB.appendChild(el('div','pfExp',rk.hi?rkFmt(exp)+' / '+rkFmt(rk.hi)+' ค่าหัว':rkFmt(exp)+' ค่าหัว (สูงสุด)'));
   if(r)pfB.appendChild(el('div','pfExp','ออนไลน์ ชนะ '+(+r.wins||0)+' · แพ้ '+(+r.losses||0)));
   if(isAi&&window.__aiHist){ /* สถิติ 10 เกมล่าสุดของบอต */
     var hs=el('div','pfHist'),hh=el('div','pfExp','สถิติ 10 เกมล่าสุด · กำลังโหลด…');pfB.appendChild(hh);pfB.appendChild(hs);
@@ -11339,6 +11411,19 @@ function openProf(n){
         l.appendChild(el('small','','vs '+x.opp+' · '+tm));r.appendChild(l);hs.appendChild(r);
       });
     }).catch(function(){hh.textContent='สถิติ 10 เกมล่าสุด · โหลดไม่ได้'});
+  }
+  if(!isAi&&r){ /* ประวัติการเล่นล่าสุดของเพื่อน (ข้อมูลโปรไฟล์ที่ซิงก์ไว้) */
+    var fh=(Array.isArray(r.hist)?r.hist:[]).slice(0,10),hs2=el('div','pfHist');
+    var fw=fh.filter(function(x){return x&&x.w}).length;
+    pfB.appendChild(el('div','pfExp',fh.length?'ประวัติ '+fh.length+' เกมล่าสุด · ชนะ '+fw+' · แพ้ '+(fh.length-fw):'ประวัติเกมล่าสุด · ยังไม่มีบันทึก'));
+    fh.forEach(function(x){
+      if(!x)return;
+      var d=new Date(+x.t||0),tm=('0'+d.getDate()).slice(-2)+'/'+('0'+(d.getMonth()+1)).slice(-2)+' '+('0'+d.getHours()).slice(-2)+':'+('0'+d.getMinutes()).slice(-2);
+      var rw=el('div','pfHi'),l=el('div');l.appendChild(el('span',x.w?'w':'l',x.w?'ชนะ':'แพ้'));
+      l.appendChild(document.createTextNode(' · '+(x.m||'')+(typeof x.d==='number'?' · '+(x.d>=0?'+':'')+rkFmt(x.d)+' ค่าหัว':'')));
+      l.appendChild(el('small','',tm));rw.appendChild(l);hs2.appendChild(rw);
+    });
+    pfB.appendChild(hs2);
   }
   var act=el('div','olPfAct');
   if(loggedIn()&&isLive&&p.st==='idle'&&n!==prof){
@@ -11936,9 +12021,7 @@ setInterval(function(){
 var VS_MS=4600,vsOpen=false;
 var css=document.createElement('style');
 css.textContent=[
-'body.cdVsOn #draftModal,body.cdVsOn #endModal,body.cdVsOn #modeModal{visibility:hidden!important}','#cdVs{position:fixed;inset:0;z-index:99000;overflow:hidden;background:radial-gradient(ellipse at 50% 50%,#1b2e4d 0%,#0a121d 62%,#04070b 100%);animation:vsBg '+VS_MS+'ms linear forwards;touch-action:manipulation}',
-'#cdVs:before{content:"";position:absolute;inset:0;background:linear-gradient(170deg,rgba(255,70,50,.20) 0 49%,rgba(0,0,0,0) 50%,rgba(60,150,255,.20) 51% 100%);pointer-events:none}',
-'#cdVs:after{content:"";position:absolute;inset:0;background:radial-gradient(ellipse at 50% 50%,rgba(0,0,0,0) 55%,rgba(0,0,0,.65) 100%);pointer-events:none;z-index:6}',
+'body.cdVsOn #draftModal,body.cdVsOn #endModal,body.cdVsOn #modeModal{visibility:hidden!important}','body.cdVsOn .app,body.cdVsOn #cdSide,body.cdVsOn #cdLobbyLogo{visibility:hidden!important}','#cdVs{position:fixed;inset:0;z-index:99000;overflow:hidden;background:none;touch-action:manipulation}',
 '#cdVs .vsLines{position:absolute;inset:-20%;background:repeating-linear-gradient(100deg,rgba(255,255,255,0) 0 38px,rgba(120,180,255,.10) 38px 40px,rgba(255,255,255,0) 40px 96px);animation:vsLines .9s linear infinite;opacity:.9}',
 '#cdVs .vsGlow{position:absolute;left:50%;top:50%;width:150vmax;height:150vmax;margin:-75vmax 0 0 -75vmax;background:conic-gradient(from 0deg,rgba(255,120,60,.16),rgba(60,140,255,0) 25%,rgba(60,140,255,.18) 50%,rgba(255,120,60,0) 75%,rgba(255,120,60,.16));animation:vsSpin 6s linear infinite}',
 '#cdVs .vsStk{position:absolute;left:100%;height:3px;border-radius:3px;background:linear-gradient(90deg,rgba(255,255,255,.85),rgba(255,255,255,0));opacity:.0;animation:vsStk linear infinite}',
@@ -11999,7 +12082,6 @@ window.cdVsShow=function(oppName,myName,done,stTxt){
   vsOpen=true;document.body.classList.add('cdVsOn');
   var o=document.createElement('div');o.id='cdVs';o.setAttribute('role','presentation');
   function add(c,p){var d=document.createElement('div');d.className=c;if(p)p.appendChild(d);else o.appendChild(d);return d}
-  add('vsGlow');add('vsLines');
   for(var i=0;i<16;i++){ /* เส้นความเร็ววิ่งขวา→ซ้าย */
     var k=add('vsStk');
     k.style.top=(4+Math.random()*92)+'%';k.style.width=(110+Math.random()*240)+'px';
@@ -12185,6 +12267,8 @@ window.addEventListener('load',function(){setTimeout(run,6000)});
    ทุกครั้งที่อัปเดตเกม: เพิ่มรายการใหม่ "ไว้บนสุด" ของ OPCU_NEWS ด้านล่าง (v = เลขเวอร์ชันใหม่, d = วันที่, t = ชื่อหัวข้อ, items = รายการที่เพิ่ม/แก้)
    เวอร์ชันบนสุดจะแสดงเป็นเวอร์ชันปัจจุบัน และมีจุดแดงขึ้นที่ไอคอนให้ผู้เล่นที่ยังไม่ได้อ่าน */
 var OPCU_NEWS=[
+ {v:'opcu.v.1.8',d:'19 ธ.ค. 2026',t:'ประวัติเพื่อน · บันทึกใช้จ่าย · เลือกเพลง',items:['กดดูโปรไฟล์เพื่อนในรายชื่อเพื่อน จะเห็นประวัติการเล่นล่าสุด 10 เกม เหมือนที่ดูของ AI','ย้าย "บันทึกการใช้จ่ายและรางวัล" จากคลัง ไปเป็นไอคอน 📒 ข้างไอคอนข่าวอัปเดตด้านบน','เพิ่มปุ่ม 🎧 ข้างปุ่มตั้งค่า เลือกเพลงพื้นหลังได้ตามชื่อเพลง (หรือสุ่มอัตโนมัติ)','เอาข้อความ "ครั้งเล่นเต็มแล้ว / เวลานับถอยหลัง" ออกจากหน้ามินิเกม']},
+ {v:'opcu.v.1.7',d:'19 ธ.ค. 2026',t:'การ์ดกลางใหม่: Pure Reviva',items:['เพิ่มการ์ดกลาง Pure Reviva: กดใช้แล้วล้างสถานะผิดปกติทั้งหมดของเพื่อนร่วมทีมทุกตัว (ถาวร)','ล้างไม่ได้: Soul Stole, สถานะจาก Rage Stinger ของ Usopp และ Omori Karyudon ของ King']},
  {v:'opcu.v.1.6',d:'19 ธ.ค. 2026',t:'หน้า VS ก่อน Rank Match & สถานะเพื่อน',items:['ก่อนเข้าสุ่มเลือกการ์ด Rank Match จะมีหน้า VS: โปรไฟล์ศัตรูอยู่บน โปรไฟล์เราอยู่ล่าง ตรงกลางมีโลโก้ VS พุ่งเข้าจากขวา ชะลอหยุดกลางจอ แล้วพุ่งออกซ้าย พร้อมแสง ประกาย และจอสั่น','ฉากจบโปรไฟล์ทั้งสองฝั่งเลื่อนหายออกไปคนละทาง · แตะหน้าจอเพื่อข้ามได้','สถานะเพื่อนแสดงกิจกรรมจริง: ว่าง · กำลังเล่น Rank Match · กำลังเล่นมินิเกม · กำลังเปิดกล่องสุ่ม · อยู่ในล็อบบี้ · กำลังเล่นอยู่']},
  {v:'opcu.v.1.5',d:'19 ธ.ค. 2026',t:'มินิเกมใหม่: Brook Concert',items:['เพิ่มมินิเกม Brook Concert: ลากนิ้วเลื่อน Brook รับโน้ตดนตรีที่ตกลงมา 60 วินาที','โน้ตทอง +30 · คอมโบเพิ่มคะแนน · โน้ตเพี้ยน ✖ -20 และตัดคอมโบ','โน้ตตกประมาณ 2 ตัวต่อวินาที · รางวัลทุก 40 คะแนน = 100 เบรี สูงสุด 5,000 (เล่นเก่งได้ราว 4,000) · ครั้งเล่นนับแยกจากเกมอื่น']},
  {v:'opcu.v.1.4',d:'19 ธ.ค. 2026',t:'รางวัลล็อกอินรายวัน',items:['เพิ่มปุ่ม "ล็อกอิน" ฝั่งขวา ระดับเดียวกับมินิเกม','รับรางวัลวันละ 1 ครั้ง สะสมครบ 7 วัน (ไม่ต้องติดต่อกัน)','Day1 50,000 เบรี · Day2 สกิน Usopp Epic · Day3 Silver Scraps x100 · Day4 Gold Scraps x50 · Day5 100,000 เบรี · Day6 สกิน God Enel Epic · Day7 สกิน Nami Legendary','ถ้าได้สกินที่มีอยู่แล้ว จะได้ 100,000 เบรีแทน']},
@@ -12248,5 +12332,84 @@ var OPCU_NEWS=[
  var tk=0,iv=setInterval(function(){place();if(++tk>40)clearInterval(iv)},500);
  window.opcuNews={open:open,version:cur};
 })();
+/* ===== ไอคอนบนแถบบน: 📒 บันทึกการใช้จ่าย (ต่อจาก ✉️) · 🎧 เลือกเพลงพื้นหลัง (ข้างปุ่มตั้งค่า) ===== */
+(function(){
+ var SONGS=[
+  {f:'hope.mp3',t:'Namie Amuro - HOPE'},
+  {f:'kokoro.mp3',t:'Kokoro no Chizu - BOYSTYLE'},
+  {f:'Shinjidai.mp3',t:'ADO - Shinjidai'},
+  {f:'angeldevil.mp3',t:'GRe4n BOYZ - ANGEL & DEVIL'},
+  {f:'bgm.mp3',t:"Da-iCE - DREAMIN'ON"},
+  {f:'giveitback.mp3',t:'give it back'},
+  {f:'memories.mp3',t:'Memories'},
+  {f:'oneday.mp3',t:'One Day'},
+  {f:'brandnewworld.mp3',t:'BRAND NEW WORLD'},
+  {f:'saikou.mp3',t:'最高到達点'}
+ ];
+ var st=document.createElement('style');
+ st.textContent=
+  '.top>#lgBtn,.top>#musicBtn{position:relative;appearance:none;flex:none;width:40px;height:40px;border-radius:50%;border:1px solid var(--line);background:var(--panel);color:var(--fg);font-size:19px;line-height:1;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;padding:0;margin:0;-webkit-tap-highlight-color:transparent}'+
+  '.top>#newsBtn{margin:0 8px 0 0!important}.top>#lgBtn{order:-1;margin:0 auto 0 0}.top>#musicBtn{order:2;margin-right:6px}'+
+  '.top>#musicBtn.off{opacity:.55}'+
+  '#musicModal{position:fixed;inset:0;z-index:7100;background:rgba(0,8,16,.72);display:flex;align-items:center;justify-content:center;padding:16px;box-sizing:border-box}#musicModal[hidden]{display:none}'+
+  '#musicModal .mzBox{width:min(400px,100%);max-height:min(80vh,620px);display:flex;flex-direction:column;background:var(--panel,#1a252d);border:1px solid var(--line,#2b3b46);border-radius:18px;box-shadow:0 14px 50px #000a;color:var(--fg,#e9eff2);overflow:hidden}'+
+  '#musicModal .mzHd{display:flex;align-items:center;gap:10px;padding:14px 16px;border-bottom:1px solid var(--line,#2b3b46)}'+
+  '#musicModal .mzHd h2{margin:0;font:800 19px var(--f-display,inherit);flex:1}'+
+  '#musicModal .mzX{appearance:none;border:1px solid var(--line,#2b3b46);background:#0003;color:inherit;border-radius:10px;width:36px;height:36px;font-size:16px;cursor:pointer}'+
+  '#musicModal .mzList{overflow:auto;padding:10px 12px 14px;display:flex;flex-direction:column;gap:8px;-webkit-overflow-scrolling:touch}'+
+  '#musicModal .mzRow{appearance:none;display:flex;align-items:center;gap:10px;width:100%;text-align:left;background:#0003;border:1px solid var(--line,#2b3b46);border-radius:12px;color:inherit;font:600 14px var(--f-display,inherit);padding:12px 14px;cursor:pointer;-webkit-tap-highlight-color:transparent}'+
+  '#musicModal .mzRow.on{border-color:#ffd978;background:#ffd97822;color:#ffd978}'+
+  '#musicModal .mzRow i{font-style:normal;width:20px;text-align:center;flex:none}'+
+  '#musicModal .mzRow span{flex:1;min-width:0;overflow-wrap:anywhere}';
+ document.head.appendChild(st);
+
+ /* ปุ่มบันทึกการใช้จ่าย */
+ var lg=document.createElement('button');lg.type='button';lg.id='lgBtn';lg.textContent='📒';lg.setAttribute('aria-label','บันทึกการใช้จ่ายและรางวัล');lg.title='บันทึกการใช้จ่ายและรางวัล';
+ lg.addEventListener('click',function(){if(window.__openLedger)window.__openLedger()});
+
+ /* ปุ่มเลือกเพลง */
+ var mb=document.createElement('button');mb.type='button';mb.id='musicBtn';mb.textContent='🎧';mb.setAttribute('aria-label','เลือกเพลงพื้นหลัง');mb.title='เลือกเพลงพื้นหลัง';
+ var md=document.createElement('div');md.id='musicModal';md.hidden=true;md.setAttribute('role','dialog');md.setAttribute('aria-modal','true');md.setAttribute('aria-label','เลือกเพลงพื้นหลัง');
+ var bx=document.createElement('div');bx.className='mzBox';md.appendChild(bx);document.body.appendChild(md);
+ var B=window.__bgm;
+ function draw(){
+  bx.textContent='';
+  var hd=document.createElement('div');hd.className='mzHd';var h=document.createElement('h2');h.textContent='🎧 เลือกเพลงพื้นหลัง';hd.appendChild(h);
+  var x=document.createElement('button');x.type='button';x.className='mzX';x.textContent='✕';x.setAttribute('aria-label','ปิด');x.addEventListener('click',close);hd.appendChild(x);bx.appendChild(hd);
+  var ls=document.createElement('div');ls.className='mzList';
+  function row(ico,txt,on,fn){var r=document.createElement('button');r.type='button';r.className='mzRow'+(on?' on':'');var i=document.createElement('i');i.textContent=ico;var sp=document.createElement('span');sp.textContent=txt;r.appendChild(i);r.appendChild(sp);r.addEventListener('click',fn);ls.appendChild(r)}
+  var sel=B.sel();
+  row(sel?'🔀':'▶','สุ่มเพลงอัตโนมัติ',!sel,function(){pick('')});
+  SONGS.forEach(function(sg){row(sel===sg.f?'▶':'♪',sg.t,sel===sg.f,function(){pick(sg.f)})});
+  bx.appendChild(ls)}
+ function pick(f){
+  B.setSel(f);try{if(f)localStorage.setItem('cardduel.bgmSel',f);else localStorage.removeItem('cardduel.bgmSel')}catch(e){}
+  if(!B.on()){var b=document.getElementById('bgmBtn');if(b)b.click();else{B.setOn(true);B.sync()}} /* ถ้าปิดเพลงอยู่ ให้เปิดให้เลย */
+  var a=B.init('main');
+  if(a){var nx=f||B.pickMain((a.getAttribute('src')||'').split('/').pop());
+   a.loop=!!f; /* เลือกเพลงเอง = เล่นเพลงนี้วนซ้ำ · สุ่ม = เล่นจบแล้วสลับเพลง */
+   if((a.getAttribute('src')||'').split('/').pop()!==nx){a.src=nx}else{try{a.currentTime=0}catch(e){}}}
+  B.sync();
+  draw();mb.title='เลือกเพลงพื้นหลัง';
+  if(typeof toast==='function')try{toast('🎧 '+(f?SONGS.filter(function(z){return z.f===f})[0].t:'สุ่มเพลงอัตโนมัติ'),f?'เล่นเพลงนี้วนซ้ำ':'')}catch(e){}
+ }
+ function open(){draw();md.hidden=false}
+ function close(){md.hidden=true}
+ mb.addEventListener('click',open);
+ md.addEventListener('click',function(e){if(e.target===md)close()});
+ document.addEventListener('keydown',function(e){if(e.key==='Escape'&&!md.hidden)close()});
+ /* เพลงที่เลือกไว้ต้องวนซ้ำ: ตั้งค่า loop ตั้งแต่เริ่ม */
+ try{var a0=B.init('main');if(a0)a0.loop=!!B.sel()}catch(e){}
+ function place(){
+  var top=document.querySelector('.top');if(!top)return;
+  var nb=document.getElementById('newsBtn'),sb=document.getElementById('setBtn');
+  if(nb&&nb.parentNode===top){if(nb.nextSibling!==lg)top.insertBefore(lg,nb.nextSibling)}
+  else if(lg.parentNode!==top)top.insertBefore(lg,sb||null);
+  if(sb&&sb.parentNode===top){if(mb.nextSibling!==sb)top.insertBefore(mb,sb)}
+  else if(mb.parentNode!==top)top.appendChild(mb);
+ }
+ place();var tk=0,iv=setInterval(function(){place();if(++tk>40)clearInterval(iv)},500);
+})();
+
 </script>
 </body></html>
