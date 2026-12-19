@@ -896,7 +896,7 @@ body[data-drag="char"] .slot.target .cardbox{--g:rgba(255,90,90,.55)}
     <h2 id="netTitle" style="font-size:22px">เล่นออนไลน์</h2>
     <p id="netSub" style="margin:4px 0 8px"></p>
     <div id="netHome" style="display:grid;gap:12px;width:100%;max-width:320px;box-sizing:border-box;margin:0 auto;text-align:left">
-      <section class="ncard">
+      <section class="ncard" hidden style="display:none">
         <div class="nh">โปรไฟล์ของคุณ</div>
         <div class="seg" id="netProfs" role="group" aria-label="เลือกโปรไฟล์ผู้เล่น">
           <button type="button" id="npJek" aria-pressed="false">Jek</button>
@@ -2554,7 +2554,7 @@ var bgmOn=true,bgmAuds={},bgmTrack='main',bgmDucked=false,bgmGo=false,BGM_SRC={m
 try{if(localStorage.getItem('cardduel.bgm')==='0')bgmOn=false}catch(e){}
 /* เฟรมซ่อนจำลอง AI (?aisim=1) โหลดหน้าเดียวกันซ้ำ -> ต้องไม่เล่นเพลง ไม่งั้นเสียงซ้อนกับหน้าหลัก */
 if(/[?&]aisim=1/.test(location.search))bgmOn=false;
-var BGM_MAIN=['bgm.mp3','kokoro.mp3','hope.mp3','Shinjidai.mp3','angeldevil.mp3'],BGM_BATTLE=['battle.mp3','fierce.mp3'];
+var BGM_MAIN=['bgm.mp3','kokoro.mp3','hope.mp3','Shinjidai.mp3','angeldevil.mp3','giveitback.mp3','memories.mp3','oneday.mp3','brandnewworld.mp3','saikou.mp3'],BGM_BATTLE=['battle.mp3','fierce.mp3'];
 function bgmPickBattle(){return BGM_BATTLE[Math.floor(Math.random()*BGM_BATTLE.length)]}
 function bgmPickMain(prev){var l=BGM_MAIN.filter(function(x){return x!==prev});return l[Math.floor(Math.random()*l.length)]||BGM_MAIN[0]}
 function bgmInit(k){if(bgmAuds[k])return bgmAuds[k];try{var a=new Audio(k==='main'?BGM_MAIN[Math.floor(Math.random()*BGM_MAIN.length)]:(k==='battle'?bgmPickBattle():BGM_SRC[k]));a.loop=(k!=='main');
@@ -6255,14 +6255,14 @@ var AIL_SIM=/[?&]aisim=1/.test(location.search);
 var AIL=[
  {n:'โตโยโต้',pw:10,st:{s:1,nz:0,thr:1,wO:1,wC:1.15,wN:1,smart:1,elite:1}},
  {n:'มอไซโค่',pw:10,st:{s:1,nz:0,thr:1,wO:1.25,wC:1,wN:.9,smart:1,elite:1}},
- {n:'wondering007',pw:7.5,st:{s:.85,nz:1.6,thr:3,wO:.9,wC:1.3,wN:1.4,smart:1}},
- {n:'ลาบที่เเปลว่าหน้า',pw:6,st:{s:.8,nz:1,thr:6,wO:.9,wC:1,wN:1.5,smart:1}},
+ {n:'wondering007',pw:8,st:{s:.95,nz:.6,thr:3,wO:.9,wC:1.3,wN:1.4,smart:1}},
+ {n:'ลาบที่เเปลว่าหน้า',pw:8,st:{s:.93,nz:.7,thr:4,wO:.9,wC:1,wN:1.5,smart:1}},
  {n:'องค์การซาร่า',pw:10.5,st:{s:1,nz:0,thr:1,wO:1.1,wC:1.1,wN:1.1,smart:1,elite:1}},
- {n:'เเมนยู5พัล',pw:8,st:{s:.85,nz:1,thr:6,wO:1.35,wC:.8,wN:.6,smart:1}},
- {n:'จีเอ็มมันสั่งให้เล่น',pw:4,st:{s:.55,nz:3,thr:8,wO:.9,wC:1,wN:1.3,smart:0}},
- {n:'เงินกุทับพ่อมึงตาย',pw:7,st:{s:.9,nz:.8,thr:5,wO:.95,wC:1.2,wN:1.3,smart:1}},
+ {n:'เเมนยู5พัล',pw:8,st:{s:.95,nz:.6,thr:4,wO:1.35,wC:.8,wN:.6,smart:1}},
+ {n:'จีเอ็มมันสั่งให้เล่น',pw:8,st:{s:.9,nz:.9,thr:5,wO:.9,wC:1,wN:1.3,smart:1}},
+ {n:'เงินกุทับพ่อมึงตาย',pw:8,st:{s:.95,nz:.5,thr:4,wO:.95,wC:1.2,wN:1.3,smart:1}},
  {n:'Legendary Illslick',pw:10,st:{s:1,nz:0,thr:1,wO:1.15,wC:1.25,wN:.9,smart:1,elite:1}},
- {n:'Ffry7471',pw:5.5,st:{s:.7,nz:2.5,thr:3,wO:1.2,wC:1.2,wN:.6,smart:0}}
+ {n:'Ffry7471',pw:8,st:{s:.9,nz:.9,thr:3,wO:1.2,wC:1.2,wN:.6,smart:1}}
 ];
 var AIL_CAP=20,AIL_SLOTS=96,AIL_DAY=86400000,AIL_TZ=25200000,AIL_STALE=6*3600000;
 window.__ailIs=function(n){return AIL.some(function(a){return a.n===n})};
@@ -6366,7 +6366,9 @@ if(AIL_SIM){
       return P_(mClient().rpc('rank_apply',{p_name:name,p_won:won,p_cards:cards})).then(function(r){
         if(r.error||!r.data)throw (r.error||new Error('no data'));
         var d=r.data;
-        if(won&&d.delta>0){var after=(+d.exp_after)+Math.round(d.delta*0.3);return P_(mClient().from('player_rank').update({exp:after}).eq('name',d.name))}
+        /* บอตทุกตัวมุ่งไต่แรงค์สูงสุด: ชนะได้ EXP เพิ่ม · แพ้เสียน้อยลง */
+        var ex=won?(d.delta>0?Math.round(d.delta*0.8):0):(d.delta<0?Math.round(-d.delta*0.6):0);
+        if(ex>0){var after=(+d.exp_after)+ex;return P_(mClient().from('player_rank').update({exp:after}).eq('name',d.name))}
       });
     }
     /* ---- เฟรมซ่อน ---- */
@@ -6466,7 +6468,7 @@ if(AIL_SIM){
       var rm=(ai&&!aiv&&!NET.role)?window.__rmAI:null;
       if(rm)rmNames(rm.n);
       var r=bm0.apply(this,arguments);
-      if(rm&&G){G.rm=rm.n;G.rmCap=!!rm.capped;G.sty={p2:rm.st};G.smartAi=!!(rm.st.smart&&rm.pw>=8);G.smartOff={p1:true,p2:false};window.__rmAI=null}
+      if(rm&&G){G.rm=rm.n;G.rmCap=!!rm.capped;G.sty={p2:rm.st};G.smartAi=!!rm.st.smart;G.smartOff={p1:true,p2:false};window.__rmAI=null}
       return r;
     };
     function rmFinish(w){
@@ -10227,8 +10229,10 @@ function aiInject(){
   }
   /* รูปโปรไฟล์ (รอรายชื่อไฟล์จากโฟลเดอร์ profile) */
   if(r.avatar==='default'&&PF_FILES&&PF_FILES.length){
-   var want=String(a.av).toLowerCase(),f=PF_FILES.filter(function(x){return x.replace(/\.[^.]+$/,'').toLowerCase()===want})[0];
-   if(f){r.avatar='sb:'+f;ch=true}
+   var nzf=function(x){return String(x).replace(/\.[^.]+$/,'').toLowerCase().replace(/[\s_\-]+/g,'')},want=nzf(a.av),word=String(a.av).toLowerCase().split(/[\s_\-]+/)[0],
+    pool=PF_FILES.filter(function(x){return nzf(x)!=='default'}),
+    f=pool.filter(function(x){return nzf(x)===want})[0]||pool.filter(function(x){return nzf(x).indexOf(word)>=0})[0]||pool[Math.floor(aiH(n+'|av')*pool.length)];
+   if(f){r.avatar='sb:'+f;ch=true} /* ชื่อไฟล์ไม่ตรงเป๊ะก็ยังได้รูป: ไล่หาชื่อใกล้เคียง ไม่เจอก็สุ่มให้คงที่ต่อบอต ไม่ให้ใครใช้รูปเริ่มต้น */
   }
  });
  if(ch){try{hk.save()}catch(e){}}
@@ -10810,7 +10814,7 @@ function start(){
 /* ---------- list UI ---------- */
 function section(id){
   var s=el('section','ncard');s.id='olSec'+id;
-  s.appendChild(el('div','nh','เพื่อนที่ออนไลน์'));
+  s.appendChild(el('div','nh','เพื่อน'));
   s.appendChild(el('div','phint','กด "เชิญ" เพื่อเล่นด้วยกัน'));
   var l=el('div','olList');l.id='olList'+id;s.appendChild(l);
   return s;
@@ -10825,6 +10829,15 @@ function mount(){
 }
 var pfM=null,pfB=null;
 function closeProf(){if(pfM)pfM.hidden=true}
+/* การ์ดโปรไฟล์ย่อ ใช้ในหน้า VS (รูป+กรอบ+เหรียญแรงค์ · ชื่อ · แรงค์ · Highlight) */
+window.__cdVsCard=function(n){
+  var h=el('div','vsCard');h.appendChild(avatar(n,92));
+  var info=el('div','vsInfo');info.appendChild(el('h2','',n));
+  var t=tierOf(n),tr=el('div','vsRk',RANKS[t].n);tr.style.color=RK_COL[t];info.appendChild(tr);
+  h.appendChild(info);
+  try{var hc=window.cdHlCard&&window.cdHlCard(n);if(hc)h.appendChild(hc)}catch(e){}
+  return h;
+};
 function openProf(n){
   if(!pfM){
     pfM=el('div','modal olPf');pfM.hidden=true;
@@ -11533,7 +11546,103 @@ aiHealVal=function(i,amt){
 })();
 
 /* ตัวเลขเวอร์ชัน (มุมล่างซ้าย) ใช้เช็กว่าเกมที่เปิดอยู่เป็นไฟล์ล่าสุดไหม · ลบบล็อกนี้ได้เมื่อไม่ต้องใช้ */
-(function(){try{var d=document.createElement('div');d.textContent='build 1219-1310 · box+elite';d.style.cssText='position:fixed;left:6px;bottom:2px;z-index:99999;font:10px/1 sans-serif;color:#fff;opacity:.45;pointer-events:none';document.body.appendChild(d)}catch(e){}})();
+(function(){try{var d=document.createElement('div');d.textContent='build 1219-1345 · vs';d.style.cssText='position:fixed;left:6px;bottom:2px;z-index:99999;font:10px/1 sans-serif;color:#fff;opacity:.45;pointer-events:none';document.body.appendChild(d)}catch(e){}})();
+
+/* ===== หน้า VS ก่อนเลือกตัว (Rank Match + ออนไลน์) =====
+   บน = คู่ต่อสู้ · ล่าง = เรา · กลาง = vs.png (วางไฟล์ไว้ข้าง index.html ใน repo) วิ่งเข้าจากขวาเร็ว→ชะลอกลางจอ→พุ่งออกซ้ายเร็ว · แตะที่หน้าจอเพื่อข้าม */
+(function(){
+var VS_MS=4200,vsOpen=false;
+var css=document.createElement('style');
+css.textContent=
+'#cdVs{position:fixed;inset:0;z-index:9500;overflow:hidden;background:radial-gradient(ellipse at 50% 50%,#1b2e4d 0%,#0a121d 62%,#04070b 100%);animation:vsBg '+VS_MS+'ms linear forwards;touch-action:manipulation}'+
+'#cdVs .vsLines{position:absolute;inset:-20%;background:repeating-linear-gradient(100deg,rgba(255,255,255,0) 0 38px,rgba(120,180,255,.10) 38px 40px,rgba(255,255,255,0) 40px 96px);animation:vsLines 1.1s linear infinite;opacity:.9}'+
+'#cdVs .vsGlow{position:absolute;left:50%;top:50%;width:150vmax;height:150vmax;margin:-75vmax 0 0 -75vmax;background:conic-gradient(from 0deg,rgba(255,120,60,.16),rgba(60,140,255,.0) 25%,rgba(60,140,255,.18) 50%,rgba(255,120,60,0) 75%,rgba(255,120,60,.16));animation:vsSpin 6s linear infinite}'+
+'#cdVs .vsStage{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:space-between;padding:calc(env(safe-area-inset-top) + 7vh) 12px calc(env(safe-area-inset-bottom) + 7vh);animation:vsShake '+VS_MS+'ms linear both}'+
+'#cdVs .vsP{position:relative;width:min(430px,94vw);padding:14px 16px;border-radius:22px;background:rgba(24,34,44,.96);border:2px solid var(--vc);box-shadow:0 0 28px var(--vc),0 14px 30px rgba(0,0,0,.55);--vc:#ff5a4a}'+
+'#cdVs .vsTop{animation:vsInL '+VS_MS+'ms linear both}'+
+'#cdVs .vsBot{--vc:#4aa3ff;animation:vsInR '+VS_MS+'ms linear both}'+
+'#cdVs .vsTag{position:absolute;top:-13px;left:18px;padding:2px 12px;border-radius:999px;background:var(--vc);color:#fff;font:800 12px/20px var(--f-display,sans-serif);letter-spacing:.08em;text-shadow:0 1px 2px rgba(0,0,0,.5)}'+
+'#cdVs .vsCard{display:flex;align-items:center;gap:14px}'+
+'#cdVs .vsInfo{flex:1;min-width:0}'+
+'#cdVs .vsInfo h2{margin:0;font:800 26px/1.15 var(--f-display,sans-serif);color:#fff;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}'+
+'#cdVs .vsRk{margin-top:4px;font:700 17px var(--f-display,sans-serif)}'+
+'#cdVs .vsCard .hl3{margin-left:auto;pointer-events:none}'+
+'#cdVs .vsMid{position:absolute;left:50%;top:50%;width:min(78vw,380px);margin:calc(min(78vw,380px)/-2) 0 0 calc(min(78vw,380px)/-2);height:min(78vw,380px);display:flex;align-items:center;justify-content:center;pointer-events:none;animation:vsPop '+VS_MS+'ms linear both;filter:drop-shadow(0 0 22px rgba(255,190,80,.75)) drop-shadow(0 8px 14px rgba(0,0,0,.7))}'+
+'#cdVs .vsMid img{width:100%;height:100%;object-fit:contain}'+
+'#cdVs .vsMid b{font:900 120px/1 var(--f-display,sans-serif);font-style:italic;color:#ffd24a;-webkit-text-stroke:3px #7a3200;letter-spacing:-.04em}'+
+'#cdVs .vsFlash{position:absolute;inset:0;background:#fff;opacity:0;pointer-events:none;animation:vsFlash '+VS_MS+'ms linear both}'+
+'#cdVs .vsRing{position:absolute;left:50%;top:50%;width:40vmin;height:40vmin;margin:-20vmin 0 0 -20vmin;border-radius:50%;border:4px solid rgba(255,214,120,.9);opacity:0;pointer-events:none;animation:vsRing '+VS_MS+'ms ease-out both}'+
+'#cdVs .vsSkip{position:absolute;right:14px;bottom:calc(env(safe-area-inset-bottom) + 10px);font:600 12px var(--f-display,sans-serif);color:rgba(255,255,255,.55)}'+
+'@keyframes vsBg{0%{opacity:0}5%{opacity:1}93%{opacity:1}100%{opacity:0}}'+
+'@keyframes vsLines{to{transform:translateX(96px)}}'+
+'@keyframes vsSpin{to{transform:rotate(360deg)}}'+
+'@keyframes vsInL{0%{transform:translateX(-125%);animation-timing-function:cubic-bezier(.2,.9,.2,1)}13%{transform:translateX(0)}86%{transform:translateX(0);animation-timing-function:cubic-bezier(.6,0,1,.6)}100%{transform:translateX(-125%)}}'+
+'@keyframes vsInR{0%{transform:translateX(125%);animation-timing-function:cubic-bezier(.2,.9,.2,1)}16%{transform:translateX(0)}86%{transform:translateX(0);animation-timing-function:cubic-bezier(.6,0,1,.6)}100%{transform:translateX(125%)}}'+
+'@keyframes vsPop{0%{transform:translateX(78vw) scale(1.25) skewX(-14deg);opacity:0;animation-timing-function:cubic-bezier(.05,.85,.25,1)}5%{opacity:1}26%{transform:translateX(0) scale(1) skewX(0);animation-timing-function:linear}66%{transform:translateX(-3vw) scale(1.12) skewX(0);animation-timing-function:cubic-bezier(.65,0,1,.55)}100%{transform:translateX(-115vw) scale(1) skewX(14deg);opacity:1}}'+
+'@keyframes vsFlash{0%,24%{opacity:0}27%{opacity:.7}40%,100%{opacity:0}}'+
+'@keyframes vsRing{0%,24%{opacity:0;transform:scale(.3)}27%{opacity:1}55%{opacity:0;transform:scale(3.2)}100%{opacity:0}}'+
+'@keyframes vsShake{0%,25%{transform:translate(0,0)}27%{transform:translate(-9px,6px)}29%{transform:translate(8px,-7px)}31%{transform:translate(-6px,4px)}33%{transform:translate(4px,-3px)}36%,100%{transform:translate(0,0)}}';
+document.head.appendChild(css);
+function sfx(){
+  try{
+    if(typeof sfxOn!=='undefined'&&!sfxOn)return;
+    var a=acx();if(!a)return;var t=a.currentTime;
+    function sweep(t0,f0,f1,d,type,v){var o=a.createOscillator(),g=a.createGain();o.type=type;o.frequency.setValueAtTime(f0,t0);o.frequency.exponentialRampToValueAtTime(f1,t0+d);g.gain.setValueAtTime(0.0001,t0);g.gain.exponentialRampToValueAtTime(v,t0+d*0.15);g.gain.exponentialRampToValueAtTime(0.0001,t0+d);o.connect(g);g.connect(a.destination);o.start(t0);o.stop(t0+d+0.02)}
+    sweep(t+0.02,1400,220,0.45,'sawtooth',0.07);            /* วูบเข้า */
+    sweep(t+VS_MS*0.26/1000,130,38,0.5,'sine',0.4);        /* กระแทกกลางจอ */
+    sweep(t+VS_MS*0.26/1000,900,300,0.22,'square',0.05);
+    sweep(t+VS_MS*0.66/1000,220,1500,0.5,'sawtooth',0.06); /* พุ่งออก */
+  }catch(e){}
+}
+window.cdVsShow=function(oppName,myName,done){
+  var fin=false,tm=0;
+  function end(){if(fin)return;fin=true;clearTimeout(tm);var o=document.getElementById('cdVs');if(o)o.remove();vsOpen=false;if(done)try{done()}catch(e){}}
+  if(vsOpen||document.getElementById('cdVs')){return false}
+  vsOpen=true;
+  var o=document.createElement('div');o.id='cdVs';o.setAttribute('role','presentation');
+  function add(c,p){var d=document.createElement('div');d.className=c;if(p)p.appendChild(d);else o.appendChild(d);return d}
+  add('vsGlow');add('vsLines');
+  var st=add('vsStage');
+  function panel(cls,tag,n){
+    var p=add('vsP '+cls,st);var t=document.createElement('span');t.className='vsTag';t.textContent=tag;p.appendChild(t);
+    try{p.appendChild(window.__cdVsCard(n))}catch(e){var h=document.createElement('h2');h.textContent=n;h.style.cssText='margin:0;color:#fff';p.appendChild(h)}
+  }
+  panel('vsTop','คู่ต่อสู้',oppName||'???');
+  var mid=add('vsMid',o),im=new Image();im.alt='VS';im.draggable=false;
+  im.onerror=function(){mid.textContent='';var b=document.createElement('b');b.textContent='VS';mid.appendChild(b)};
+  im.src='vs.png';mid.appendChild(im);
+  panel('vsBot','คุณ',myName||'NP');
+  add('vsRing');add('vsFlash');
+  var sk=add('vsSkip');sk.textContent='แตะเพื่อข้าม';
+  o.addEventListener('click',end);
+  document.body.appendChild(o);
+  sfx();
+  tm=setTimeout(end,VS_MS);
+  return true;
+};
+/* ---- Rank Match: แสดงก่อนเริ่มเลือกตัว ---- */
+var vsGo=false,sgV=startGame;
+startGame=function(ai,mode,aiv){
+  if(!vsGo&&ai&&!aiv&&!NET.role&&window.__rmAI&&!document.getElementById('cdVs')){
+    var rm=window.__rmAI,args=arguments,self=this;
+    try{applyNames(true,false)}catch(e){}
+    window.cdVsShow(rm.n,PN.p1,function(){vsGo=true;try{sgV.apply(self,args)}finally{vsGo=false}});
+    return;
+  }
+  return sgV.apply(this,arguments);
+};
+/* ---- ออนไลน์: แสดงทั้งสองเครื่องตอนเริ่มเกม (ก่อนโยนเหรียญ/เลือกตัว) ---- */
+var vsToss=false,trV=tossRender;
+tossRender=function(){
+  var r=trV.apply(this,arguments);
+  try{
+    if(NET.role&&NET.toss&&NET.toss.ph==='pick'){
+      if(!vsToss){vsToss=true;setTimeout(function(){var me=NET.role==='guest'?'p2':'p1';window.cdVsShow(PN[other(me)],PN[me])},150)}
+    }else if(!NET.toss)vsToss=false;
+  }catch(e){}
+  return r;
+};
+})();
 </script>
 
 <script>
