@@ -9824,8 +9824,8 @@ var MG=mkModal();
 var MG_MAX=10,MG_REGEN=3*3600*1000/MG_MAX,MG_TIME=60,MG_CAP=3000; /* 10 ครั้ง · เติมเต็มใน 3 ชม. (1 ครั้ง/18 นาที) · รางวัลสูงสุด 300 เบรี */
 function mgReward(sc){return Math.max(0,Math.min(MG_CAP,Math.floor(sc/50)*100))}
 /* เก็บเวลาที่ "ครั้งเล่นจะเต็ม" ใน m.mg แล้วซิงก์ขึ้นเซิร์ฟเวอร์พร้อมข้อมูลภารกิจ (ใช้ค่าที่มากกว่า กันเล่นข้ามเครื่องเพื่อเลี่ยงคูลดาวน์) */
-var mgData0=data;data=function(r){var o=mgData0(r);r=r||{};o.mg=+r.mg>0?Math.floor(+r.mg):0;o.mf=+r.mf>0?Math.floor(+r.mf):0;o.mb=+r.mb>0?Math.floor(+r.mb):0;return o};
-var mgMerge0=merge;merge=function(loc,base,rem){var o=mgMerge0(loc,base,rem);o.mg=Math.max(o.mg||0,(loc&&loc.mg)||0);o.mf=Math.max(o.mf||0,(loc&&loc.mf)||0);o.mb=Math.max(o.mb||0,(loc&&loc.mb)||0);return o};
+var mgData0=data;data=function(r){var o=mgData0(r);r=r||{};o.mg=+r.mg>0?Math.floor(+r.mg):0;o.mf=+r.mf>0?Math.floor(+r.mf):0;o.mb=+r.mb>0?Math.floor(+r.mb):0;o.mc=+r.mc>0?Math.floor(+r.mc):0;return o};
+var mgMerge0=merge;merge=function(loc,base,rem){var o=mgMerge0(loc,base,rem);o.mg=Math.max(o.mg||0,(loc&&loc.mg)||0);o.mf=Math.max(o.mf||0,(loc&&loc.mf)||0);o.mb=Math.max(o.mb||0,(loc&&loc.mb)||0);o.mc=Math.max(o.mc||0,(loc&&loc.mc)||0);return o};
 function mgInfo(n,k){
  var full=(n&&rec(n)[k||'mg'])||0,rem=full-Date.now();
  if(rem<=0)return {tries:MG_MAX,next:0,full:0};
@@ -9836,7 +9836,7 @@ function mgHms(ms){var s=Math.max(0,Math.ceil(ms/1000)),h=Math.floor(s/3600),m=M
 function mgTimerText(n,k){var i=mgInfo(n,k);return i.tries>=MG_MAX?'ครั้งเล่นเต็มแล้ว':'ได้เพิ่ม 1 ครั้งใน '+mgHms(i.next)+' · เต็มใน '+mgHms(i.full)}
 function mgImg(file,cls,emo){
  var i=document.createElement('img');i.className=cls||'';i.alt='';i.draggable=false;var t=0;
- i.onerror=function(){if(t++){i.onerror=null;if(cls==='mgBg'){i.remove()}else{var e=E('span',cls,emo||(/fish/.test(file)?'🐟':'⚔️'));e.style.cssText='display:flex;align-items:center;justify-content:center;font-size:56px;aspect-ratio:1';if(i.parentNode)i.replaceWith(e)}return}try{i.src=sbPub('shop',file)}catch(e){}};i.src=file;return i;
+ i.onerror=function(){if(t++){i.onerror=null;if(cls==='mgBg'){i.remove()}else{var e=E('span',cls,emo||(/fish/.test(file)?'🐟':/chopper/.test(file)?'🦌':/brook/.test(file)?'🎻':'⚔️'));e.style.cssText='display:flex;align-items:center;justify-content:center;font-size:56px;aspect-ratio:1';if(i.parentNode)i.replaceWith(e)}return}try{i.src=sbPub('shop',file)}catch(e){}};i.src=file;return i;
 }
 var mgCss=document.createElement('style');
 mgCss.textContent='#mgPage{position:fixed;inset:0;z-index:96;background:#0b1115 center/cover no-repeat;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none;font-family:inherit;color:#fff}'+
@@ -9871,7 +9871,7 @@ function drawMini(){
  var hd=E('div','qkHd');hd.appendChild(E('h2','','มินิเกม'));
  var x=E('button','qkX','✕');x.type='button';x.setAttribute('aria-label','ปิด');x.addEventListener('click',function(){MG.bg.hidden=true;mgStopTick()});hd.appendChild(x);bx.appendChild(hd);
  var grid=E('div','shGrid2');bx.appendChild(grid);
- var GAMES=[{k:'mg',name:'Zoro Slash',img:'zoro_minigame.png',go:openZoroGame},{k:'mf',name:'Usopp Fishing',img:'fishing_minigame.png',go:openFishGame},{k:'mb',name:'Brook Concert',img:'brook_minigame.png',go:openBrookGame}];
+ var GAMES=[{k:'mg',name:'Zoro Slash',img:'zoro_minigame.png',go:openZoroGame},{k:'mf',name:'Usopp Fishing',img:'fishing_minigame.png',go:openFishGame},{k:'mb',name:'Brook Concert',img:'brook_minigame.png',go:openBrookGame},{k:'mc',name:'Chopper Potion',img:'chopper_minigame.png',go:openChopperGame}];
  var prs=[],tms=[];
  GAMES.forEach(function(g){
   var c=document.createElement('button');c.type='button';c.className='shCell';c.setAttribute('aria-label',g.name+' · เล่นมินิเกม');
@@ -10177,6 +10177,362 @@ function openBrookGame(n){
   if(amt>0){rw.appendChild(coinIco());rw.appendChild(E('span','',ok?'+'+num(amt)+' เบรี':'ให้รางวัลไม่สำเร็จ ลองใหม่ภายหลัง'))}else rw.appendChild(E('span','','ยังไม่ได้รางวัล (ต้องได้อย่างน้อย 40 คะแนน)'));
   p.appendChild(rw);
   var j=mgInfo(n,K);p.appendChild(E('div','sub','ครั้งเล่นเหลือ '+j.tries+'/'+MG_MAX));
+  var ag=btn('qsBtn go',j.tries>0?'เล่นอีกครั้ง':'ครั้งเล่นหมด',function(){menu()});ag.disabled=j.tries<1;p.appendChild(ag);
+  p.appendChild(btn('qsBtn','กลับ',close));pg.appendChild(p);
+ }
+ menu();
+}
+/* ===== มินิเกม: Chopper Potion (ปรุงยาตามสูตร 60 วินาที) =====
+   - แตะวัตถุดิบบนโต๊ะให้ตรงกับสูตร (3-4 ชนิด) · เลือกครบ = ปรุงสำเร็จ +40 · เลือกถูกชนิดละ +10
+   - Combo: ปรุงสำเร็จต่อเนื่องโดยไม่เลือกผิด โบนัส +10 ต่อ Combo (สูงสุด +80) · ปรุงเร็ว +20
+   - เลือกผิด -20 คะแนนและ Combo หลุด
+   - รางวัล: ทุก 80 คะแนน = 100 เบรี สูงสุด MC_CAP = 3,000 เบรี */
+var MC_CAP=3000,MC_PER=80;
+function mcReward(sc){return Math.max(0,Math.min(MC_CAP,Math.floor(sc/MC_PER)*100))}
+var MC_ING={
+ herb:{e:'🌿',n:'สมุนไพร',c:'#7bd16a'},
+ mush:{e:'🍄',n:'เห็ดแดง',c:'#ff6b5e'},
+ flower:{e:'🌸',n:'ดอกไม้',c:'#ff9cc4'},
+ honey:{e:'🍯',n:'น้ำผึ้ง',c:'#ffc244'},
+ garlic:{e:'🧄',n:'กระเทียม',c:'#efe6cf'},
+ lemon:{e:'🍋',n:'มะนาว',c:'#fff06a'},
+ berry:{e:'🫐',n:'เบอร์รี่',c:'#7c8cff'},
+ shell:{e:'🐚',n:'เปลือกหอย',c:'#ffd2b8'}
+};
+var MC_REC=[
+ {n:'ยาแก้ไข้',i:['herb','lemon','honey'],c:'#ffd24a'},
+ {n:'ยาแก้หวัด',i:['garlic','honey','lemon'],c:'#ffb347'},
+ {n:'Rumble Ball',i:['mush','berry','garlic'],c:'#a47bff'},
+ {n:'ยาแก้ปวดหัว',i:['flower','lemon','herb'],c:'#8be48a'},
+ {n:'ยาแก้พิษ',i:['mush','shell','lemon'],c:'#5fd6c4'},
+ {n:'ยาสมานแผล',i:['herb','flower','honey','shell'],c:'#ff7f8f'},
+ {n:'ยาบำรุงกำลัง',i:['mush','garlic','berry','honey'],c:'#ff9140'},
+ {n:'ยาบำรุงหัวใจ',i:['berry','flower','honey','shell'],c:'#ff5d8f'},
+ {n:'ยาแก้ไอ',i:['herb','honey','garlic','lemon'],c:'#b6e86a'},
+ {n:'ยาลดบวม',i:['herb','mush','flower','berry'],c:'#6fc3ff'}
+];
+var mcFid=0;
+function mcFlask(col){
+ var id='mcf'+(++mcFid),p='M38 8h24v26c0 4 2 8 6 13 10 11 16 21 16 35 0 17-13 28-34 28S16 97 16 80c0-14 6-24 16-35 4-5 6-9 6-13z';
+ return '<svg viewBox="0 0 100 120" width="100%" height="100%"><defs><clipPath id="'+id+'"><path d="'+p+'"/></clipPath></defs>'+
+  '<g clip-path="url(#'+id+')"><rect x="0" y="58" width="100" height="70" fill="'+col+'"/><ellipse cx="50" cy="58" rx="42" ry="5" fill="#fff" opacity=".4"/>'+
+  '<circle cx="40" cy="80" r="4" fill="#fff" opacity=".55"/><circle cx="58" cy="92" r="3" fill="#fff" opacity=".5"/><circle cx="64" cy="72" r="2.5" fill="#fff" opacity=".5"/></g>'+
+  '<path d="'+p+'" fill="#ffffff26" stroke="#e8f6ff" stroke-width="3"/>'+
+  '<rect x="34" y="1" width="32" height="13" rx="3" fill="#c98f4a" stroke="#8a5524" stroke-width="2"/>'+
+  '<path d="M28 78c0 9 5 16 12 19" stroke="#fff" stroke-width="3.5" stroke-linecap="round" fill="none" opacity=".75"/></svg>';
+}
+(function(){
+ var c=document.createElement('style');
+ c.textContent=[
+ '#mgPage.mcPage{background:#2a1a0c;--u:.5px;--uw:390px;overflow:hidden;overflow:clip}',
+ '#mgPage .mcTop{position:absolute;left:0;right:0;top:0;height:calc(max(10px,env(safe-area-inset-top,0px)) + 92px);background:linear-gradient(rgba(22,9,0,.72),rgba(22,9,0,0));pointer-events:none}',
+ '#mgPage .mcSide{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;filter:blur(18px) brightness(.5) saturate(1.15);transform:scale(1.12);pointer-events:none}',
+ '#mgPage .mcWorld{position:absolute;inset:0;pointer-events:none}',
+ '#mgPage .mcWorld.shk{animation:mcShk .36s linear}',
+ '@keyframes mcShk{0%,100%{transform:translate(0,0)}15%{transform:translate(-7px,3px)}35%{transform:translate(6px,-3px)}55%{transform:translate(-5px,2px)}75%{transform:translate(4px,-2px)}}',
+ '#mgPage .mcStage{position:absolute;top:0;bottom:0;left:50%;transform:translateX(-50%);pointer-events:none}',
+ '#mgPage .mcStage .mgBg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}',
+ '#mgPage .mcLamp{position:absolute;left:-4%;top:-7%;width:64%;height:26%;background:radial-gradient(closest-side,rgba(255,206,120,.55),rgba(255,160,60,0));mix-blend-mode:screen;animation:mcLamp 4.6s ease-in-out infinite;pointer-events:none}',
+ '@keyframes mcLamp{0%,100%{opacity:.55;transform:scale(.96)}50%{opacity:1;transform:scale(1.05)}}',
+ '#mgPage .mcVig{position:absolute;inset:0;background:radial-gradient(130% 90% at 50% 42%,rgba(0,0,0,0) 55%,rgba(30,12,0,.5)),linear-gradient(rgba(0,0,0,.1),rgba(0,0,0,0) 22%,rgba(0,0,0,0) 80%,rgba(25,10,0,.45));pointer-events:none}',
+ '#mgPage .mcUI{position:absolute;top:0;bottom:0;left:50%;width:var(--uw);transform:translateX(-50%);pointer-events:none}',
+ /* กระดานสูตรยา */
+ '#mgPage .mcCard{position:absolute;left:50%;top:calc(var(--u)*690);transform:translateX(-50%);width:min(calc(var(--uw) - 16px),calc(var(--u)*700));box-sizing:border-box;padding:calc(var(--u)*16) calc(var(--u)*22) calc(var(--u)*20);border-radius:calc(var(--u)*26);background:linear-gradient(180deg,#fbeecb,#efd49c);border:max(3px,calc(var(--u)*9)) solid #8a5524;box-shadow:0 calc(var(--u)*14) calc(var(--u)*30) #000a,inset 0 0 calc(var(--u)*46) #b9843a77;color:#4a2a10;pointer-events:none}',
+ '#mgPage .mcCard:before{content:"✚";position:absolute;left:calc(var(--u)*-18);top:calc(var(--u)*-22);width:calc(var(--u)*62);height:calc(var(--u)*62);border-radius:50%;background:#e0364a;border:max(2px,calc(var(--u)*6)) solid #fff3dc;color:#fff;display:flex;align-items:center;justify-content:center;font-size:calc(var(--u)*34);box-shadow:0 3px 8px #0007}',
+ '#mgPage .mcCard.in{animation:mcIn .34s cubic-bezier(.2,1.35,.4,1)}',
+ '@keyframes mcIn{from{transform:translateX(-50%) translateY(calc(var(--u)*40)) scale(.88);opacity:0}to{transform:translateX(-50%);opacity:1}}',
+ '#mgPage .mcCard.done{animation:mcDone .5s ease-out}',
+ '@keyframes mcDone{0%{box-shadow:0 0 0 #ffe27a00}35%{box-shadow:0 0 calc(var(--u)*70) calc(var(--u)*18) #ffe27acc,inset 0 0 calc(var(--u)*46) #ffd24a}100%{box-shadow:0 calc(var(--u)*14) calc(var(--u)*30) #000a,inset 0 0 calc(var(--u)*46) #b9843a77}}',
+ '#mgPage .mcHd{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0 0 calc(var(--u)*12) calc(var(--u)*34);font-weight:800;font-size:max(15px,calc(var(--u)*36));line-height:1.1}',
+ '#mgPage .mcHd .pl{flex:none;border-radius:999px;background:#8a5524;color:#fff3dc;padding:calc(var(--u)*4) calc(var(--u)*16);font-size:max(12px,calc(var(--u)*26))}',
+ '#mgPage .mcSlots{display:flex;justify-content:center;gap:calc(var(--u)*14)}',
+ '#mgPage .mcSlot{flex:1 1 0;max-width:calc(var(--u)*150);display:flex;flex-direction:column;align-items:center;gap:calc(var(--u)*6);min-width:0}',
+ '#mgPage .mcSlot .bx{position:relative;width:100%;aspect-ratio:1;box-sizing:border-box;border-radius:calc(var(--u)*22);border:max(2px,calc(var(--u)*5)) dashed #b98a4a;background:#fff6dd99;display:flex;align-items:center;justify-content:center;font-size:calc(var(--u)*70);line-height:1}',
+ '#mgPage .mcSlot .em{filter:grayscale(1) brightness(.6) contrast(.9);opacity:.6;transition:filter .2s,opacity .2s}',
+ '#mgPage .mcSlot .nm{font-weight:700;font-size:max(11px,calc(var(--u)*24));color:#6b4423;white-space:nowrap}',
+ '#mgPage .mcSlot.got .bx{border-style:solid;border-color:#e0a420;background:radial-gradient(#fffbe0,#ffe08a);animation:mcGot .42s cubic-bezier(.2,1.7,.4,1)}',
+ '#mgPage .mcSlot.got .em{filter:none;opacity:1}',
+ '#mgPage .mcSlot.got .nm{color:#3d7a2a}',
+ '#mgPage .mcSlot .bx:after{content:"✓";position:absolute;right:calc(var(--u)*-10);top:calc(var(--u)*-10);width:calc(var(--u)*40);height:calc(var(--u)*40);border-radius:50%;background:#38b255;color:#fff;font-size:calc(var(--u)*26);font-weight:900;display:none;align-items:center;justify-content:center;border:2px solid #fff}',
+ '#mgPage .mcSlot.got .bx:after{display:flex}',
+ '@keyframes mcGot{0%{transform:scale(.8)}60%{transform:scale(1.18)}100%{transform:scale(1)}}',
+ /* โต๊ะทำยา */
+ '#mgPage .mcGrid{position:absolute;left:50%;top:calc(var(--u)*1062);transform:translateX(-50%);display:grid;grid-template-columns:repeat(4,1fr);row-gap:calc(var(--u)*12);pointer-events:auto}',
+ '#mgPage .mcJar{appearance:none;-webkit-appearance:none;border:0;background:none;padding:0;margin:0;display:flex;flex-direction:column;align-items:center;gap:calc(var(--u)*6);cursor:pointer;touch-action:none;-webkit-tap-highlight-color:transparent;font:inherit;color:#fff}',
+ '#mgPage .mcJar:focus-visible{outline:3px solid #ffe27a;outline-offset:3px;border-radius:14px}',
+ '#mgPage .mcJar .gl{position:relative;width:var(--jw);height:calc(var(--jw)*1.02);margin-top:calc(var(--jw)*.15);box-sizing:border-box;border-radius:24% 24% 32% 32%/20% 20% 32% 32%;background:linear-gradient(155deg,rgba(255,255,255,.62),rgba(196,228,242,.3) 42%,rgba(150,200,225,.4));border:max(2px,calc(var(--u)*5)) solid rgba(255,255,255,.7);box-shadow:inset 0 calc(var(--jw)*-.1) calc(var(--jw)*.18) rgba(120,170,200,.4),0 calc(var(--u)*14) calc(var(--u)*14) -4px rgba(60,28,0,.55);display:flex;align-items:center;justify-content:center;font-size:calc(var(--jw)*.5);line-height:1;transition:transform .1s,filter .2s,opacity .2s}',
+ '#mgPage .mcJar .gl:before{content:"";position:absolute;left:50%;top:calc(var(--jw)*-.17);width:calc(var(--jw)*.44);height:calc(var(--jw)*.2);transform:translateX(-50%);border-radius:6px 6px 3px 3px;background:linear-gradient(90deg,#c98f4a,#e6b06a 45%,#a8742f);border:2px solid #7a4a1e}',
+ '#mgPage .mcJar .gl:after{content:"";position:absolute;left:6%;right:6%;bottom:5%;height:32%;border-radius:0 0 40% 40%/0 0 70% 70%;background:linear-gradient(rgba(255,255,255,0),var(--lq,#fff6))}',
+ '#mgPage .mcJar .hl{position:absolute;left:12%;top:16%;width:11%;height:36%;border-radius:20px;background:linear-gradient(#fffd,#fff0);transform:rotate(8deg)}',
+ '#mgPage .mcJar .em{position:relative;z-index:1;filter:drop-shadow(0 3px 3px rgba(0,0,0,.35))}',
+ '#mgPage .mcJar .nm{background:#5a3414d9;border:1px solid #ffffff30;border-radius:999px;padding:0 calc(var(--u)*12);font-weight:800;font-size:max(11px,calc(var(--u)*21));line-height:1.25;white-space:nowrap;text-shadow:0 1px 2px #000}',
+ '#mgPage .mcJar:active .gl{transform:scale(.92)}',
+ '#mgPage .mcJar .bd{position:absolute;right:-8%;top:-8%;width:34%;aspect-ratio:1;border-radius:50%;display:none;align-items:center;justify-content:center;font-weight:900;font-size:calc(var(--jw)*.22);color:#fff;border:2px solid #fff;z-index:2}',
+ '#mgPage .mcJar.ok{pointer-events:none}',
+ '#mgPage .mcJar.ok .gl{filter:saturate(.3) brightness(.9);opacity:.55}',
+ '#mgPage .mcJar.ok .em{opacity:0}',
+ '#mgPage .mcJar.ok .bd{display:flex;background:#38b255}',
+ '#mgPage .mcJar.bad{pointer-events:none}',
+ '#mgPage .mcJar.bad .gl{background-color:rgba(255,60,70,.38);filter:grayscale(.5) brightness(.8);animation:mcBad .42s}',
+ '#mgPage .mcJar.bad .bd{display:flex;background:#e0364a}',
+ '@keyframes mcBad{0%,100%{transform:translateX(0)}20%{transform:translateX(-8px) rotate(-3deg)}40%{transform:translateX(8px) rotate(3deg)}60%{transform:translateX(-5px)}80%{transform:translateX(5px)}}',
+ '#mgPage .mcJar.pin{animation:mcJp .34s cubic-bezier(.2,1.5,.4,1) both;animation-delay:var(--d,0s)}',
+ '@keyframes mcJp{from{transform:translateY(calc(var(--u)*40)) scale(.3);opacity:0}to{transform:none;opacity:1}}',
+ /* Chopper + คำพูด */
+ '#mgPage .mcAv{position:absolute;left:calc(var(--u)*18);bottom:calc(env(safe-area-inset-bottom,0px) + 6px);width:calc(var(--u)*190);height:calc(var(--u)*190);object-fit:contain;filter:drop-shadow(0 6px 8px #000a);transform-origin:50% 100%;pointer-events:none}',
+ '#mgPage .mcAv.hop{animation:mcHop .6s}#mgPage .mcAv.sad{animation:mcSad .45s}',
+ '@keyframes mcHop{0%,100%{transform:translateY(0)}25%{transform:translateY(calc(var(--u)*-34)) rotate(-6deg)}50%{transform:translateY(0)}70%{transform:translateY(calc(var(--u)*-18)) rotate(5deg)}}',
+ '@keyframes mcSad{0%,100%{transform:translateX(0)}25%{transform:translateX(-8px) rotate(-5deg)}75%{transform:translateX(8px) rotate(5deg)}}',
+ '#mgPage .mcSay{position:absolute;left:calc(var(--u)*226);right:10px;bottom:calc(env(safe-area-inset-bottom,0px) + calc(var(--u)*50));box-sizing:border-box;background:#fff6dd;border:max(2px,calc(var(--u)*6)) solid #8a5524;border-radius:16px;padding:6px 12px;color:#4a2a10;font-weight:800;font-size:max(12px,calc(var(--u)*29));line-height:1.3;box-shadow:0 4px 12px #0007;pointer-events:none}',
+ '#mgPage .mcSay:before{content:"";position:absolute;left:-12px;bottom:14px;border:8px solid transparent;border-right:12px solid #8a5524;border-left:0}',
+ '#mgPage .mcSay.pop{animation:mcSayPop .3s cubic-bezier(.2,1.6,.4,1)}',
+ '@keyframes mcSayPop{from{transform:scale(.85);opacity:.4}to{transform:none;opacity:1}}',
+ /* HUD / Combo / เวลา */
+ '#mgPage.mcPage .mgHud{left:50%;right:auto;width:var(--uw);transform:translateX(-50%);box-sizing:border-box}',
+ '#mgPage .mcBar{position:absolute;left:calc(50% - var(--uw)/2 + 12px);right:calc(50% - var(--uw)/2 + 12px);top:calc(max(10px,env(safe-area-inset-top,0px)) + 54px);height:9px;border-radius:6px;background:#0008;border:1px solid #ffffff40;overflow:hidden;pointer-events:none}',
+ '#mgPage .mcBar i{display:block;height:100%;width:100%;transform-origin:left center;background:linear-gradient(90deg,#ffd24a,#ff8a3d)}',
+ '#mgPage .mcBar.low i{background:linear-gradient(90deg,#ff7b7b,#ff3b3b)}',
+ '#mgPage .mgHud .low{color:#ff7a6a;animation:mcPulse .5s ease-in-out infinite}',
+ '@keyframes mcPulse{50%{transform:scale(1.18)}}',
+ '#mgPage .mcCombo{position:absolute;left:0;right:0;top:calc(max(10px,env(safe-area-inset-top,0px)) + 72px);text-align:center;font:900 26px var(--f-display,inherit);color:#ffd978;text-shadow:0 2px 0 #7a3a00,0 0 12px #000;opacity:0;pointer-events:none}',
+ '#mgPage .mcCombo.show{opacity:1;animation:mcCbPop .32s cubic-bezier(.2,1.7,.4,1)}',
+ '#mgPage .mcCombo.t2{color:#ffb347;font-size:30px}#mgPage .mcCombo.t3{color:#ff7fb0;font-size:34px;text-shadow:0 2px 0 #6a0a3a,0 0 18px #ff4d9a}',
+ '#mgPage .mcCombo.brk{color:#ff6a6a;opacity:1;animation:mcCbBrk .8s ease-out forwards}',
+ '@keyframes mcCbPop{from{transform:scale(1.6)}to{transform:scale(1)}}',
+ '@keyframes mcCbBrk{0%{transform:scale(1)}15%{transform:translateX(-8px)}30%{transform:translateX(8px)}45%{transform:translateX(-4px)}100%{opacity:0}}',
+ /* เอฟเฟกต์ */
+ '#mgPage canvas.mcFx{pointer-events:none}',
+ '#mgPage .mcFlash{position:absolute;inset:0;pointer-events:none;opacity:0}',
+ '#mgPage .mcFlash.r{background:radial-gradient(circle,rgba(255,60,50,.1),rgba(255,40,40,.55));animation:mcFl .45s ease-out}',
+ '@keyframes mcFl{from{opacity:1}to{opacity:0}}',
+ '#mgPage .mcFly{position:absolute;transform:translate(-50%,-50%);line-height:1;pointer-events:none;z-index:6;filter:drop-shadow(0 4px 6px #0008)}',
+ '#mgPage .mcPop{position:absolute;transform:translate(-50%,-50%);white-space:nowrap;font-weight:900;font-size:max(16px,calc(var(--u)*44));text-shadow:0 2px 0 #000,0 0 8px #000;pointer-events:none;z-index:7;animation:mcRise 1s ease-out forwards}',
+ '#mgPage .mcPop.big{font-size:max(20px,calc(var(--u)*56))}',
+ '@keyframes mcRise{0%{opacity:0;transform:translate(-50%,-30%) scale(.6)}15%{opacity:1;transform:translate(-50%,-60%) scale(1.15)}75%{opacity:1}100%{opacity:0;transform:translate(-50%,-200%) scale(1)}}',
+ '#mgPage .mcFlask{position:absolute;width:calc(var(--u)*150);height:calc(var(--u)*180);transform:translate(-50%,-50%);animation:mcFlask 1.05s ease-out forwards;pointer-events:none;z-index:6;filter:drop-shadow(0 0 16px rgba(255,226,122,.95))}',
+ '@keyframes mcFlask{0%{transform:translate(-50%,-30%) scale(.2) rotate(-18deg);opacity:0}28%{transform:translate(-50%,-110%) scale(1.15) rotate(8deg);opacity:1}60%{transform:translate(-50%,-135%) scale(1) rotate(-4deg);opacity:1}100%{transform:translate(-50%,-200%) scale(.9) rotate(0);opacity:0}}',
+ '#mgPage .mcRing{position:absolute;width:calc(var(--u)*200);height:calc(var(--u)*200);box-sizing:border-box;border:5px solid #ffe27a;border-radius:50%;pointer-events:none;z-index:5;animation:mcRing .7s ease-out forwards}',
+ '@keyframes mcRing{from{transform:translate(-50%,-50%) scale(.2);opacity:.95}to{transform:translate(-50%,-50%) scale(3.3);opacity:0}}',
+ /* แผงเมนู / สรุปผล */
+ '#mgPage .mcPanel{z-index:20;background:linear-gradient(180deg,#fbeecb,#efd49c);border:5px solid #8a5524;color:#4a2a10;box-shadow:0 12px 40px #000b,inset 0 0 40px #b9843a77;animation:mcPanelIn .35s cubic-bezier(.2,1.3,.4,1)}',
+ '@keyframes mcPanelIn{from{transform:translate(-50%,-46%) scale(.93);opacity:0}to{transform:translate(-50%,-50%) scale(1);opacity:1}}',
+ '#mgPage .mcPanel h2{color:#7a3a10}#mgPage .mcPanel .sub{color:#6b4423}',
+ '#mgPage .mcPanel .mgBig{color:#d2461f;text-shadow:0 2px 0 #fff6}',
+ '#mgPage .mcPanel .qsBtn{width:100%;min-height:46px;border-radius:14px;border:3px solid #8a5524;background:#f6e4b8;color:#5a3414;font:800 17px var(--f-display,inherit)}',
+ '#mgPage .mcPanel .qsBtn.go{background:linear-gradient(#ff8aa0,#e0365c);color:#fff;border-color:#8a1f3a;text-shadow:0 1px 2px #0006}',
+ '#mgPage .mcPanel .qsBtn:disabled{opacity:.5}',
+ '#mgPage .mcStats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;width:100%}',
+ '#mgPage .mcStats div{background:#fff6dd;border:2px solid #c99a58;border-radius:12px;padding:8px 4px;display:flex;flex-direction:column;gap:2px;align-items:center}',
+ '#mgPage .mcStats b{font:800 22px var(--f-display,inherit);color:#7a3a10}#mgPage .mcStats small{font-size:11px;color:#6b4423}',
+ '#mgPage .mcRule{width:100%;text-align:left;font-size:12px;line-height:1.6;color:#5a3a1a;background:#fff6dd99;border-radius:10px;padding:8px 10px;box-sizing:border-box}',
+ '@media (prefers-reduced-motion:reduce){#mgPage .mcLamp{animation:none}}'
+ ].join('\n');
+ document.head.appendChild(c);
+})();
+function openChopperGame(n){
+ var K='mc',pg=document.createElement('div');pg.id='mgPage';pg.className='mcPage';
+ var side=mgImg('chopper_minigame_location.png','mgBg');side.className='mcSide';pg.appendChild(side);
+ var world=E('div','mcWorld');pg.appendChild(world);
+ var stage=E('div','mcStage');world.appendChild(stage);
+ stage.appendChild(mgImg('chopper_minigame_location.png','mgBg'));
+ stage.appendChild(E('div','mcLamp'));stage.appendChild(E('div','mcVig'));
+ var ui=E('div','mcUI');world.appendChild(ui);
+ var card=E('div','mcCard');card.hidden=true;ui.appendChild(card);
+ var grid=E('div','mcGrid');ui.appendChild(grid);
+ var av=mgImg('chopper_minigame.png','mcAv','🦌'),say=E('div','mcSay','');ui.appendChild(av);ui.appendChild(say);
+ var fl=E('div','mcFlash');pg.appendChild(fl);pg.appendChild(E('div','mcTop'));
+ var cv=document.createElement('canvas');cv.className='mcFx';pg.appendChild(cv);
+ var bar=E('div','mcBar'),barI=document.createElement('i');bar.appendChild(barI);bar.style.display='none';pg.appendChild(bar);
+ var cmb=E('div','mcCombo');pg.appendChild(cmb);
+ var hud=E('div','mgHud'),hL=E('div'),hM=E('div'),hR=E('div');
+ var sc=E('span','','0'),sl=E('small','','คะแนน');hL.appendChild(sc);hL.appendChild(sl);
+ var tmE=E('span','',String(MG_TIME)),tl=E('small','','วินาที');hM.style.textAlign='center';hM.appendChild(tmE);hM.appendChild(tl);
+ var xb=E('button','mgX','✕');xb.type='button';xb.setAttribute('aria-label','ออก');hR.appendChild(xb);
+ hud.appendChild(hL);hud.appendChild(hM);hud.appendChild(hR);hud.style.display='none';pg.appendChild(hud);
+ document.body.appendChild(pg);
+ var ctx=cv.getContext('2d'),W=0,H=0,JW=60,dpr=Math.min(2,window.devicePixelRatio||1);
+ function fit(){
+  W=pg.clientWidth;H=pg.clientHeight;
+  var s=H/1672,sw=941*s,uw=Math.min(W,sw),gw=Math.min(uw-16,780*s),cw=gw/4;JW=Math.min(cw*.8,128*s);
+  pg.style.setProperty('--u',s+'px');pg.style.setProperty('--uw',uw+'px');
+  stage.style.width=sw+'px';grid.style.width=gw+'px';grid.style.setProperty('--jw',JW+'px');
+  cv.width=Math.round(W*dpr);cv.height=Math.round(H*dpr);
+ }
+ fit();window.addEventListener('resize',fit);
+ var raf=0,state='menu',panel=null,alive=true,lock=false;
+ var score,left,combo,maxCombo,made,mist,elapsed,cur,prevRec,got,gotN,tRec,slotEls,parts,lastSec;
+ function reset(){
+  score=0;left=MG_TIME;combo=0;maxCombo=0;made=0;mist=0;elapsed=0;cur=null;prevRec=null;got={};gotN=0;tRec=0;slotEls={};parts=[];lastSec=-1;lock=false;
+  sc.textContent='0';tmE.textContent=String(MG_TIME);tmE.classList.remove('low');bar.classList.remove('low');barI.style.transform='scaleX(1)';
+  cmb.className='mcCombo';card.hidden=true;card.textContent='';grid.textContent='';
+ }
+ reset();
+ function clearPanel(){if(panel){panel.remove();panel=null}}
+ function close(){alive=false;cancelAnimationFrame(raf);window.removeEventListener('resize',fit);pg.remove();MG.bg.hidden=false;drawMini()}
+ xb.addEventListener('click',function(){if((state==='play'||state==='ready')&&!confirm('ออกจากเกม? ครั้งเล่นนี้จะถูกใช้ไปและไม่ได้รางวัล'))return;close()});
+ function restart(el,cls){el.classList.remove(cls);void el.offsetWidth;el.classList.add(cls)}
+ function talk(t){say.textContent=t;restart(say,'pop')}
+ function shuffle(a){a=a.slice();for(var i=a.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1)),t=a[i];a[i]=a[j];a[j]=t}return a}
+ /* ---- เอฟเฟกต์ ---- */
+ function bubbles(x,y,col,k){for(var i=0;i<k;i++)parts.push({t:'b',x:x+(Math.random()-.5)*90,y:y,vx:(Math.random()-.5)*50,vy:-(70+Math.random()*130),r:3+Math.random()*7,life:.8+Math.random()*.7,a:0,col:col,ph:Math.random()*6})}
+ function sparks(x,y,col,k){for(var i=0;i<k;i++){var an=Math.random()*6.283,sp=90+Math.random()*250;parts.push({t:'s',x:x,y:y,vx:Math.cos(an)*sp,vy:Math.sin(an)*sp-80,r:7+Math.random()*10,life:.55+Math.random()*.45,a:0,col:col})}}
+ function steam(x,y,k){for(var i=0;i<k;i++)parts.push({t:'m',x:x+(Math.random()-.5)*110,y:y+10,vx:(Math.random()-.5)*20,vy:-(30+Math.random()*40),r:12+Math.random()*10,life:.9+Math.random()*.4,a:0})}
+ function pop(x,y,txt,col,big){
+  var p=E('div','mcPop'+(big?' big':''),txt);p.style.left=Math.max(70,Math.min(W-70,x))+'px';p.style.top=y+'px';p.style.color=col;pg.appendChild(p);
+  setTimeout(function(){p.remove()},1050);
+ }
+ function ctr(el){var r=el.getBoundingClientRect();return [r.left+r.width/2,r.top+r.height/2]}
+ function fly(em,a,b,done){
+  var f=E('div','mcFly',em);f.style.left=a[0]+'px';f.style.top=a[1]+'px';f.style.fontSize=(JW*.5)+'px';pg.appendChild(f);
+  var dx=b[0]-a[0],dy=b[1]-a[1];
+  if(f.animate){
+   var an=f.animate([{transform:'translate(-50%,-50%) scale(1)'},
+    {transform:'translate(calc(-50% + '+(dx*.5)+'px),calc(-50% + '+(dy*.5-60)+'px)) scale(1.35)',offset:.45},
+    {transform:'translate(calc(-50% + '+dx+'px),calc(-50% + '+dy+'px)) scale(.75)'}],{duration:300,easing:'ease-in-out'});
+   an.onfinish=function(){f.remove();done&&done()};
+  }else setTimeout(function(){f.remove();done&&done()},300);
+ }
+ function showCombo(c,broken){
+  if(broken){cmb.textContent='Combo หลุด!';cmb.className='mcCombo brk';cmb.style.animation='none';void cmb.offsetWidth;cmb.style.animation='';return}
+  if(c>=2){cmb.textContent='🔥 COMBO x'+c;cmb.className='mcCombo show t'+(c>=10?3:c>=6?2:1);cmb.style.animation='none';void cmb.offsetWidth;cmb.style.animation=''}
+  else cmb.className='mcCombo';
+ }
+ /* ---- เมนู ---- */
+ function menu(){
+  state='menu';hud.style.display='none';bar.style.display='none';clearPanel();reset();talk('ช่วยหมอหมีปรุงยาหน่อยนะ!');
+  var p=E('div','mgPanel mcPanel');panel=p;
+  p.appendChild(mgImg('chopper_minigame.png','mgIcon','🦌'));
+  p.appendChild(E('h2','','Chopper Potion'));
+  p.appendChild(E('div','mcRule','🧪 ดูสูตรยาบนกระดาน แล้วแตะวัตถุดิบบนโต๊ะให้ตรงทุกชนิด\n✨ เลือกครบ = ปรุงสำเร็จ · ปรุงต่อเนื่องเพื่อทำ Combo\n❌ เลือกผิด -20 คะแนนและ Combo หลุด'));
+  p.lastChild.style.whiteSpace='pre-line';
+  p.appendChild(E('div','sub','เวลา '+MG_TIME+' วินาที · รางวัลตามคะแนน สูงสุด '+num(MC_CAP)+' เบรี'));
+  var i=mgInfo(n,K),trE=E('b','','ครั้งเล่น '+i.tries+'/'+MG_MAX),tx=E('div','sub',mgTimerText(n,K));p.appendChild(trE);p.appendChild(tx);
+  var go=btn('qsBtn go','Start Game',function(){begin()});p.appendChild(go);
+  p.appendChild(btn('qsBtn','กลับ',close));
+  pg.appendChild(p);
+  function upd(){var j=mgInfo(n,K);trE.textContent='ครั้งเล่น '+j.tries+'/'+MG_MAX;tx.textContent=mgTimerText(n,K);go.disabled=j.tries<1;go.textContent=j.tries<1?'ครั้งเล่นหมด':'Start Game'}
+  upd();var iv=setInterval(function(){if(!alive||panel!==p){clearInterval(iv);return}upd()},1000);
+ }
+ function begin(){
+  if(!online())return;
+  Q=load();var m=rec(n),j=mgInfo(n,K);if(j.tries<1){toast('ครั้งเล่นหมด','รอเติมครั้งเล่นก่อน');return}
+  m[K]=Math.max(m[K]||0,Date.now())+MG_REGEN;store();
+  clearPanel();reset();state='ready';hud.style.display='flex';bar.style.display='block';talk('เตรียมตัวให้พร้อม!');
+  var cd=E('div','mgCd','3');pg.appendChild(cd);var t0=performance.now(),last=3;
+  (function f(now){
+   if(!alive)return;var k=3-Math.floor((now-t0)/650);
+   if(k>0){if(k!==last){last=k;cd.textContent=String(k);tone(500,0.08,'square',0.12)}requestAnimationFrame(f);return}
+   cd.remove();state='play';newRecipe();tone(880,.14,'triangle',.25);
+  })(t0);
+ }
+ /* ---- สูตรยา + โต๊ะวัตถุดิบ ---- */
+ function newRecipe(){
+  var pr=elapsed/MG_TIME,want4=Math.random()<.3+.4*pr;
+  var pool=MC_REC.filter(function(r){return r.i.length===(want4?4:3)&&r!==prevRec});
+  cur=pool[Math.floor(Math.random()*pool.length)];prevRec=cur;
+  got={};gotN=0;tRec=elapsed;slotEls={};
+  card.hidden=false;card.textContent='';card.classList.remove('done');restart(card,'in');
+  var hd=E('div','mcHd');hd.appendChild(E('span','','🧪 '+cur.n));var pl=E('span','pl','0/'+cur.i.length);hd.appendChild(pl);card.appendChild(hd);card._pl=pl;
+  var sl2=E('div','mcSlots');
+  shuffle(cur.i).forEach(function(id){
+   var d=MC_ING[id],s=E('div','mcSlot'),bx=E('div','bx');bx.appendChild(E('span','em',d.e));s.appendChild(bx);s.appendChild(E('span','nm',d.n));sl2.appendChild(s);slotEls[id]=bx;
+  });
+  card.appendChild(sl2);
+  grid.textContent='';
+  shuffle(Object.keys(MC_ING)).forEach(function(id,k){
+   var d=MC_ING[id],b=E('button','mcJar pin');b.type='button';b.setAttribute('aria-label',d.n);b.style.setProperty('--d',(k*.03)+'s');
+   var gl=E('div','gl');gl.style.setProperty('--lq',d.c+'88');gl.appendChild(E('i','hl'));gl.appendChild(E('span','em',d.e));gl.appendChild(E('span','bd','✓'));
+   b.appendChild(gl);b.appendChild(E('span','nm',d.n));
+   b.addEventListener('click',function(){pick(id,b,gl)});grid.appendChild(b);
+  });
+  talk(['หยิบวัตถุดิบให้ครบ '+cur.i.length+' อย่างนะ!','สูตร '+cur.n+' ต้องใช้ '+cur.i.length+' อย่าง!','ดูสูตรบนกระดานแล้วรีบหยิบเลย!'][Math.floor(Math.random()*3)]);
+ }
+ function pick(id,jar,gl){
+  if(state!=='play'||lock||!cur)return;
+  if(cur.i.indexOf(id)<0){wrong(jar,gl);return}
+  if(got[id])return;
+  got[id]=1;gotN++;jar.classList.add('ok');score+=10;sc.textContent=String(score);
+  var a=ctr(gl),slot=slotEls[id],b=ctr(slot),rc=cur;
+  fly(MC_ING[id].e,a,b,function(){if(slot.parentNode){slot.parentNode.classList.add('got')}if(rc===cur)card._pl.textContent=gotN+'/'+cur.i.length});
+  pop(a[0],a[1]-JW*.4,'+10','#fff');
+  tone(500+gotN*110,.1,'triangle',.22);
+  if(gotN===cur.i.length){lock=true;setTimeout(brewOK,320)}
+ }
+ function wrong(jar,gl){
+  jar.classList.add('bad');gl.querySelector('.bd').textContent='✕';mist++;
+  var had=combo;combo=0;score=Math.max(0,score-20);sc.textContent=String(score);
+  var a=ctr(gl);pop(a[0],a[1]-JW*.4,'-20','#ff6b6b');
+  restart(world,'shk');fl.className='mcFlash';restart(fl,'r');restart(av,'sad');
+  showCombo(0,had>=2);
+  tone(110,.3,'sawtooth',.28);tone(147,.25,'square',.12);
+  try{navigator.vibrate&&navigator.vibrate(60)}catch(_){}
+  talk(['ผิด! −20 คะแนน','ไม่ใช่อันนั้น! −20','อุ๊ย! วัตถุดิบผิดชนิด −20'][Math.floor(Math.random()*3)]);
+ }
+ function brewOK(){
+  if(!alive||state!=='play')return;
+  made++;combo++;maxCombo=Math.max(maxCombo,combo);
+  var fast=(elapsed-tRec)<=cur.i.length*1.6,cb=Math.min(combo-1,8)*10,pts=40+cb+(fast?20:0);
+  score+=pts;sc.textContent=String(score);
+  var r=card.getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height/2,col=cur.c;
+  restart(card,'done');
+  var fk=E('div','mcFlask');fk.innerHTML=mcFlask(col);fk.style.left=cx+'px';fk.style.top=cy+'px';pg.appendChild(fk);setTimeout(function(){fk.remove()},1100);
+  var rg=E('div','mcRing');rg.style.left=cx+'px';rg.style.top=cy+'px';rg.style.borderColor=col;pg.appendChild(rg);setTimeout(function(){rg.remove()},750);
+  bubbles(cx,cy+30,col,20);sparks(cx,cy,'#ffe27a',22);sparks(cx,cy,col,10);steam(cx,cy-10,6);
+  pop(cx,cy-30,'ปรุงสำเร็จ! +'+pts,'#ffe27a',true);
+  if(fast)setTimeout(function(){if(alive)pop(cx,cy+30,'เร็ว! +20','#9ff0ff')},180);
+  showCombo(combo,false);restart(av,'hop');
+  [523,659,784,1047].forEach(function(f,i){tone(f,.18,'triangle',.24,i*.07)});tone(300,.3,'sine',.1,.05);
+  talk(combo>=5?'Combo x'+combo+'! สุดยอดไปเลย!':['เก่งมาก! ✨','ยาสำเร็จแล้ว!','เยี่ยมไปเลย!','ไม่ได้ดีใจนะโว้ย!'][Math.floor(Math.random()*4)]);
+  setTimeout(function(){if(!alive||state!=='play')return;lock=false;newRecipe()},560);
+ }
+ /* ---- ลูปหลัก ---- */
+ function loop(prev){
+  function f(now){
+   if(!alive)return;
+   var dt=Math.min(.05,(now-prev)/1000);prev=now;
+   if(state==='play'){
+    elapsed+=dt;left=Math.max(0,MG_TIME-elapsed);tmE.textContent=String(Math.ceil(left));
+    barI.style.transform='scaleX('+(left/MG_TIME)+')';
+    var sec=Math.ceil(left);
+    if(left<=10){tmE.classList.add('low');bar.classList.add('low');if(sec!==lastSec&&sec>0){lastSec=sec;tone(880,.05,'square',.08)}}
+    if(left<=0)finish();
+   }
+   parts.forEach(function(p){p.a+=dt;p.x+=p.vx*dt;p.y+=p.vy*dt;if(p.t==='s')p.vy+=520*dt;if(p.t==='b')p.x+=Math.sin(p.a*7+p.ph)*.6});
+   parts=parts.filter(function(p){return p.a<p.life});
+   draw();raf=requestAnimationFrame(f);
+  }
+  raf=requestAnimationFrame(f);
+ }
+ function draw(){
+  ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,W,H);ctx.textAlign='center';ctx.textBaseline='middle';
+  parts.forEach(function(p){
+   var k=1-p.a/p.life;
+   if(p.t==='b'){ctx.globalAlpha=Math.min(1,k*1.4);ctx.strokeStyle=p.col;ctx.lineWidth=2;ctx.fillStyle='rgba(255,255,255,.18)';ctx.beginPath();ctx.arc(p.x,p.y,p.r,0,6.283);ctx.fill();ctx.stroke();ctx.fillStyle='rgba(255,255,255,.8)';ctx.beginPath();ctx.arc(p.x-p.r*.3,p.y-p.r*.3,p.r*.22,0,6.283);ctx.fill()}
+   else if(p.t==='s'){ctx.globalAlpha=Math.min(1,k*1.5);ctx.fillStyle=p.col;ctx.shadowColor=p.col;ctx.shadowBlur=10;ctx.font='bold '+(p.r*(.6+k*.6))+'px sans-serif';ctx.fillText('✦',p.x,p.y);ctx.shadowBlur=0}
+   else{ctx.globalAlpha=.3*k;ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(p.x,p.y,p.r*(1+p.a*1.6),0,6.283);ctx.fill()}
+  });
+  ctx.globalAlpha=1;
+ }
+ loop(performance.now());
+ /* ---- จบเกม + รางวัล ---- */
+ function finish(){
+  state='over';lock=false;hud.style.display='none';bar.style.display='none';cmb.className='mcCombo';tmE.classList.remove('low');tone(784,.3,'triangle',.3);tone(988,.3,'triangle',.25,.15);
+  card.hidden=true;grid.textContent='';talk(made>0?'หมดเวลาแล้ว! เก่งมากเลย!':'หมดเวลาแล้ว ลองใหม่นะ!');
+  var amt=mcReward(score),ok=true;
+  if(amt>0){
+   try{Q=load();ok=!!(window.cdCoins&&window.cdCoins.add(n,amt,'มินิเกม Chopper Potion'));if(ok){note(n,'มินิเกม Chopper Potion: '+num(score)+' คะแนน · ยา '+made+' ขวด · ได้ '+num(amt)+' เบรี');store()}}catch(e){ok=false}
+  }
+  clearPanel();var p=E('div','mgPanel mcPanel');panel=p;
+  p.appendChild(E('h2','','หมดเวลา!'));
+  p.appendChild(E('div','sub','คะแนนรวม'));
+  p.appendChild(E('div','mgBig',num(score)));
+  var st=E('div','mcStats');
+  [[made+' ขวด','ยาที่ปรุงสำเร็จ'],['x'+maxCombo,'Combo สูงสุด'],[mist+' ครั้ง','เลือกผิด']].forEach(function(x){var d=E('div');d.appendChild(E('b','',x[0]));d.appendChild(E('small','',x[1]));st.appendChild(d)});
+  p.appendChild(st);
+  var rw=E('div','pr');rw.style.cssText='display:flex;align-items:center;gap:6px;font-weight:800;color:#c2570a;font-size:18px';
+  if(amt>0){rw.appendChild(coinIco());rw.appendChild(E('span','',ok?'+'+num(amt)+' เบรี':'ให้รางวัลไม่สำเร็จ ลองใหม่ภายหลัง'))}else rw.appendChild(E('span','','ยังไม่ได้รางวัล (ต้องได้อย่างน้อย '+MC_PER+' คะแนน)'));
+  p.appendChild(rw);
+  var j=mgInfo(n,K);p.appendChild(E('div','sub','ครั้งเล่นเหลือ '+j.tries+'/'+MG_MAX+' · ทุก '+MC_PER+' คะแนน = 100 เบรี (สูงสุด '+num(MC_CAP)+')'));
   var ag=btn('qsBtn go',j.tries>0?'เล่นอีกครั้ง':'ครั้งเล่นหมด',function(){menu()});ag.disabled=j.tries<1;p.appendChild(ag);
   p.appendChild(btn('qsBtn','กลับ',close));pg.appendChild(p);
  }
@@ -11277,7 +11633,7 @@ function uid(){return Math.random().toString(36).slice(2,10)}
     '.olInvBtns{display:grid;grid-template-columns:1fr 1fr;gap:8px}',
     '.olCd{text-align:center;color:var(--muted);font-size:11px}',
     '.olRow.olTap{cursor:pointer}.olRow.olTap:active{filter:brightness(1.15)}',
-    '.olPf{z-index:7100}',
+    '.modal.olPf{z-index:7200}',
     '.olPfInfo{flex:1;min-width:0}.olPfInfo h2{font-size:24px;margin:0}.olPfInfo small{display:block;margin-top:4px;font-size:12px;color:var(--muted)}',
     '.olPfAct{display:flex;gap:8px;margin-top:4px}.olPfAct .btn{flex:1}',
     '.olMeta small.olSt{font-size:14px;font-weight:600;margin-top:3px}',
@@ -12288,6 +12644,7 @@ window.addEventListener('load',function(){setTimeout(run,6000)});
    ทุกครั้งที่อัปเดตเกม: เพิ่มรายการใหม่ "ไว้บนสุด" ของ OPCU_NEWS ด้านล่าง (v = เลขเวอร์ชันใหม่, d = วันที่, t = ชื่อหัวข้อ, items = รายการที่เพิ่ม/แก้)
    เวอร์ชันบนสุดจะแสดงเป็นเวอร์ชันปัจจุบัน และมีจุดแดงขึ้นที่ไอคอนให้ผู้เล่นที่ยังไม่ได้อ่าน */
 var OPCU_NEWS=[
+ {v:'opcu.v.1.9',d:'19 ธ.ค. 2026',t:'มินิเกมใหม่: Chopper Potion',items:['เพิ่มมินิเกม Chopper Potion: ดูสูตรยา 3-4 วัตถุดิบ แล้วแตะวัตถุดิบบนโต๊ะทำยาให้ตรงสูตร ภายใน 60 วินาที','ปรุงสำเร็จมีแอนิเมชันขวดยาและเพิ่มคะแนน · ปรุงต่อเนื่องได้ Combo · ปรุงเร็วได้โบนัส · เลือกผิด -20 คะแนนและ Combo หลุด','สรุปผลเมื่อหมดเวลา: คะแนนรวม · จำนวนยาที่ปรุงสำเร็จ · Combo สูงสุด','รางวัลทุก 80 คะแนน = 100 เบรี สูงสุด 3,000 เบรี · ครั้งเล่นนับแยกจากเกมอื่น']},
  {v:'opcu.v.1.8',d:'19 ธ.ค. 2026',t:'ประวัติเพื่อน · บันทึกใช้จ่าย · เลือกเพลง',items:['กดดูโปรไฟล์เพื่อนในรายชื่อเพื่อน จะเห็นประวัติการเล่นล่าสุด 10 เกม เหมือนที่ดูของ AI','ย้าย "บันทึกการใช้จ่ายและรางวัล" จากคลัง ไปเป็นไอคอน 📒 ข้างไอคอนข่าวอัปเดตด้านบน','เพิ่มปุ่ม 🎧 ข้างปุ่มตั้งค่า เลือกเพลงพื้นหลังได้ตามชื่อเพลง (หรือสุ่มอัตโนมัติ)','เอาข้อความ "ครั้งเล่นเต็มแล้ว / เวลานับถอยหลัง" ออกจากหน้ามินิเกม']},
  {v:'opcu.v.1.7',d:'19 ธ.ค. 2026',t:'การ์ดกลางใหม่: Pure Reviva',items:['เพิ่มการ์ดกลาง Pure Reviva: กดใช้แล้วล้างสถานะผิดปกติทั้งหมดของเพื่อนร่วมทีมทุกตัว (ถาวร)','ล้างไม่ได้: Soul Stole, สถานะจาก Rage Stinger ของ Usopp และ Omori Karyudon ของ King']},
  {v:'opcu.v.1.6',d:'19 ธ.ค. 2026',t:'หน้า VS ก่อน Rank Match & สถานะเพื่อน',items:['ก่อนเข้าสุ่มเลือกการ์ด Rank Match จะมีหน้า VS: โปรไฟล์ศัตรูอยู่บน โปรไฟล์เราอยู่ล่าง ตรงกลางมีโลโก้ VS พุ่งเข้าจากขวา ชะลอหยุดกลางจอ แล้วพุ่งออกซ้าย พร้อมแสง ประกาย และจอสั่น','ฉากจบโปรไฟล์ทั้งสองฝั่งเลื่อนหายออกไปคนละทาง · แตะหน้าจอเพื่อข้ามได้','สถานะเพื่อนแสดงกิจกรรมจริง: ว่าง · กำลังเล่น Rank Match · กำลังเล่นมินิเกม · กำลังเปิดกล่องสุ่ม · อยู่ในล็อบบี้ · กำลังเล่นอยู่']},
@@ -12450,12 +12807,19 @@ var OPCU_NEWS=[
   '.wlCoin.go{transform:scale(.38) rotate(540deg);opacity:0}'+
   '#coinChip.wlPop{animation:cdCoinPop .6s ease}';
  document.head.appendChild(st);
+ /* โหลดรูปแบบมีทางสำรอง: ไฟล์ข้างๆ index.html -> โฟลเดอร์ shop บน Supabase -> รูปวาดในตัว (กันรูปแตก) */
+ var FB_POSTER='data:image/svg+xml;utf8,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="184" height="260" viewBox="0 0 92 130"><rect x="1" y="1" width="90" height="128" rx="3" fill="#e9cf98" stroke="#7a4a1e" stroke-width="2"/><rect x="6" y="6" width="80" height="118" fill="none" stroke="#7a4a1e" stroke-width="1"/><text x="46" y="24" text-anchor="middle" font-family="Georgia,serif" font-weight="900" font-size="15" fill="#4a2a10">WANTED</text><rect x="14" y="30" width="64" height="48" fill="#c9a86a" stroke="#7a4a1e"/><circle cx="46" cy="50" r="12" fill="#f4f0e4" stroke="#4a2a10"/><circle cx="41" cy="48" r="3" fill="#4a2a10"/><circle cx="51" cy="48" r="3" fill="#4a2a10"/><path d="M40 58h12M43 55v6M46 55v6M49 55v6" stroke="#4a2a10" stroke-width="1.2"/><text x="46" y="92" text-anchor="middle" font-family="Georgia,serif" font-weight="700" font-size="7" fill="#4a2a10">DEAD OR ALIVE</text><text x="46" y="112" text-anchor="middle" font-family="Georgia,serif" font-weight="900" font-size="14" fill="#7a2410">฿2,000</text></svg>');
+ var FB_COIN='data:image/svg+xml;utf8,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 64 64"><circle cx="32" cy="32" r="29" fill="#f6c43a" stroke="#b9801a" stroke-width="4"/><circle cx="32" cy="32" r="21" fill="none" stroke="#fff1a8" stroke-width="2.5"/><text x="32" y="42" text-anchor="middle" font-family="Georgia,serif" font-weight="900" font-size="26" fill="#9a6410">฿</text></svg>');
+ function loadImg(im,file,fb){
+  var list=[file];try{if(typeof sbPub==='function')list.push(sbPub('shop',file))}catch(e){}
+  var i=0;im.onerror=function(){i++;if(i<list.length){im.src=list[i]}else{im.onerror=null;im.src=fb}};im.src=list[0];
+ }
  function who(){try{var h=window.__cdPfHook,P=h&&h.P();return (P&&P.cur&&P.p&&P.p[P.cur])?P.cur:''}catch(e){return ''}}
  function ok(){return !document.hidden&&who()&&window.cdCoins&&!cur&&!document.getElementById('ldScr')}
  function spawn(){
   if(!ok())return;
   var b=document.createElement('button');b.type='button';b.className='wlPoster';b.setAttribute('aria-label','Bounty · กดเพื่อรับ 2,000 เบรี');
-  var im=document.createElement('img');im.src='bounty.png';im.alt='';im.draggable=false;b.appendChild(im);
+  var im=document.createElement('img');im.alt='';im.draggable=false;loadImg(im,'bounty.jpg',FB_POSTER);b.appendChild(im);
   b.style.left=(8+Math.random()*(Math.max(10,window.innerWidth-92-30)))+'px';
   b.addEventListener('animationend',function(e){if(e.animationName==='wlFall')kill()});
   b.addEventListener('click',function(e){e.stopPropagation();grab(b)});
@@ -12466,7 +12830,7 @@ var OPCU_NEWS=[
   if(cur!==b)return;
   var r=b.getBoundingClientRect(),x=r.left+r.width/2,y=r.top+r.height/2;
   var n=who();kill();
-  var c=document.createElement('div');c.className='wlCoin';var ci=document.createElement('img');ci.src='coin.png';ci.alt='';ci.draggable=false;ci.style.cssText='width:100%;height:100%;display:block';c.appendChild(ci);c.style.left=x+'px';c.style.top=y+'px';document.body.appendChild(c);
+  var c=document.createElement('div');c.className='wlCoin';var ci=document.createElement('img');ci.alt='';ci.draggable=false;loadImg(ci,'coin.png',FB_COIN);ci.style.cssText='width:100%;height:100%;display:block';c.appendChild(ci);c.style.left=x+'px';c.style.top=y+'px';document.body.appendChild(c);
   var chip=document.getElementById('coinChip'),cr=chip?chip.getBoundingClientRect():null;
   var tx=cr&&cr.width?cr.left+22:window.innerWidth-40,ty=cr&&cr.height?cr.top+cr.height/2:30;
   void c.offsetWidth;c.style.left=tx+'px';c.style.top=ty+'px';c.classList.add('go');
