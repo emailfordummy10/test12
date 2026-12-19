@@ -8573,7 +8573,7 @@ var m=rec(n),p=m.pend;if(!p||(p.dev&&p.dev!==DEV&&Date.now()-p.t<600000))return;
 if(p.nikka)m.nikka=1;else if(!window.cdCoins||!window.cdCoins.add(n,p.a,'เปิด '+CHEST))return;
 m.pend=null;note(n,'เปิด '+CHEST+': '+(p.nikka?'ได้ Luffy Nikka Skin':'ได้ '+num(p.a)+' เบรี'));store();
 }
-function tier(p){return p.nikka?['#ffd700','ตำนาน']:p.a>=100000?['#ffd700','แจ็กพอต']:p.a>=325?['#eb4b4b','แดง']:p.a>=250?['#d32ce6','ชมพู']:p.a>=175?['#8847ff','ม่วง']:['#4b69ff','น้ำเงิน']}
+function tier(p){return p.nikka?['#ffd700','ตำนาน']:p.a>=50000?['#ffd700','แจ็กพอต']:p.a>=325?['#eb4b4b','แดง']:p.a>=250?['#d32ce6','ชมพู']:p.a>=175?['#8847ff','ม่วง']:['#4b69ff','น้ำเงิน']}
 function cell(p){
 var c=E('div','rlCell');c.style.setProperty('--r',tier(p)[0]);
 if(p.nikka){var i=nikkaImg();i.className='';c.appendChild(i);c.appendChild(E('span','','Luffy Nikka'))}
@@ -8588,7 +8588,7 @@ ov.appendChild(E('b','',CHEST));var im=chestImg();ov.appendChild(im);ov.appendCh
 var r=E('div','rlItem');r.style.setProperty('--r',tier(x[0])[0]);r.appendChild(E('span','',x[1]));g.appendChild(r);
 });
 ov.appendChild(g);
-if(rec(n).nikka)ov.appendChild(E('span','','มี Nikka แล้ว ถ้าได้ซ้ำจะได้ 100,000 เบรีแทน'));
+if(rec(n).nikka)ov.appendChild(E('span','','มี Nikka แล้ว ถ้าได้ซ้ำจะได้ 50,000 เบรีแทน'));
 if(rec(n).chest>0)ov.appendChild(btn('qsBtn go','เปิดกล่อง (มี '+rec(n).chest+')',function(){ov.remove();openChest(n)}));
 ov.appendChild(btn('qsBtn','กลับ',function(){ov.remove()}));
 document.body.appendChild(ov);
@@ -8598,7 +8598,7 @@ function openChest(n){
 if(spinning||!online())return;
 Q=load();settle(n);var m=rec(n);if(m.pend||!(m.chest>0))return;
 /* ตัดสินผลและบันทึกก่อน เผื่อปิดหน้ากลางคัน */
-var lk=takeLuck(n),hit=Math.random()<RATE*lk,prize=hit?(m.nikka?{a:100000,dup:1}:{nikka:1}):randBeri();
+var lk=takeLuck(n),hit=Math.random()<RATE*lk,prize=hit?(m.nikka?{a:RATE<=0.015?100000:50000,dup:1}:{nikka:1}):randBeri();
 prize.dev=DEV;prize.t=Date.now();m.chest--;m.pend=prize;store();spinning=true;acx();
 var WIN=45,STEP=126,ov=E('div','rlBg'),win=E('div','rlWin'),strip=E('div','rlStrip'),txt=E('b','','กำลังสุ่ม…');
 for(var i=0;i<52;i++)strip.appendChild(cell(i===WIN?prize:(Math.random()<RATE?{nikka:1}:randBeri())));
@@ -8613,7 +8613,7 @@ if(k>0.55&&k<0.97&&now-lastBeat>520-300*k){lastBeat=now;txt.textContent='ลุ�
 if(k<1){requestAnimationFrame(frame);return}
 skb.remove();settle(n);spinning=false;
 var big=!!prize.nikka;
-last=big?'🎉 ได้รับ Luffy Nikka Skin!':(prize.dup?'ได้สกินซ้ำ แปลงเป็น 100,000 เบรี':'ได้รับ '+num(prize.a)+' เบรี');
+last=big?'🎉 ได้รับ Luffy Nikka Skin!':(prize.dup?'ได้สกินซ้ำ Luffy Nikka Skin แปลงเป็น '+num(prize.a)+' เบรี':'ได้รับ '+num(prize.a)+' เบรี');
 win.remove();var won=cell(prize);ov.insertBefore(won,txt);txt.style.color=tier(prize)[0];txt.textContent=last+' · ระดับ'+tier(prize)[1];
 (big?[523,659,784,1047,1319]:[523,784]).forEach(function(f,j){tone(f,big?0.5:0.25,'triangle',0.3,j*0.12)});
 var cur=rec(n);
@@ -8704,6 +8704,8 @@ var BOXES=[
  {s:'shank_limited',p:0.01},{s:'buggy_limited',p:0.01},{s:'marshall_d_teach_limited',p:0.01},{s:'luffy_limited',p:0.01}]},
 {id:'shank',name:'Shanks Treasure',img:'shank_treasure.png',price:2000,sale:true,until:Date.UTC(2026,11,19,16,59,59,999),tiers:[
  {s:'shank_legendary',p:0.01},{s:'shank_rare',p:0.02},{s:'scrap_gold_2',p:0.025},{s:'scrap_gold_1',p:0.03},{s:'scrap_silver_2',p:0.04},{s:'scrap_silver_1',p:0.05}]},
+{id:'opcu',name:'OP CardUnleash Box',img:'op_cu_box.png',price:2000,until:Date.UTC(2026,11,31,16,59,59,999),tiers:[
+ {s:'luffy_wantedpaper',p:0.005},{s:'nami_limited',p:0.01},{s:'luffy_nightmare_rare',p:0.015},{s:'scrap_gold_2',p:0.02},{s:'scrap_gold_1',p:0.03},{s:'scrap_silver_2',p:0.05},{s:'scrap_silver_1',p:0.08}]},
 {id:'test',name:'Test',img:'zoro_treasure.png',price:2000,noMoney:true,tiers:[
  {s:'luffy_limited1',p:1}]}];
 var SKX={
@@ -8720,6 +8722,9 @@ var SKX={
  luffy_limited1:{n:'Luffy Limited1',c:'#ff3d6e',t:'ลิมิเต็ด'},
  shank_legendary:{n:'Shank Legendary',c:'#ffd700',t:'ตำนาน'},
  shank_rare:{n:'Shank Rare',c:'#4b8bff',t:'หายาก'},
+ luffy_wantedpaper:{n:'Luffy Wanted Paper',c:'#ffd700',t:'ตำนาน'},
+ nami_limited:{n:'Nami Limited',c:'#ff3d6e',t:'ลิมิเต็ด'},
+ luffy_nightmare_rare:{n:'Luffy Nightmare Rare',c:'#4b8bff',t:'หายาก'},
  scrap_gold_2:{n:'Golden Scraps x2',c:'#ffd34d',t:'Scraps',sc:'gold',q:2},
  scrap_gold_1:{n:'Golden Scraps x1',c:'#ffd34d',t:'Scraps',sc:'gold',q:1},
  scrap_silver_2:{n:'Silver Scraps x2',c:'#cfd8e3',t:'Scraps',sc:'silver',q:2},
@@ -8784,7 +8789,7 @@ function rollRaw(box,mult){
 }
 function rollFor(n,box,mult){
  var p=rollRaw(box,mult);
- if(p.sk&&skMapOf(rec(n))[p.sk])return {a:100000,bx:box.id,dup:1}; /* ได้ซ้ำ -> 100,000 เบรี */
+ if(p.sk&&skMapOf(rec(n))[p.sk]){var tp=box.tiers.filter(function(t){return t.s===p.sk})[0];return {a:(tp&&tp.p<=0.015)?100000:50000,bx:box.id,dup:1,dk:p.sk}} /* ได้ซ้ำ: โอกาสดรอป ≤1.5% -> 100,000 · มากกว่านั้น -> 50,000 */
  return p;
 }
 var xSettle0=settle;settle=function(n){
@@ -8812,7 +8817,7 @@ function previewBox(n,box){
  var ov=E('div','rlBg'),m=n?rec(n):{};
  ov.appendChild(E('b','',box.name));ov.appendChild(boxImg(box));ov.appendChild(E('span','','ของในกล่องนี้'));
  ov.appendChild(prizeRows(boxPrizes(box)));
- ov.appendChild(E('span','','ถ้าได้สกินที่มีอยู่แล้ว จะได้ 100,000 เบรีแทน'));
+ ov.appendChild(E('span','','ถ้าได้สกินที่มีอยู่แล้ว: โอกาสดรอป 1.5% ลงไปได้ 100,000 เบรี · สูงกว่านั้นได้ 50,000 เบรี'));
  if(n&&(bxMap(m)[box.id]||0)>0)ov.appendChild(btn('qsBtn go','เปิดกล่อง (มี '+bxMap(m)[box.id]+')',function(){ov.remove();openBox(n,box)}));
  ov.appendChild(btn('qsBtn','กลับ',function(){ov.remove()}));
  document.body.appendChild(ov);
@@ -8837,7 +8842,7 @@ function openBox(n,box){
   if(k<1){requestAnimationFrame(frame);return}
   skb.remove();settle(n);spinning=false;
   var big=!!prize.sk;
-  last=prize.ky?'ได้รับ '+SKX[prize.ky].n:big?'🎉 ได้รับสกิน '+SKX[prize.sk].n+'!':(prize.dup?'ได้สกินซ้ำ แปลงเป็น 100,000 เบรี':'ได้รับ '+num(prize.a)+' เบรี');
+  last=prize.ky?'ได้รับ '+SKX[prize.ky].n:big?'🎉 ได้รับสกิน '+SKX[prize.sk].n+'!':(prize.dup?'ได้สกินซ้ำ '+((prize.dk&&SKX[prize.dk]&&SKX[prize.dk].n)||'')+' แปลงเป็น '+num(prize.a)+' เบรี':'ได้รับ '+num(prize.a)+' เบรี');
   win.remove();var won=cellX(prize);ov.insertBefore(won,txt);txt.style.color=tierX(prize)[0];txt.textContent=last+' · ระดับ'+tierX(prize)[1];
   (big?[523,659,784,1047,1319]:[523,784]).forEach(function(f,j){tone(f,big?0.5:0.25,'triangle',0.3,j*0.12)});
   var cur=rec(n);
@@ -8887,7 +8892,7 @@ function shopPop(n,it){
   var pr=E('span','pr');pr.appendChild(coinIco());pr.appendChild(E('span','',num(it.price)+' เบรี'));ov.appendChild(pr);
   ov.appendChild(E('span','sub','ของในกล่องนี้'));
   ov.appendChild(prizeRows(it.prizes));
-  ov.appendChild(E('span','sub','ถ้าได้สกินที่มีอยู่แล้ว จะได้ 100,000 เบรีแทน'));
+  ov.appendChild(E('span','sub','ถ้าได้สกินที่มีอยู่แล้ว: โอกาสดรอป 1.5% ลงไปได้ 100,000 เบรี · สูงกว่านั้นได้ 50,000 เบรี'));
   var inp=document.createElement('input');inp.type='number';inp.inputMode='numeric';inp.min='1';inp.max='99';inp.step='1';inp.value='1';inp.className='shIn';inp.setAttribute('aria-label','จำนวนที่ซื้อ');
   function getQ(){var v=Math.floor(+inp.value);return isFinite(v)&&v>=1?Math.min(99,v):0}
   var buy=btn('qsBtn go','',function(){
@@ -8941,7 +8946,7 @@ function invPop(n,it){
  ov.appendChild(E('span','sub','มี '+own+' กล่อง'));
  ov.appendChild(E('span','sub','ของในกล่องนี้'));
  ov.appendChild(prizeRows(it.prizes));
- ov.appendChild(E('span','sub','ถ้าได้สกินที่มีอยู่แล้ว จะได้ 100,000 เบรีแทน'));
+ ov.appendChild(E('span','sub','ถ้าได้สกินที่มีอยู่แล้ว: โอกาสดรอป 1.5% ลงไปได้ 100,000 เบรี · สูงกว่านั้นได้ 50,000 เบรี'));
  if(own>0)ov.appendChild(btn('qsBtn go','เปิดกล่อง',function(){ov.remove();it.open(n)}));
  ov.appendChild(btn('qsBtn','กลับ',function(){ov.remove()}));
  document.body.appendChild(ov);
@@ -10840,12 +10845,6 @@ function openProf(n){
   var bar=el('div','rkBar'),fi=document.createElement('i');fi.style.width=rkPct(exp,t)+'%';bar.appendChild(fi);pfB.appendChild(bar);
   pfB.appendChild(el('div','pfExp',rk.hi?rkFmt(exp)+' / '+rkFmt(rk.hi)+' EXP':rkFmt(exp)+' EXP (สูงสุด)'));
   if(r)pfB.appendChild(el('div','pfExp','ออนไลน์ ชนะ '+(+r.wins||0)+' · แพ้ '+(+r.losses||0)));
-  try{ /* กรอบการ์ด + สกินที่ใส่อยู่ */
-    var cat=window.cdProfile&&window.cdProfile.catalog&&window.cdProfile.catalog.frames,fn=r&&r.frame&&r.frame!=='default'&&cat&&cat[r.frame]?cat[r.frame].n:'กรอบมาตรฐาน';
-    var sk=r&&r.cskin?Object.keys(r.cskin).map(function(k){return String(r.cskin[k]).replace(/\.[^.]+$/,'').replace(/[_\-]+/g,' ')}):[];
-    pfB.appendChild(el('div','pfExp','กรอบการ์ด: '+fn));
-    if(sk.length)pfB.appendChild(el('div','pfExp','สกินที่ใส่: '+sk.join(' · ')));
-  }catch(e){}
   if(isAi&&window.__aiHist){ /* สถิติ 10 เกมล่าสุดของบอต */
     var hs=el('div','pfHist'),hh=el('div','pfExp','สถิติ 10 เกมล่าสุด · กำลังโหลด…');pfB.appendChild(hh);pfB.appendChild(hs);
     window.__aiHist(n).then(function(L){
@@ -11113,73 +11112,113 @@ setInterval(function(){
   ended=over;
 },200);
 
-/* ---------- เสียง: ส่งผ่าน Supabase Realtime (ไม่ต้องต่อตรงระหว่างเครื่อง) ---------- */
-var RATE=12000,ac=null,cl=null,ch=null,joined=false,heard=0,next=0,pingT=0,node=null,src=null,buf=[],len=0,hang=0,asking=false;
+/* ---------- เสียง: ส่งผ่าน Supabase Realtime (ไม่ต้องต่อตรงระหว่างเครื่อง) ----------
+   แก้ใหม่: เล่นผ่าน <audio> (iPhone ไม่ดับเสียงตามสวิตช์ปิดเสียง) · เชื่อมต่อใหม่อัตโนมัติ · ทักทายสองทาง · ส่งเสียงเบาก็ไม่ตัด */
+var RATE=12000,ac=null,cl=null,ch=null,joined=false,heard=0,next=0,pingT=0,node=null,src=null,buf=[],hang=0,asking=false,rcT=0,dst=null,outEl=null,viaEl=false,failN=0;
 function ctx(){
   var A=window.AudioContext||window.webkitAudioContext;if(!A)return null;
-  if(!ac)ac=new A();
+  if(!ac){
+    ac=new A();
+    try{
+      if(ac.createMediaStreamDestination){
+        dst=ac.createMediaStreamDestination();
+        outEl=document.createElement('audio');outEl.setAttribute('playsinline','');outEl.autoplay=true;outEl.srcObject=dst.stream;
+        outEl.style.cssText='position:fixed;left:-9999px;width:1px;height:1px;opacity:0';document.body.appendChild(outEl);
+      }
+    }catch(e){dst=null;outEl=null}
+  }
   if(ac.state!=='running')ac.resume().catch(function(){});
+  if(outEl&&outEl.paused){try{var pr=outEl.play();if(pr&&pr.then)pr.then(function(){viaEl=true}).catch(function(){viaEl=false})}catch(e){viaEl=false}}
   return ac;
 }
-['pointerdown','touchend','click'].forEach(function(t){document.addEventListener(t,function(){if(NET.lobby||NET.role)ctx()},true)});
+['pointerdown','touchstart','touchend','click'].forEach(function(t){document.addEventListener(t,function(){if(NET.lobby||NET.role)ctx()},true)});
 function enc(v){var s=v<0?-1:1,m=Math.log(1+255*Math.min(1,Math.abs(v)))/Math.log(256);return 128+Math.round(s*m*127)}
 function dec(b){var x=(b-128)/127,s=x<0?-1:1;return s*(Math.pow(256,Math.abs(x))-1)/255}
-function send(ev,p){if(ch&&joined)ch.send({type:'broadcast',event:ev,payload:p})}
+function send(ev,p){if(ch&&joined)try{ch.send({type:'broadcast',event:ev,payload:p})}catch(e){}}
 function play(p){
   heard=Date.now();vcUi();
   var c=ctx();if(!c||!p||!p.d)return;
   var bin=atob(p.d),n=bin.length;if(!n)return;
   var b=c.createBuffer(1,n,RATE),o=b.getChannelData(0);
   for(var i=0;i<n;i++)o[i]=dec(bin.charCodeAt(i));
-  var s=c.createBufferSource();s.buffer=b;s.connect(c.destination);
-  var now=c.currentTime;if(next<now+0.05||next>now+1.5)next=now+0.15;
+  var s=c.createBufferSource(),g=c.createGain();g.gain.value=1.8;s.buffer=b;s.connect(g);
+  g.connect(viaEl&&dst&&outEl&&!outEl.paused?dst:c.destination);
+  var now=c.currentTime;if(next<now+0.05||next>now+2)next=now+0.25;
   s.start(next);next+=b.duration;
 }
 vcUi=function(){
   var b=$('#micBtn');if(!b)return;
   var ok=Date.now()-heard<9000;
   b.setAttribute('aria-pressed',VC.on?'true':'false');b.classList.toggle('ok',ok);
-  b.title=ok?'เชื่อมต่อเสียงแล้ว':'กำลังรอเพื่อน…';
+  b.title=ok?'เชื่อมต่อเสียงแล้ว':(joined?'กำลังรอเพื่อน…':'กำลังเชื่อมต่อเซิร์ฟเวอร์เสียง…');
 };
 function micOff(){
   try{if(node){node.onaudioprocess=null;node.disconnect()}if(src)src.disconnect()}catch(e){}
   try{if(VC.mic)VC.mic.getTracks().forEach(function(t){t.stop()})}catch(e){}
-  node=src=null;VC.mic=null;VC.on=false;buf=[];len=0;vcUi();
+  node=src=null;VC.mic=null;VC.on=false;buf=[];vcUi();
+}
+function vcDrop(){ /* ปิดเฉพาะช่องสัญญาณ ไม่แตะไมค์ */
+  clearInterval(pingT);clearTimeout(rcT);
+  try{if(ch&&cl)cl.removeChannel(ch)}catch(e){}
+  try{if(cl)cl.removeAllChannels()}catch(e){}
+  cl=ch=null;joined=false;
 }
 vcClose=function(){
   if(VC.off)try{VC.off()}catch(e){}
-  VC.off=null;micOff();clearInterval(pingT);
-  try{if(cl)cl.removeAllChannels()}catch(e){}
-  cl=ch=null;joined=false;heard=0;VC.key='';vcUi();
+  VC.off=null;micOff();vcDrop();heard=0;VC.key='';failN=0;vcUi();
 };
+function vcLink(key){
+  vcDrop();
+  try{
+    cl=supabase.createClient(SB.url,SB.key,{auth:{persistSession:false,autoRefreshToken:false,detectSessionInUrl:false,storageKey:'cd-voice'}});
+    var c0=cl,me=vcRole(),dead=0;
+    ch=c0.channel('cdvoice-'+key,{config:{broadcast:{self:false,ack:false}}});
+    var mine=ch;
+    ch.on('broadcast',{event:'a'},function(m){if(mine===ch)play(m.payload)})
+      .on('broadcast',{event:'hi'},function(m){
+        heard=Date.now();vcUi();
+        if(!(m&&m.payload&&m.payload.re))send('hi',{re:1,r:me}); /* ตอบกลับ ให้ทั้งสองฝั่งเห็นกัน */
+      });
+    ch.subscribe(function(st){
+      if(mine!==ch||VC.key!==key)return;
+      joined=st==='SUBSCRIBED';
+      if(joined){failN=0;send('hi',{r:me});vcUi();return}
+      if(st==='CHANNEL_ERROR'||st==='TIMED_OUT'||st==='CLOSED'){
+        vcUi();clearTimeout(rcT);
+        rcT=setTimeout(function(){if(VC.key===key&&(NET.lobby||NET.role)){if(++failN===3)toast('เชื่อมต่อเสียงไม่ได้','กำลังลองใหม่… ตรวจอินเทอร์เน็ตของทั้งสองเครื่อง');vcLink(key)}},Math.min(8000,1500*(failN||1)));
+      }
+    });
+    pingT=setInterval(function(){
+      if(VC.key!==key)return;
+      send('hi',{r:me});vcUi();
+      if(joined)dead=0;else if(++dead>=3){dead=0;vcLink(key)}
+    },3000);
+  }catch(e){VC.key='';}
+}
 vcOpen=function(){
   if(!NET.code||!(window.supabase&&supabase.createClient))return;
   if(VC.key===NET.code&&ch)return;
-  vcClose();VC.key=NET.code;
-  cl=supabase.createClient(SB.url,SB.key,{auth:{persistSession:false,autoRefreshToken:false,detectSessionInUrl:false,storageKey:'cd-voice'}});
-  ch=cl.channel('cdvoice-'+NET.code,{config:{broadcast:{self:false}}})
-    .on('broadcast',{event:'a'},function(m){play(m.payload)})
-    .on('broadcast',{event:'hi'},function(){heard=Date.now();vcUi()});
-  ch.subscribe(function(st){joined=st==='SUBSCRIBED';if(joined)send('hi',{})});
-  pingT=setInterval(function(){send('hi',{});vcUi()},3000);
+  vcClose();VC.key=NET.code;vcLink(NET.code);
 };
 function capture(st){
   var c=ctx();
   VC.mic=st;VC.on=true;
   src=c.createMediaStreamSource(st);node=c.createScriptProcessor(4096,1,1);
+  var mute=c.createGain();mute.gain.value=0; /* ต้องต่อออกปลายทางเพื่อให้โหนดทำงาน แต่ไม่ให้ได้ยินเสียงตัวเอง */
   node.onaudioprocess=function(e){
     var d=e.inputBuffer.getChannelData(0),step=c.sampleRate/RATE,sum=0,i,j,a,z,v;
     for(i=0;i<d.length;i++)sum+=d[i]*d[i];
-    if(Math.sqrt(sum/d.length)>0.008)hang=8;else if(hang>0)hang--;
+    if(Math.sqrt(sum/d.length)>0.004)hang=12;else if(hang>0)hang--;
     if(hang){
       for(i=0;(a=Math.floor(i*step))<d.length;i++){
         z=Math.min(d.length,Math.floor((i+1)*step));v=0;for(j=a;j<z;j++)v+=d[j];
-        buf.push(enc(v/Math.max(1,z-a)));
+        buf.push(enc(Math.max(-1,Math.min(1,2*v/Math.max(1,z-a)))));
       }
     }
-    if(buf.length&&(buf.length>=3000||!hang)){send('a',{d:btoa(String.fromCharCode.apply(null,buf))});buf=[]}
+    if(buf.length&&(buf.length>=2000||!hang)){send('a',{d:btoa(String.fromCharCode.apply(null,buf))});buf=[]}
   };
-  src.connect(node);node.connect(c.destination);vcUi();
+  src.connect(node);node.connect(mute);mute.connect(c.destination);vcUi();
+  if(!joined)toast('กำลังเชื่อมต่อเสียง','ยังต่อเซิร์ฟเวอร์เสียงไม่ได้ จะลองใหม่ให้อัตโนมัติ');
 }
 function toggle(){
   if(VC.on){micOff();return}
