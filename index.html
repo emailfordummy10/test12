@@ -8638,6 +8638,20 @@ css3.textContent='.rlBg{position:fixed;inset:0;z-index:6500;background:#000e;dis
 '.rlCell img{width:70px;height:80px;object-fit:contain}.rlCell i{font:normal 36px/60px sans-serif}.rlBg{overflow:auto;justify-content:safe center}.rlList{width:min(360px,100%)}.rlItem{display:flex;justify-content:space-between;padding:7px 10px;margin:4px 0;border-left:6px solid var(--r);background:#1c1f26;font-size:13px}'+
 '.rlBg>.rlCell{width:190px;height:220px;font-size:16px;box-shadow:0 0 50px var(--r)}.rlBg>.rlCell img{width:150px;height:170px}.rlBg>.qsBtn{width:200px}'+
 '.rlBg b{font-size:20px;min-height:28px;text-align:center}';
+
+/* ---- ระดับ Mystic: ออร่าสีรุ้ง ---- */
+var rbCss=document.createElement('style');
+rbCss.textContent='@keyframes rbMove{to{background-position:200% 0}}'+
+'.rlCell.rb,.rlItem.rb{position:relative}'+
+'.rlCell.rb::before,.rlItem.rb::before{content:"";position:absolute;inset:-5px;z-index:-1;border-radius:10px;background:linear-gradient(90deg,#ff3b3b,#ffb02e,#fff23d,#3dff72,#35e6ff,#4d6bff,#c04bff,#ff4dd8,#ff3b3b);background-size:200% 100%;animation:rbMove 3s linear infinite;filter:blur(10px);opacity:.95;pointer-events:none}'+
+'.rlCell.rb::after,.rlItem.rb::after{content:"";position:absolute;inset:0;border-radius:inherit;padding:3px;background:linear-gradient(90deg,#ff3b3b,#ffb02e,#fff23d,#3dff72,#35e6ff,#4d6bff,#c04bff,#ff4dd8,#ff3b3b);background-size:200% 100%;animation:rbMove 3s linear infinite;-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0);mask-composite:exclude;pointer-events:none}'+
+'.rlCell.rb{border-bottom-color:transparent;border-radius:8px;background:linear-gradient(#2a2d33 35%,#2b2140)}'+
+'.rlItem.rb{border-left-color:transparent;border-radius:6px;background:#1a1626;margin:7px 0}.rlItem.rb::before{inset:-3px;filter:blur(7px);opacity:.75}'+
+'.rlItem.rb span:first-child{font-weight:800;background:linear-gradient(90deg,#ff3b3b,#ffb02e,#fff23d,#3dff72,#35e6ff,#4d6bff,#c04bff,#ff4dd8,#ff3b3b);background-size:200% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:rbMove 3s linear infinite}'+
+'.rlBg>.rlCell.rb{box-shadow:none;border-radius:12px}.rlBg>.rlCell.rb::before{inset:-12px;filter:blur(22px)}.rlBg>.rlCell.rb::after{padding:4px}'+
+'.rbTxt{background:linear-gradient(90deg,#ff3b3b,#ffb02e,#fff23d,#3dff72,#35e6ff,#4d6bff,#c04bff,#ff4dd8,#ff3b3b);background-size:200% 100%;-webkit-background-clip:text;background-clip:text;color:transparent!important;animation:rbMove 3s linear infinite}'+
+'@media (prefers-reduced-motion:reduce){.rlCell.rb::before,.rlCell.rb::after,.rlItem.rb::before,.rlItem.rb::after,.rlItem.rb span:first-child,.rbTxt{animation:none}}';
+document.head.appendChild(rbCss);
 document.head.appendChild(css3);
 function tone(f,dur,type,vol,delay){
 if(!sfxOn)return;var a=acx();if(!a)return;
@@ -8781,6 +8795,8 @@ var BOXES=[
  {s:'shank_legendary',p:0.01},{s:'shank_rare',p:0.02},{s:'scrap_gold_2',p:0.025},{s:'scrap_gold_1',p:0.03},{s:'scrap_silver_2',p:0.04},{s:'scrap_silver_1',p:0.05}]},
 {id:'opcu',name:'OP CardUnleash Box',img:'op_cu_box.png',price:2000,sale:true,until:Date.UTC(2026,11,21,16,59,59,999),tiers:[
  {s:'luffy_wantedpaper',p:0.005},{s:'nami_limited',p:0.01},{s:'luffy_nightmare_rare',p:0.015},{s:'scrap_gold_2',p:0.02},{s:'scrap_gold_1',p:0.03},{s:'scrap_silver_2',p:0.05},{s:'scrap_silver_1',p:0.08}]},
+{id:'robin',name:'Nico Robin Mystic Box',img:'robin_box.png',price:5000,sale:true,until:Date.UTC(2026,11,21,16,59,59,999),tiers:[
+ {s:'nico_robin_mystical',p:0.001},{s:'edward_newgate_epic',p:0.015},{s:'sanji_epic',p:0.015},{s:'scrap_gold_2',p:0.035},{s:'scrap_gold_1',p:0.05},{s:'scrap_silver_2',p:0.065},{s:'scrap_silver_1',p:0.08}]},
 {id:'test',name:'Test',img:'zoro_treasure.png',price:2000,noMoney:true,tiers:[
  {s:'luffy_limited1',p:1}]}];
 var SKX={
@@ -8800,6 +8816,9 @@ var SKX={
  luffy_wantedpaper:{n:'Luffy Wanted Paper',c:'#ffd700',t:'ตำนาน'},
  nami_limited:{n:'Nami Limited',c:'#ff3d6e',t:'ลิมิเต็ด'},
  luffy_nightmare_rare:{n:'Luffy Nightmare Rare',c:'#4b8bff',t:'หายาก'},
+ nico_robin_mystical:{n:'Nico Robin Mystical',c:'#ff4dd8',t:'Mystic',rb:1},
+ edward_newgate_epic:{n:'Edward Newgate Epic',c:'#c04bff',t:'Epic'},
+ sanji_epic:{n:'Sanji Epic',c:'#c04bff',t:'Epic'},
  scrap_gold_2:{n:'Golden Scraps x2',c:'#ffd34d',t:'Scraps',sc:'gold',q:2},
  scrap_gold_1:{n:'Golden Scraps x1',c:'#ffd34d',t:'Scraps',sc:'gold',q:1},
  scrap_silver_2:{n:'Silver Scraps x2',c:'#cfd8e3',t:'Scraps',sc:'silver',q:2},
@@ -8852,7 +8871,7 @@ function prizeImg(stem){
 function tierX(p){var k=p.sk||p.ky;return k?[SKX[k].c,SKX[k].t]:tier(p)}
 function cellX(p){
  if(!p.sk&&!p.ky)return cell(p);
- var c=E('div','rlCell');c.style.setProperty('--r',tierX(p)[0]);
+ var c=E('div','rlCell'+((p.sk&&SKX[p.sk]&&SKX[p.sk].rb)?' rb':''));c.style.setProperty('--r',tierX(p)[0]);
  c.appendChild(p.ky?scrapImg(p.sc):prizeImg(p.sk));c.appendChild(E('span','',SKX[p.sk||p.ky].n));return c;
 }
 
@@ -8882,11 +8901,11 @@ var xSettle0=settle;settle=function(n){
 /* ---- ดูของรางวัล / เปิดกล่อง ---- */
 function prizeRows(prizes){
  var g=E('div','rlList');
- prizes.forEach(function(x){var r=E('div','rlItem');r.style.setProperty('--r',x.c);r.appendChild(E('span','',x.l));g.appendChild(r)});
+ prizes.forEach(function(x){var r=E('div','rlItem'+(x.rb?' rb':''));r.style.setProperty('--r',x.c);r.appendChild(E('span','',x.l));g.appendChild(r)});
  return g;
 }
 var MONEY_P=[{l:'325-400 เบรี',c:'#eb4b4b'},{l:'250-324 เบรี',c:'#d32ce6'},{l:'175-249 เบรี',c:'#8847ff'},{l:'100-174 เบรี',c:'#4b69ff'}];
-function boxPrizes(box){return box.tiers.map(function(t){return {l:SKX[t.s].n,c:SKX[t.s].c}}).concat(box.noMoney?[]:MONEY_P)}
+function boxPrizes(box){return box.tiers.map(function(t){return {l:SKX[t.s].n,c:SKX[t.s].c,rb:SKX[t.s].rb}}).concat(box.noMoney?[]:MONEY_P)}
 function previewBox(n,box){
  if(spinning)return;
  var ov=E('div','rlBg'),m=n?rec(n):{};
@@ -8918,7 +8937,7 @@ function openBox(n,box){
   skb.remove();settle(n);spinning=false;
   var big=!!prize.sk;
   last=prize.ky?'ได้รับ '+SKX[prize.ky].n:big?'🎉 ได้รับสกิน '+SKX[prize.sk].n+'!':(prize.dup?'ได้สกินซ้ำ '+((prize.dk&&SKX[prize.dk]&&SKX[prize.dk].n)||'')+' แปลงเป็น '+num(prize.a)+' เบรี':'ได้รับ '+num(prize.a)+' เบรี');
-  win.remove();var won=cellX(prize);ov.insertBefore(won,txt);txt.style.color=tierX(prize)[0];txt.textContent=last+' · ระดับ'+tierX(prize)[1];
+  win.remove();var won=cellX(prize);ov.insertBefore(won,txt);txt.style.color=tierX(prize)[0];if(prize.sk&&SKX[prize.sk]&&SKX[prize.sk].rb)txt.classList.add('rbTxt');txt.textContent=last+' · ระดับ'+tierX(prize)[1];
   (big?[523,659,784,1047,1319]:[523,784]).forEach(function(f,j){tone(f,big?0.5:0.25,'triangle',0.3,j*0.12)});
   var cur=rec(n);
   ov.appendChild(btn('qsBtn go','รับ',function(){ov.remove();drawInv()}));
@@ -8938,7 +8957,29 @@ shCss.textContent='.shGrid2{display:grid;grid-template-columns:repeat(3,minmax(0
 '.shCell .bd{position:absolute;top:4px;right:4px;min-width:20px;padding:0 6px;border-radius:999px;background:#e0a420;color:#3a2600;font:700 11px/18px var(--f-display)}'+
 '.shPop .shImg{width:150px;height:150px}.shPop .shIn{width:200px}.shPop .pr{display:flex;align-items:center;gap:6px;color:#ffd978;font-weight:700}.shPop .pr img,.shPop .pr i{width:20px;height:20px;font-style:normal}'+
 '.shPop .sub{font-size:12px;color:#9fb0bb;text-align:center}';
+shCss.textContent+='.shCell .cd,.shPop .cd{font-size:11px;line-height:1.3;color:#ff9f7a;font-weight:700;font-variant-numeric:tabular-nums;text-align:center}.shPop .cdEnd{font-size:11px;color:#9fb0bb;text-align:center}';
 document.head.appendChild(shCss);
+/* ---- นับถอยหลังเวลาขาย (เวลาไทย UTC+7) ---- */
+function cdFmt(ms){
+ var s=Math.max(0,Math.floor(ms/1000)),d=Math.floor(s/86400),h=Math.floor(s%86400/3600),mi=Math.floor(s%3600/60),se=s%60;
+ function z(x){return (x<10?'0':'')+x}
+ return 'เหลือเวลา '+(d>0?d+' วัน ':'')+z(h)+':'+z(mi)+':'+z(se);
+}
+function cdThai(u){
+ var d=new Date(u+7*3600000);function z(x){return (x<10?'0':'')+x}
+ return z(d.getUTCDate())+'/'+z(d.getUTCMonth()+1)+'/'+d.getUTCFullYear()+' '+z(d.getUTCHours())+':'+z(d.getUTCMinutes())+' น. (เวลาไทย)';
+}
+function cdEl(u){var e=E('span','cd',cdFmt(u-Date.now()));e.dataset.until=String(u);return e}
+setInterval(function(){
+ var els=document.querySelectorAll('.cd[data-until]');if(!els.length)return;
+ var gone=false;
+ els.forEach(function(e){
+  var l=(+e.dataset.until)-Date.now();
+  if(l<=0){e.removeAttribute('data-until');e.textContent='หมดเวลาขายแล้ว';gone=true;var pp=e.closest('.shPop');if(pp)pp.remove()}
+  else e.textContent=cdFmt(l);
+ });
+ if(gone){try{if(!sbg.hidden)drawShop()}catch(x){}}
+},1000);
 
 var COMMON_P=[{l:'Luffy Nikka Skin',c:'#ffd700'}].concat(MONEY_P);
 function shopItems(){
@@ -8965,6 +9006,7 @@ function shopPop(n,it){
   ov.appendChild(E('b','',it.name));
   var im=document.createElement('img');im.className='shImg';im.alt=it.name;im.src=it.src();ov.appendChild(im);
   var pr=E('span','pr');pr.appendChild(coinIco());pr.appendChild(E('span','',num(it.price)+' เบรี'));ov.appendChild(pr);
+  if(it.until){ov.appendChild(cdEl(it.until));ov.appendChild(E('span','cdEnd','ขายถึง '+cdThai(it.until)))}
   ov.appendChild(E('span','sub','ของในกล่องนี้'));
   ov.appendChild(prizeRows(it.prizes));
   ov.appendChild(E('span','sub','ถ้าได้สกินที่มีอยู่แล้ว: โอกาสดรอป 1.5% ลงไปได้ 100,000 เบรี · สูงกว่านั้นได้ 50,000 เบรี'));
@@ -9002,6 +9044,7 @@ drawShop=function(){
   var im=document.createElement('img');im.className='shImg';im.alt='';im.src=it.src();c.appendChild(im);
   c.appendChild(E('b','',it.name));
   var pr=E('span','pr');pr.appendChild(coinIco());pr.appendChild(E('span','',num(it.price)));c.appendChild(pr);
+  if(it.until)c.appendChild(cdEl(it.until));
   var k=it.owned(n);if(k>0)c.appendChild(E('span','bd',String(k)));
   c.addEventListener('click',function(){shopPop(n,it)});
   grid.appendChild(c);
