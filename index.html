@@ -8187,7 +8187,7 @@ $('#againBtn').addEventListener('click',function(e){if(NET.role==='host'){e.stop
     wrap.appendChild(g);
   }
   /* ---------- card skins (tab "สกินการ์ด") ---------- */
-  var skCur=null;
+  var skCur=null,skPrev=null;
   var skCss=document.createElement('style');
   skCss.textContent=[
     '.pfTabs{grid-template-columns:repeat(4,1fr)}.pfTab{font-size:12px;padding-left:2px;padding-right:2px}',
@@ -8196,6 +8196,8 @@ $('#againBtn').addEventListener('click',function(e){if(NET.role==='host'){e.stop
     '.skPanel{width:min(440px,100%);max-height:100%;overflow:auto;background:#121b21;border:1px solid var(--line);border-radius:16px;padding:14px;display:flex;flex-direction:column;gap:10px;align-items:center;box-sizing:border-box}',
     '.skHd{display:flex;align-items:center;justify-content:space-between;width:100%;font:700 16px var(--f-display)}',
     '.skX{appearance:none;border:1px solid var(--line);background:#0c1216;color:var(--fg);border-radius:10px;min-width:40px;min-height:40px;font:inherit;cursor:pointer}',
+    '.hl3.skBig3{margin:4px auto;width:min(58vw,230px);flex:none}',
+    '.skOpt.pv{border-color:#ffd34d;border-style:dashed}',
     '.skBig{width:min(46vw,190px);aspect-ratio:5/7;object-fit:cover;border-radius:12px;box-shadow:0 8px 24px rgba(0,0,0,.6)}',
     '.skNow{font-size:13px;color:var(--muted);text-align:center}',
     '.skOpts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;width:100%}',
@@ -8279,8 +8281,8 @@ $('#againBtn').addEventListener('click',function(e){if(NET.role==='host'){e.stop
     return build3d(f?skUrl(f):c.src,c.src);
   }
   window.cdHlCard=function(n){try{return hlCardFor(n)}catch(e){return null}};
-  function openSkin(cs){skCur=cs;drawSkinModal();sm.hidden=false}
-  function closeSkin(){skCur=null;sm.hidden=true}
+  function openSkin(cs){skCur=cs;skPrev=null;drawSkinModal();sm.hidden=false}
+  function closeSkin(){skCur=null;skPrev=null;sm.hidden=true}
   function drawSkinModal(){
     if(!skCur)return;
     var r=P.p[invName],c=charList().filter(function(x){return charStem(x)===skCur})[0];
@@ -8290,21 +8292,25 @@ $('#againBtn').addEventListener('click',function(e){if(NET.role==='host'){e.stop
     var hd=E('div','skHd');hd.appendChild(E('b','',c.name));
     var x=E('button','skX','✕');x.type='button';x.setAttribute('aria-label','ปิด');x.addEventListener('click',closeSkin);hd.appendChild(x);
     skPanel.appendChild(hd);
-    var big=document.createElement('img');big.className='skBig';big.alt=c.name;big.decoding='async';
-    big.onerror=function(){big.onerror=null;big.src=c.src};big.src=w?skUrl(w):c.src;
+    var pv=(skPrev!==null&&skPrev!==undefined)?skPrev:null; /* กำลังดูตัวอย่างสกินที่ยังล็อกอยู่ */
+    var shown=pv!==null?pv:w;
+    var big=build3d(shown?skUrl(shown):c.src,c.src);big.classList.add('skBig3');big.setAttribute('aria-label',c.name+' · ลากเพื่อหมุนการ์ด 3D');
     skPanel.appendChild(big);
-    skPanel.appendChild(E('div','skNow',w?'กำลังสวมใส่: '+tagOf(list,w):'กำลังใช้: ต้นฉบับ'));
+    skPanel.appendChild(E('div','skNow',pv!==null?'🔒 ตัวอย่าง: '+tagOf(list,pv)+' · ยังไม่ได้ปลดล็อก (ลากการ์ดเพื่อหมุนดู)':(w?'กำลังสวมใส่: '+tagOf(list,w):'กำลังใช้: ต้นฉบับ')+' · ลากการ์ดเพื่อหมุน 3D'));
     var isHl=(r.hl===skCur),hb=E('button','skHl'+(isHl?' on':''),isHl?'★ Highlight อยู่บนโปรไฟล์ · แตะเพื่อเอาออก':'☆ ตั้งเป็น Highlight บนโปรไฟล์');
     hb.type='button';hb.addEventListener('click',function(){setHl(isHl?'':skCur)});skPanel.appendChild(hb);
     var g=E('div','skOpts');
     function opt(label,src,file){
-      var b=E('button','skOpt'+((file||'')===(w||'')?' on':''));b.type='button';
+      var b=E('button','skOpt'+((file||'')===(w||'')?' on':'')+((pv!==null&&file===pv)?' pv':''));b.type='button';
       var im=document.createElement('img');im.alt=label;im.loading='lazy';im.decoding='async';
       im.onerror=function(){im.onerror=null;im.src=c.src};im.src=src;
       b.appendChild(im);b.appendChild(E('b','',label));
       b.appendChild(E('small','',(file||'')===(w||'')?'✓ ใช้งานอยู่':'แตะเพื่อสวมใส่'));
       b.setAttribute('aria-label',c.name+' · '+label+((file||'')===(w||'')?' · ใช้งานอยู่':''));
-      b.addEventListener('click',function(){wearSkin(skCur,file)});
+      b.addEventListener('click',function(){
+        if(file&&window.cdSkinOk&&!window.cdSkinOk(invName,file)){skPrev=file;drawSkinModal();return} /* ล็อกอยู่: ดูตัวอย่างได้ แต่ยังสวมไม่ได้ */
+        skPrev=null;wearSkin(skCur,file);
+      });
       g.appendChild(b);
     }
     opt('ต้นฉบับ',c.src,'');
@@ -8528,6 +8534,7 @@ function val(n,q){if(q.id==='rank')return P.p[n]&&P.p[n].best>=2?1:0;return Math
 function ready_(n,q){return !rec(n).got[q.id]&&val(n,q)>=q.max}
 function frameOk(n,id){return LOCKF.indexOf(id)<0||QS.some(function(q){return q.fr===id&&rec(n).got[q.id]})}
 function skinOk(n,f){var s=skStemOfFile(f);return s===skStemOfFile('luffy_epic.png')||(s===skStemOfFile('luffy_nikka_legendary.png')&&!!(n&&rec(n).nikka))||QS.some(function(q){return q.sk&&s===skStemOfFile(q.sk+'.png')&&n&&rec(n).got[q.id]})}
+window.cdSkinOk=function(n,f){return skinOk(n,f)};
 delete SEALED.shank_frame;
 FRAME_DEFS.forEach(function(f){if(LOCKF.indexOf(f.id)>=0){f.free=false;if(CAT.frames[f.id])CAT.frames[f.id].free=false}});
 function purge(){
@@ -9345,6 +9352,12 @@ var dSkinOk0=skinOk;skinOk=function(n,f){
  if(dSkinOk0(n,f))return true;
  var st=skStemOfFile(f),m=n&&rec(n);if(!m||!m.dsk)return false;
  return Object.keys(m.dsk).some(function(k){return m.dsk[k]&&skStemOfFile(k)===st});
+};
+/* ---- มอบสกิน luffy_watercolor ให้ผู้เล่นที่กำหนด ---- */
+var GRANT_WC=['np','jek','ling_lorn','heekuytad'],gSkinOk0=skinOk;
+skinOk=function(n,f){
+ if(skStemOfFile(f)==='luffy_watercolor'&&n&&GRANT_WC.indexOf(String(n).toLowerCase())>=0)return true;
+ return gSkinOk0(n,f);
 };
 /* ซ่อมอัตโนมัติ: ภารกิจรายวันที่ "รับแล้ว" และของรางวัลเป็นสกิน/กรอบ แต่ยังไม่ถูกบันทึกเป็นของผู้เล่น -> ปลดล็อกให้ */
 function dqHeal(){
