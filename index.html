@@ -5,6 +5,27 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <style>body:has(#ldScr) #cdFoodTag,body:has(.pfPick:not([hidden])) #cdFoodTag{display:none!important}</style>
+<script>
+/* ระดับกราฟฟิก: ต่ำ / กลาง / สูง (ค่าเริ่มต้น = สูง) — อ่านค่าก่อนโหลดอย่างอื่น เพื่อให้ปิดวิดีโอพื้นหลังได้ตั้งแต่หน้าโหลด */
+(function(){var v='high';try{var x=localStorage.getItem('cdGfx');if(x==='low'||x==='mid'||x==='high')v=x}catch(e){}document.documentElement.setAttribute('data-gfx',v)})();
+</script>
+<style id="cdGfxCss">
+/* กลาง + ต่ำ: ปิดแสงวิ่งผ่านโลโก้/ปุ่ม และประกายคะแนน */
+html[data-gfx=mid] .cdLogo .sh::after,html[data-gfx=low] .cdLogo .sh::after,
+html[data-gfx=mid] .pfGateScr .pfGateBtn.login::before,html[data-gfx=low] .pfGateScr .pfGateBtn.login::before{animation:none!important;display:none!important}
+html[data-gfx=mid] .rkSparks,html[data-gfx=low] .rkSparks{display:none!important}
+/* ต่ำ: ไม่เล่นวิดีโอพื้นหลัง · ปิดเบลอกระจก · ปิดแสงเรือง/ลอยของโลโก้ */
+html[data-gfx=low] #cdBgVid{display:none!important}
+html[data-gfx=low] *{-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+html[data-gfx=low] .cdLogo{animation:none!important}
+html[data-gfx=low] .cdLogo .gl,html[data-gfx=low] .cdLogo .sh{display:none!important}
+html[data-gfx=low] .cdLogo img{filter:none!important}
+/* ตัวเลือกกราฟฟิกในหน้าตั้งค่า */
+#setModal .setSeg{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;padding:4px;border-radius:14px;background:#0a1013;border:1px solid var(--line)}
+#setModal .setSeg button{appearance:none;border:0;border-radius:11px;height:42px;background:transparent;color:var(--muted);font:700 15px var(--f-body);cursor:pointer;-webkit-tap-highlight-color:transparent;transition:background .15s,color .15s}
+#setModal .setSeg button[aria-checked="true"]{background:linear-gradient(180deg,#ffd66b,#f0a028);color:#2a1600;box-shadow:0 2px 10px rgba(240,160,40,.35)}
+#setModal .setNote{display:block;font:500 12px/1.5 var(--f-body);color:var(--muted);padding:0 4px}
+</style>
 <style>:root{color-scheme:light;box-sizing:border-box}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style><style id="cdLogoCss">
 .cdLogo{--lw:min(380px,80vw);position:relative;display:inline-block;width:var(--lw);line-height:0;animation:lgIn .8s cubic-bezier(.2,1.5,.4,1) both,lgFloat 4.8s ease-in-out .8s infinite;will-change:transform}
 .cdLogo img{position:relative;display:block;width:100%;height:auto;filter:drop-shadow(0 6px 12px #000b);user-select:none;-webkit-user-drag:none}
@@ -44,11 +65,15 @@
   var DAY='loading_bg.mp4',NIGHT='bg_night.mp4',cur='';
   function want(){var d=new Date(Date.now()+7*3600000),m=d.getUTCHours()*60+d.getUTCMinutes();return (m>=1080||m<=360)?NIGHT:DAY}
   function apply(){
+    if(document.documentElement.getAttribute('data-gfx')==='low'){
+      if(cur!=='off'){cur='off';try{v.pause();v.removeAttribute('src');v.load();document.documentElement.classList.remove('cdVidOn')}catch(e){}}
+      return;
+    }
     var w=want();if(w===cur)return;cur=w;
     v.src=w;try{v.load();var p=v.play();if(p&&p.catch)p.catch(function(){})}catch(e){}
   }
   v.addEventListener('error',function(){if(cur===NIGHT){cur=DAY;v.src=DAY;try{v.load();var p=v.play();if(p&&p.catch)p.catch(function(){})}catch(e){}}});
-  apply();setInterval(apply,30000);
+  apply();setInterval(apply,30000);window.addEventListener('cd-gfx',apply);
 })();
 </script>
 <style>
@@ -859,9 +884,49 @@ body[data-drag="char"] .slot.target .cardbox{--g:rgba(255,90,90,.55)}
         <button type="button" class="setTg" id="vidSndBtn" aria-pressed="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10v10H4z"/><path d="M14 10l6-3v10l-6-3"/></svg><span>เสียงคลิปการ์ดสกิล: เปิด</span></button>
       </div>
     </div>
+    <div class="setSec" id="gfxSec">
+      <b>กราฟฟิก</b>
+      <div class="setSeg" role="radiogroup" aria-label="คุณภาพกราฟฟิก">
+        <button type="button" role="radio" data-gfx="low" aria-checked="false">ต่ำ</button>
+        <button type="button" role="radio" data-gfx="mid" aria-checked="false">กลาง</button>
+        <button type="button" role="radio" data-gfx="high" aria-checked="false">สูง</button>
+      </div>
+      <small class="setNote" id="gfxDesc"></small>
+    </div>
     <button type="button" class="btn" id="deckOpenBtn">ปรับการ์ด</button>
   </div>
 </div>
+
+<script>
+(function(){
+  var KEY='cdGfx',root=document.documentElement,LV=['low','mid','high'];
+  var DPR={low:1,mid:1.5,high:2};
+  var DESC={
+    low:'ลื่นและประหยัดแบตที่สุด: ไม่เล่นวิดีโอพื้นหลัง ปิดเบลอกระจกและแสงวิ่ง ลดความละเอียดฉากมินิเกม',
+    mid:'สมดุล: เปิดวิดีโอพื้นหลัง ปิดแสงวิ่งและประกาย ลดความละเอียดฉากมินิเกมเล็กน้อย',
+    high:'สวยที่สุด: เปิดทุกเอฟเฟกต์ ความละเอียดเต็ม'
+  };
+  function get(){var v=root.getAttribute('data-gfx');return LV.indexOf(v)<0?'high':v}
+  function paint(){
+    var l=get();
+    document.querySelectorAll('#gfxSec [data-gfx]').forEach(function(b){b.setAttribute('aria-checked',b.getAttribute('data-gfx')===l?'true':'false')});
+    var d=document.getElementById('gfxDesc');if(d)d.textContent=DESC[l];
+  }
+  function set(l){
+    if(LV.indexOf(l)<0)return;
+    root.setAttribute('data-gfx',l);
+    try{localStorage.setItem(KEY,l)}catch(e){}
+    paint();
+    try{window.dispatchEvent(new Event('cd-gfx'))}catch(e){}
+  }
+  window.cdGfx={get:get,set:set,dpr:function(){return DPR[get()]||2}};
+  document.addEventListener('click',function(e){
+    var b=e.target&&e.target.closest&&e.target.closest('#gfxSec [data-gfx]');
+    if(b)set(b.getAttribute('data-gfx'));
+  });
+  paint();
+})();
+</script>
 
 <div class="modal" id="deckBox" hidden>
   <div class="box deckPg" role="dialog" aria-modal="true" aria-labelledby="deckTitle">
@@ -4847,12 +4912,15 @@ function aiAct(){
     c.score=c.score*w+Math.random()*(sm()?0.4:2)*(sty?sty.nz:1);
   });
   cs.sort(function(a,b){return b.score-a.score});
+  var thr0=sty?sty.thr*(sm()?1:2):(sm()?4:8);
   var best=cs[0];
+  /* การ์ดกลางมาก่อน: ถ้ามีการ์ดกลางที่ใช้ได้และคะแนนผ่านเกณฑ์ ให้เลือกใช้ก่อนการโจมตี/สกิล (cs เรียงคะแนนมากไปน้อยแล้ว จึงได้ใบที่ดีที่สุดในบรรดาการ์ดกลาง) */
+  for(var ni=0;ni<cs.length;ni++){if(cs[ni].key.charAt(0)==='n'&&cs[ni].score>=thr0){best=cs[ni];break}}
   if(sty&&Math.random()>sty.s){ /* ฝีมือ: ยิ่ง s ต่ำ ยิ่งพลาด — สุ่มเลือกท่าอื่น หรือเสียจังหวะทิ้งแอ็กชัน */
     if(Math.random()<0.3)return false;
     best=cs[Math.floor(Math.random()*cs.length)];
   }
-  if(best.score<(sty?sty.thr*(sm()?1:2):(sm()?4:8)))return false;
+  if(best.score<thr0)return false;
   var sig=aiSig();
   best.run();
   if(aiSig()===sig)G.aiBlock[best.key]=true;
@@ -6338,7 +6406,14 @@ var AIL=[
  {n:'จีเอ็มมันสั่งให้เล่น',pw:8,st:{s:.9,nz:.9,thr:5,wO:.9,wC:1,wN:1.3,smart:1}},
  {n:'เงินกุทับพ่อมึงตาย',pw:8,st:{s:.95,nz:.5,thr:4,wO:.95,wC:1.2,wN:1.3,smart:1}},
  {n:'Legendary Illslick',pw:10,st:{s:1,nz:0,thr:1,wO:1.15,wC:1.25,wN:.9,smart:1,elite:1}},
- {n:'Ffry7471',pw:8,st:{s:.9,nz:.9,thr:3,wO:1.2,wC:1.2,wN:.6,smart:1}}
+ {n:'Ffry7471',pw:8,st:{s:.9,nz:.9,thr:3,wO:1.2,wC:1.2,wN:.6,smart:1}},
+ /* ---- เพิ่มใหม่: tier = ระดับเริ่มต้น (ดัชนีใน RANKS: 1 Pirate · 3 Supernova · 4 S.W.O.R.D · 5 7 Warlord · 6 4 Emperor · 7 King of Pirate) ---- */
+ {n:'ยังโอมลูกไอโหนก',pw:9,tier:5,st:{s:.98,nz:.3,thr:2,wO:1.1,wC:1.15,wN:1.1,smart:1}},
+ {n:'อนุทินเล่นเกมหรอ',pw:8,tier:3,st:{s:.95,nz:.6,thr:3,wO:1.1,wC:1.1,wN:1,smart:1}},
+ {n:'joker555',pw:9,tier:4,st:{s:.98,nz:.3,thr:2,wO:1.15,wC:1.2,wN:1,smart:1}},
+ {n:'สวองพันสวอง',pw:10,tier:7,st:{s:1,nz:0,thr:1,wO:1.15,wC:1.2,wN:1.1,smart:1,elite:1}},
+ {n:'เปิดกล่องจนหลอน',pw:5,tier:1,st:{s:.85,nz:1.2,thr:5,wO:1,wC:1,wN:1,smart:1}},
+ {n:'คนอีสานอธิบายที',pw:9,tier:6,st:{s:.98,nz:.3,thr:2,wO:1.2,wC:1.1,wN:1,smart:1}}
 ];
 var AIL_CAP=20,AIL_SLOTS=96,AIL_DAY=86400000,AIL_TZ=25200000,AIL_STALE=6*3600000;
 window.__ailIs=function(n){return AIL.some(function(a){return a.n===n})};
@@ -6389,15 +6464,23 @@ if(AIL_SIM){
     /* สุ่มระดับเริ่มต้น: ไม่ซ้ำระดับของผู้เล่นจริง · ตัวที่เก่งกว่ามีแนวโน้มได้ระดับสูงกว่า */
     function seedCalc(humanTiers){
       var al=[0,1,2,3,4,5,6].filter(function(t){return humanTiers.indexOf(t)<0});if(al.length<3)al=[0,1,2,3,4,5,6];
-      var cap=Math.ceil(AIL.length/al.length),pool=[];al.forEach(function(t){for(var i=0;i<cap;i++)pool.push(t)});
-      var tiers=sh(pool).slice(0,AIL.length).sort(function(a,b){return a-b});
-      var order=AIL.map(function(a){return {n:a.n,v:a.pw+Math.random()*4}}).sort(function(a,b){return a.v-b.v});
+      var AB=AIL.filter(function(a){return a.tier==null});
+      var cap=Math.ceil(AB.length/al.length),pool=[];al.forEach(function(t){for(var i=0;i<cap;i++)pool.push(t)});
+      var tiers=sh(pool).slice(0,AB.length).sort(function(a,b){return a-b});
+      var order=AB.map(function(a){return {n:a.n,v:a.pw+Math.random()*4}}).sort(function(a,b){return a.v-b.v});
       var out={},used={};
       order.forEach(function(o,i){
         var r=RANKS[tiers[i]],e=r.lo+Math.floor(Math.random()*(r.hi-r.lo)/500)*500;
         while(used[e])e+=500;used[e]=1;out[o.n]=e;
       });
       return out;
+    }
+    /* ค่าหัวเริ่มต้นของ AI ที่กำหนดระดับไว้ (tier): อยู่ในช่วงล่าง-กลางของระดับนั้น คงที่ตามชื่อ ทุกเครื่องได้ค่าเดียวกัน */
+    function aiStartExp(a){
+      var r=RANKS[a.tier],h=2166136261,i;
+      for(i=0;i<a.n.length;i++){h^=a.n.charCodeAt(i);h=Math.imul(h,16777619)}
+      var f=((h>>>0)%1000)/1000,span=r.hi?r.hi-r.lo:5000000;
+      return r.lo+Math.round((0.1+0.5*f)*span/500)*500;
     }
     function ensure(){
       var names=AIL.map(function(a){return a.n});
@@ -6416,7 +6499,7 @@ if(AIL_SIM){
           });
         }).then(function(seed){
           return Promise.all(miss.map(function(n){
-            var ex=+seed[n]||0;
+            var ae=ailByName(n),ex=(ae&&ae.tier!=null)?aiStartExp(ae):(+seed[n]||0);
             return P_(mClient().from('player_rank').insert({name:n,exp:ex,wins:0,losses:0})).then(function(r){
               if(!r.error)return;
               return P_(mClient().rpc('rank_apply',{p_name:n,p_won:true,p_cards:1})).then(function(){
@@ -10002,7 +10085,7 @@ function openZoroGame(n){
  hud.appendChild(hL);hud.appendChild(hM);hud.appendChild(hR);hud.style.display='none';pg.appendChild(hud);
  var cmb=E('div','mgCombo');pg.appendChild(cmb);
  document.body.appendChild(pg);
- var ctx=cv.getContext('2d'),W=0,H=0,R=30,dpr=Math.min(2,window.devicePixelRatio||1);
+ var ctx=cv.getContext('2d'),W=0,H=0,R=30,dpr=Math.min(window.cdGfx?window.cdGfx.dpr():2,window.devicePixelRatio||1);
  function fit(){W=pg.clientWidth;H=pg.clientHeight;cv.width=Math.round(W*dpr);cv.height=Math.round(H*dpr);ctx.setTransform(dpr,0,0,dpr,0,0);R=Math.max(26,Math.min(46,Math.min(W,H)*0.085))}
  fit();window.addEventListener('resize',fit);
  var raf=0,state='menu',panel=null,alive=true;
@@ -10153,7 +10236,7 @@ function openBrookGame(n){
  hud.appendChild(hL);hud.appendChild(hM);hud.appendChild(hR);hud.style.display='none';pg.appendChild(hud);
  var cmb=E('div','mgCombo');pg.appendChild(cmb);
  document.body.appendChild(pg);
- var ctx=cv.getContext('2d'),W=0,H=0,dpr=Math.min(2,window.devicePixelRatio||1),BW=90,NR=22;
+ var ctx=cv.getContext('2d'),W=0,H=0,dpr=Math.min(window.cdGfx?window.cdGfx.dpr():2,window.devicePixelRatio||1),BW=90,NR=22;
  function fit(){W=pg.clientWidth;H=pg.clientHeight;cv.width=Math.round(W*dpr);cv.height=Math.round(H*dpr);BW=Math.max(70,Math.min(120,W*.26));NR=Math.max(18,Math.min(30,W*.06))}
  fit();window.addEventListener('resize',fit);
  var badge=new Image(),bOk=false,tr=0;
@@ -10455,7 +10538,7 @@ function openChopperGame(n){
  var xb=E('button','mgX','✕');xb.type='button';xb.setAttribute('aria-label','ออก');hR.appendChild(xb);
  hud.appendChild(hL);hud.appendChild(hM);hud.appendChild(hR);hud.style.display='none';pg.appendChild(hud);
  document.body.appendChild(pg);
- var ctx=cv.getContext('2d'),W=0,H=0,JW=60,dpr=Math.min(2,window.devicePixelRatio||1);
+ var ctx=cv.getContext('2d'),W=0,H=0,JW=60,dpr=Math.min(window.cdGfx?window.cdGfx.dpr():2,window.devicePixelRatio||1);
  function fit(){
   W=pg.clientWidth;H=pg.clientHeight;
   var s=H/1672,sw=941*s,uw=Math.min(W,sw),gw=Math.min(uw-16,780*s),cw=gw/4;JW=Math.min(cw*.8,128*s);
@@ -10697,7 +10780,7 @@ function openFishGame(n){
 
  /* ================= ฉาก (canvas) ================= */
  var X=cv.getContext('2d'),W=1,H=1,dp=1;
- function fit(){dp=Math.min(2,window.devicePixelRatio||1);W=pg.clientWidth||window.innerWidth;H=pg.clientHeight||window.innerHeight;cv.width=Math.round(W*dp);cv.height=Math.round(H*dp)}
+ function fit(){dp=Math.min(window.cdGfx?window.cdGfx.dpr():2,window.devicePixelRatio||1);W=pg.clientWidth||window.innerWidth;H=pg.clientHeight||window.innerHeight;cv.width=Math.round(W*dp);cv.height=Math.round(H*dp)}
  fit();window.addEventListener('resize',fit);
  var S={m:'idle',t0:0,tx:0,ty:0,bx:0,by:0,fx0:0,fy0:0,pull:0,pull0:0,power:0,prog:0,col:'#fff',emoji:'🐟',rip:[],par:[],trail:[],jump:null,nextJump:0,waitAt:0,biteAt:0,lastFx:0,burst:false,landed:false,seed:Math.random()*100,fa:0};
  var CL=[],BD=[],SP=[],i0;
@@ -11193,7 +11276,13 @@ var AI_PROF={
  'จีเอ็มมันสั่งให้เล่น':{pw:4,av:'robin',frame:'marine_frame',fch:'jinbe',hl:'jinbe',skins:['jinbe_epic','chopper_epic']},
  'เงินกุทับพ่อมึงตาย':{pw:7,av:'sanji profile',frame:'marine_frame',fch:'garp',hl:'garp',skins:['garp_manga','zoro_epic']},
  'Legendary Illslick':{pw:9,av:'katakuri profile',frame:'shank_frame',fch:'god_enel',hl:'god_enel',skins:['god_enel_manga','edward_newgate_epic']},
- 'Ffry7471':{pw:5.5,av:'hancock profile',frame:'sanji_frame',fch:'sanji',hl:'sanji',skins:['sanji_legendary','zoro_limited']}
+ 'Ffry7471':{pw:5.5,av:'hancock profile',frame:'sanji_frame',fch:'sanji',hl:'sanji',skins:['sanji_legendary','zoro_limited']},
+ 'ยังโอมลูกไอโหนก':{pw:9,av:'katakuri profile',frame:'shank_frame',fch:'edward_newgate',hl:'edward_newgate',skins:['edward_newgate_epic','nami_legendary']},
+ 'อนุทินเล่นเกมหรอ':{pw:8,av:'nami profile',frame:'luffy_frame',fch:'luffy',hl:'luffy',skins:['luffy_epic','nami_legendary']},
+ 'joker555':{pw:9,av:'sanji profile',frame:'sanji_frame',fch:'sanji',hl:'sanji',skins:['sanji_legendary','zoro_epic']},
+ 'สวองพันสวอง':{pw:10,av:'nikka profile',frame:'pirate_gold_frame',fch:'luffy',hl:'luffy',skins:['luffy_nikka_legendary','god_enel_manga']},
+ 'เปิดกล่องจนหลอน':{pw:5,av:'robin',frame:'marine_frame',fch:'chopper',hl:'chopper',skins:['chopper_epic','jinbe_epic']},
+ 'คนอีสานอธิบายที':{pw:9,av:'hancock profile',frame:'pirate_gold_frame',fch:'god_enel',hl:'god_enel',skins:['god_enel_manga','garp_manga']}
 };
 function aiStemOf(sk){var all=skCharStems(),best='';all.forEach(function(k){if(sk.indexOf(k+'_')===0&&k.length>best.length)best=k});return best}
 function aiSkinFile(stem){var f=SKN.list.filter(function(x){return skStemOfFile(x)===stem})[0];return f||''}
@@ -11632,7 +11721,7 @@ setInterval(tick,300);tick();
   }
 
   /* ---------- result screen line ---------- */
-  function endLine(amt,r){
+  function endLine(amt,r,ex){
     setTimeout(function(){
       var sub=document.getElementById('endSub');if(!sub||!sub.parentNode)return;
       var el=document.getElementById('coinEnd');
@@ -11641,7 +11730,7 @@ setInterval(tick,300);tick();
       var im=new Image();im.src=ICON;im.alt='';el.appendChild(im);
       var box=document.createElement('div'),b=document.createElement('b'),sm=document.createElement('small');
       b.textContent='+'+fmt(amt);
-      sm.textContent=(r.won?'ชนะ':'แพ้')+' · รอด '+r.alive+'/'+r.start+' · HP '+Math.round(r.hp*100)+'% · เทิร์น '+r.turns;
+      sm.textContent=(r.won?'ชนะ':'แพ้')+' · รอด '+r.alive+'/'+r.start+' · HP '+Math.round(r.hp*100)+'% · เทิร์น '+r.turns+(ex||'');
       box.appendChild(b);box.appendChild(sm);el.appendChild(box);
     },40);
   }
@@ -11651,9 +11740,12 @@ setInterval(tick,300);tick();
     var n=prof,key=kind+'|'+(NET.code||'')+'|'+(G&&G.turn)+'|'+w+'|'+n;
     if(key===lastAward)return;lastAward=key;
     if(noWallet(n)){setTimeout(function(){toast('Guest ไม่สะสมเหรียญ','เข้าด้วยโปรไฟล์เพื่อเก็บเหรียญ')},kind==='net'?1800:600);return}
-    var r=perfOf(me,w),amt=reward(kind,r,tierShare(n));
-    var info=(r.won?'ชนะ':'แพ้')+' · '+(kind==='net'?'ออนไลน์':'เล่นกับ AI')+' · เทิร์น '+r.turns;
-    add(n,amt,info);endLine(amt,r);
+    var r=perfOf(me,w),base=reward(kind,r,tierShare(n));
+    /* โบนัส: ผ่านเทิร์น 30 ไปแล้ว ได้เพิ่มเทิร์นละ 100 เบรี · Rank Match (เล่นกับ AI) ได้เพิ่ม 20% ของยอดรวม */
+    var tb=Math.max(0,(r.turns||0)-30)*100,sub=base+tb,rb=kind==='ai'?Math.floor(sub*0.2):0,amt=sub+rb;
+    var ex=(tb?' · โบนัสเทิร์น +'+fmt(tb):'')+(rb?' · Rank Match +20% (+'+fmt(rb)+')':'');
+    var info=(r.won?'ชนะ':'แพ้')+' · '+(kind==='net'?'ออนไลน์':'เล่นกับ AI')+' · เทิร์น '+r.turns+ex;
+    add(n,amt,info);endLine(amt,r,ex);
     setTimeout(function(){toast('ได้รับ +'+fmt(amt)+' เหรียญ',info)},kind==='net'?1800:700);
   }
 
@@ -11856,6 +11948,7 @@ window.__cdVsCard=function(n,stTxt){
   try{var hc=window.cdHlCard&&window.cdHlCard(n);if(hc)h.appendChild(hc)}catch(e){}
   return h;
 };
+window.__cdFr={tier:tierOf,live:function(n){return live(PR[n])}}; /* ใช้โดยระบบเพื่อน */
 function openProf(n){
   if(!pfM){
     pfM=el('div','modal olPf');pfM.hidden=true;
@@ -12619,6 +12712,231 @@ tossRender=function(){
   return r;
 };
 })();
+/* ===== เพื่อน + ส่งของขวัญเงิน (ส่วนที่เพิ่มเข้ามา — ไม่แก้โค้ดเดิม) =====
+   - ไอคอน "เพื่อน" (friend_icon.png) ต่อจากไอคอนรางวัลล็อกอิน ฝั่งขวาของล็อบบี้
+   - รายชื่อเพื่อน = ผู้เล่นทุกโปรไฟล์ที่เล่นเกมนี้: (จุดออนไลน์)(ชื่อ)(ระดับ)(ปุ่มส่งของขวัญ)
+   - ส่งเงินได้ 0-1,000,000 เบรี/วัน (นับรวมทุกคน รีเซ็ตเที่ยงคืนเวลาไทย) ผ่านแถบสไลด์
+   - ผู้รับเห็นจุดแดงที่ไอคอนเพื่อน และต้องกด "รับ" เองในหน้าเพื่อน
+   kv: cardduel/gift/<ผู้รับ>/<id>  (ของขวัญที่รอรับ) · cardduel/giftsent/<ผู้ส่ง> (ยอดที่ส่งวันนี้) */
+(function(){
+var FR_DAILY=1000000,GF='cardduel/gift',GS='cardduel/giftsent',LKS='cardduel.giftsent.v1';
+var gifts=[],busy=false,fm=null,fb=null,gm=null,gbx=null,badge=null,gTo='';
+function E(t,c,x){var e=document.createElement(t);if(c)e.className=c;if(x!==undefined)e.textContent=x;return e}
+function mine(){
+  var b=$('#pfBtn');if(b&&/^Guest/.test(b.getAttribute('aria-label')||''))return '';
+  var W=window.__cdNames||[];return W.indexOf(prof)>=0?prof:'';
+}
+function day(){return new Date(Date.now()+7*3600*1000).toISOString().slice(0,10)}
+function hd(x){var h={apikey:SB.key,Authorization:'Bearer '+SB.key};for(var k in x)h[k]=x[k];return h}
+function lget(){try{return JSON.parse(localStorage.getItem(LKS))||{}}catch(e){return {}}}
+function lsent(n){var d=lget()[n];return d&&d.day===day()?(+d.total||0):0}
+function lset(n,t){var d=lget();d[n]={day:day(),total:t};try{localStorage.setItem(LKS,JSON.stringify(d))}catch(e){}}
+function sentToday(n){
+  return fetch(SB.url+'/rest/v1/kv?select=data&path=eq.'+encodeURIComponent(GS+'/'+n),{headers:hd({})})
+    .then(function(r){if(!r.ok)throw 0;return r.json()})
+    .then(function(rows){var d=rows&&rows[0]&&rows[0].data;return Math.max(d&&d.day===day()?(+d.total||0):0,lsent(n))})
+    .catch(function(){return lsent(n)});
+}
+function post(rows){
+  return fetch(SB.url+'/rest/v1/kv?on_conflict=path',{method:'POST',keepalive:true,
+    headers:hd({'Content-Type':'application/json',Prefer:'resolution=merge-duplicates,return=minimal'}),
+    body:JSON.stringify(rows)}).then(function(r){return r.ok}).catch(function(){return false});
+}
+function tierOf(n){try{return window.__cdFr.tier(n)}catch(e){return 0}}
+function isLive(n){try{return window.__cdFr.live(n)}catch(e){return false}}
+
+/* ---------- ของขวัญที่รอรับ ---------- */
+function loadGifts(){
+  var n=mine();
+  if(!n){gifts=[];paint();return Promise.resolve()}
+  return fetch(SB.url+'/rest/v1/kv?select=data&parent=eq.'+encodeURIComponent(GF+'/'+n)+'&order=path',{headers:hd({})})
+    .then(function(r){if(!r.ok)throw 0;return r.json()})
+    .then(function(rows){
+      gifts=(rows||[]).map(function(x){return x.data}).filter(function(g){return g&&g.id&&g.amt>0&&g.to===n});
+      paint();if(fm&&!fm.hidden&&!gOpen())draw();
+    }).catch(function(){});
+}
+function paint(){if(badge){badge.hidden=!gifts.length;badge.textContent=String(gifts.length)}}
+function claim(g){
+  var n=mine();if(!n||busy)return;busy=true;
+  fetch(SB.url+'/rest/v1/kv?select=path&path=eq.'+encodeURIComponent(GF+'/'+n+'/'+g.id),{method:'DELETE',headers:hd({Prefer:'return=representation'})})
+    .then(function(r){if(!r.ok)throw 0;return r.json()})
+    .then(function(rows){
+      if(!rows||!rows.length){toast('รับไปแล้ว','ของขวัญชิ้นนี้ถูกรับไปแล้ว');return}
+      var got=window.cdCoins&&window.cdCoins.add(n,g.amt,'ของขวัญจาก '+g.from);
+      if(!got){ /* เพิ่มเงินไม่สำเร็จ: คืนของขวัญกลับเข้าคิว */
+        post([{path:GF+'/'+n+'/'+g.id,parent:GF+'/'+n,data:g,ts:Date.now()}]);
+        toast('รับไม่สำเร็จ','ลองใหม่อีกครั้ง');return;
+      }
+      toast('🎁 +'+rkFmt(g.amt)+' เบรี','ของขวัญจาก '+g.from);
+      try{[523,659,784].forEach(function(f,i){tone(f,.2,'triangle',.22,i*.08)})}catch(e){}
+    })
+    .catch(function(){toast('รับไม่สำเร็จ','เชื่อมต่อไม่ได้ ลองใหม่อีกครั้ง')})
+    .then(function(){busy=false;return loadGifts()});
+}
+
+/* ---------- ส่งของขวัญ ---------- */
+function send(to,amt){
+  var n=mine();
+  if(!n||!window.cdCoins||busy)return Promise.resolve(false);
+  busy=true;
+  return sentToday(n).then(function(done){
+    if(amt<=0||amt>FR_DAILY-done){toast('ส่งไม่ได้','เกินโควตาส่งของขวัญของวันนี้');return false}
+    if(!window.cdCoins.spend(n,amt,'ส่งของขวัญให้ '+to)){toast('เบรีไม่พอ','');return false}
+    var id=Date.now().toString(36)+Math.random().toString(36).slice(2,7),ts=Date.now();
+    return post([
+      {path:GF+'/'+to+'/'+id,parent:GF+'/'+to,data:{id:id,from:n,to:to,amt:amt,t:ts},ts:ts},
+      {path:GS+'/'+n,parent:GS,data:{day:day(),total:done+amt},ts:ts}
+    ]).then(function(ok){
+      if(!ok){window.cdCoins.add(n,amt,'คืนเงิน: ส่งของขวัญไม่สำเร็จ');toast('ส่งไม่สำเร็จ','คืนเบรีให้แล้ว ลองใหม่อีกครั้ง');return false}
+      lset(n,done+amt);
+      toast('🎁 ส่งให้ '+to+' แล้ว','-'+rkFmt(amt)+' เบรี · '+to+' ต้องกดรับเองในไอคอนเพื่อน');
+      return true;
+    });
+  }).catch(function(){return false}).then(function(ok){busy=false;return ok});
+}
+
+/* ---------- style ---------- */
+var st=E('style');
+st.textContent=
+ '.frBg{position:fixed;inset:0;z-index:7200;background:rgba(0,8,16,.72);display:flex;align-items:center;justify-content:center;padding:16px;box-sizing:border-box}.frBg[hidden]{display:none}'+
+ '.frBg.gf{z-index:7300}'+
+ '.frBox{width:min(420px,100%);max-height:min(84vh,680px);overflow:auto;box-sizing:border-box;background:var(--panel,#1a252d);border:1px solid var(--line,#2b3b46);border-radius:18px;padding:16px;color:var(--fg,#e9eff2);box-shadow:0 14px 50px #000a}'+
+ '.frHd{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}.frHd b{font:800 20px var(--f-display)}'+
+ '.frX{appearance:none;border:1px solid var(--line,#2b3b46);background:transparent;color:inherit;width:34px;height:34px;border-radius:50%;font-size:16px;cursor:pointer}'+
+ '.frSec{margin:10px 0 6px;font:700 13px var(--f-display);color:var(--muted)}'+
+ '.frList{display:grid;gap:6px}'+
+ '.frRow{display:flex;align-items:center;gap:10px;padding:10px;border-radius:12px;background:#0c1216;border:1px solid #1f3140}'+
+ '.frRow.on{border-color:#2f7d55;background:#12261d}'+
+ '.frDot{width:12px;height:12px;border-radius:50%;flex:none;background:#55656f}.frRow.on .frDot{background:#6bff9c;box-shadow:0 0 7px #6bff9c}'+
+ '.frName{flex:1;min-width:0;font:700 18px/1.15 var(--f-display);color:#fff;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}'+
+ '.frRow:not(.frGf){display:grid;grid-template-columns:12px minmax(0,1fr) 98px 78px;align-items:center;column-gap:10px}'+
+ '.frRow:not(.frGf) .frName{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}'+
+ '.frRk{min-width:0;display:flex;justify-content:center;align-items:center}.frRk img{height:38px;width:auto;max-width:100%;object-fit:contain;display:block;pointer-events:none}'+
+ '.frRow:not(.frGf) .frBtn{width:100%;padding:8px 4px;white-space:nowrap}'+
+ '.frGf .frName{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}'+
+ '.frBtn{appearance:none;flex:none;border:0;border-radius:10px;padding:8px 12px;min-height:36px;font:700 14px var(--f-display);cursor:pointer;background:#e0a420;color:#2a1600}.frBtn:disabled{opacity:.5;cursor:default}'+
+ '.frBtn.ok{background:var(--ok,#4cc38a);color:#0b1a11}.frBtn.gh{background:#26343e;color:var(--fg,#e9eff2)}'+
+ '.frGf{border-color:#e0a420;background:#2a2008}.frGf .frName{font-size:16px}.frGf small{display:block;color:#ffd978;font:700 14px var(--f-display)}'+
+ '.frEmpty{text-align:center;color:var(--muted);font-size:13px;padding:8px 0}'+
+ '.frAmt{text-align:center;font:800 34px/1.1 var(--f-display);color:#ffd978;margin:10px 0 4px;font-variant-numeric:tabular-nums}'+
+ '.frInfo{text-align:center;font-size:12px;color:var(--muted);line-height:1.5}'+
+ '.frSl{width:100%;margin:12px 0 6px;accent-color:#e0a420}'+
+ '.frBtns{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}'+
+ '.frQk{display:flex;gap:6px;justify-content:center;margin-top:4px}';
+document.head.appendChild(st);
+
+function mkModal(cls){
+  var bg=E('div','frBg'+(cls?' '+cls:''));bg.hidden=true;
+  var bx=E('div','frBox');bx.setAttribute('role','dialog');bx.setAttribute('aria-modal','true');
+  bg.appendChild(bx);document.body.appendChild(bg);
+  bg.addEventListener('click',function(e){if(e.target===bg)bg.hidden=true});
+  return {bg:bg,bx:bx};
+}
+function gOpen(){return !!gm&&!gm.hidden}
+
+/* ---------- หน้าเพื่อน ---------- */
+function draw(){
+  if(!fb)return;
+  var n=mine(),keep=fb.scrollTop;
+  fb.textContent='';
+  var hd_=E('div','frHd');hd_.appendChild(E('b','','👥 เพื่อน'));
+  var x=E('button','frX','✕');x.type='button';x.setAttribute('aria-label','ปิด');x.addEventListener('click',function(){fm.hidden=true});
+  hd_.appendChild(x);fb.appendChild(hd_);
+  if(!n){fb.appendChild(E('div','frEmpty','Login ด้วยโปรไฟล์ก่อน (Guest ใช้ระบบเพื่อนไม่ได้)'));return}
+  if(gifts.length){
+    fb.appendChild(E('div','frSec','🎁 ของขวัญที่รอรับ ('+gifts.length+')'));
+    var gl=E('div','frList');
+    gifts.forEach(function(g){
+      var r=E('div','frRow frGf'),nm=E('div','frName');nm.appendChild(document.createTextNode('จาก '+g.from));
+      nm.appendChild(E('small','','+'+rkFmt(g.amt)+' เบรี'));
+      var b=E('button','frBtn ok','รับ');b.type='button';b.addEventListener('click',function(){claim(g)});
+      r.appendChild(nm);r.appendChild(b);gl.appendChild(r);
+    });
+    fb.appendChild(gl);
+  }
+  fb.appendChild(E('div','frSec','รายชื่อเพื่อน'));
+  var l=E('div','frList');
+  (window.__cdNames||[]).filter(function(f){return f!==n}).sort(function(a,b){return (isLive(b)?1:0)-(isLive(a)?1:0)}).forEach(function(f){
+    var on=isLive(f),t=tierOf(f),r=E('div','frRow'+(on?' on':''));
+    r.appendChild(E('span','frDot'));
+    r.appendChild(E('span','frName',f));
+    var rk=E('span','frRk'),ri=document.createElement('img');ri.alt=RANKS[t].n;ri.draggable=false;rk.title=RANKS[t].n;
+    try{rkImg(ri,t)}catch(e){}rk.appendChild(ri);r.appendChild(rk);
+    var b=E('button','frBtn','🎁 ส่ง');b.type='button';b.setAttribute('aria-label','ส่งของขวัญให้ '+f);
+    b.addEventListener('click',function(){openGift(f)});
+    r.appendChild(b);l.appendChild(r);
+  });
+  fb.appendChild(l);
+  fb.scrollTop=keep;
+}
+function openFriends(){
+  if(!mine()){toast('ต้องเข้าสู่ระบบก่อน','Guest ใช้ระบบเพื่อนไม่ได้');return}
+  if(!fm){var m=mkModal();fm=m.bg;fb=m.bx;fb.setAttribute('aria-label','เพื่อน')}
+  draw();fm.hidden=false;loadGifts();
+}
+
+/* ---------- ป๊อปอัพส่งของขวัญ ---------- */
+function openGift(to){
+  var n=mine();if(!n)return;
+  if(!gm){var m=mkModal('gf');gm=m.bg;gbx=m.bx}
+  gTo=to;gbx.textContent='';gbx.setAttribute('aria-label','ส่งของขวัญให้ '+to);
+  gbx.appendChild(E('div','frEmpty','กำลังโหลด...'));gm.hidden=false;
+  sentToday(n).then(function(done){
+    if(gm.hidden||gTo!==to)return;
+    var bal=window.cdCoins?window.cdCoins.get(n):0,left=Math.max(0,FR_DAILY-done),cap=Math.min(left,bal);
+    var step=cap>=1000?1000:1,max=cap>=1000?Math.floor(cap/1000)*1000:cap;
+    gbx.textContent='';
+    var h=E('div','frHd');h.appendChild(E('b','','🎁 ส่งของขวัญให้ '+to));
+    var x=E('button','frX','✕');x.type='button';x.addEventListener('click',function(){gm.hidden=true});h.appendChild(x);gbx.appendChild(h);
+    var amt=E('div','frAmt','0');gbx.appendChild(amt);
+    var sl=document.createElement('input');sl.type='range';sl.className='frSl';sl.min='0';sl.max=String(max);sl.step=String(step);sl.value='0';
+    sl.setAttribute('aria-label','จำนวนเบรี');gbx.appendChild(sl);
+    var inf=E('div','frInfo');
+    inf.appendChild(document.createTextNode('ส่งได้วันนี้อีก '+rkFmt(left)+' / '+rkFmt(FR_DAILY)+' เบรี'));
+    inf.appendChild(document.createElement('br'));
+    inf.appendChild(document.createTextNode('เบรีของคุณ '+rkFmt(bal)));
+    if(!max){inf.appendChild(document.createElement('br'));inf.appendChild(document.createTextNode(left<=0?'วันนี้ส่งครบโควตาแล้ว':'เบรีไม่พอ'))}
+    gbx.appendChild(inf);
+    var qk=E('div','frQk');
+    [['0',0],['25%',.25],['50%',.5],['MAX',1]].forEach(function(q){
+      var b=E('button','frBtn gh',q[0]);b.type='button';b.disabled=!max;
+      b.addEventListener('click',function(){var v=q[1]===1?max:Math.floor(max*q[1]/step)*step;sl.value=String(v);up()});qk.appendChild(b);
+    });
+    gbx.appendChild(qk);
+    var bs=E('div','frBtns'),go=E('button','frBtn ok','ส่งของขวัญ'),no=E('button','frBtn gh','ยกเลิก');
+    go.type='button';no.type='button';go.disabled=true;
+    function up(){var v=+sl.value||0;amt.textContent=rkFmt(v);go.disabled=!v||busy}
+    sl.addEventListener('input',up);
+    no.addEventListener('click',function(){gm.hidden=true});
+    go.addEventListener('click',function(){
+      var v=+sl.value||0;if(!v)return;go.disabled=true;
+      send(to,v).then(function(ok){if(ok)gm.hidden=true;else up();loadGifts()});
+    });
+    bs.appendChild(go);bs.appendChild(no);gbx.appendChild(bs);
+  });
+}
+document.addEventListener('keydown',function(e){if(e.key==='Escape'){if(gm)gm.hidden=true;if(fm)fm.hidden=true}});
+
+/* ---------- ไอคอนเพื่อน (ต่อจากรางวัลล็อกอิน) ---------- */
+(function(){
+  var side=document.getElementById('cdSideR');if(!side)return;
+  var b=E('button');b.type='button';b.setAttribute('aria-label','เพื่อน');
+  var ic=E('span','ic'),im=document.createElement('img');im.alt='';im.draggable=false;im.src='friend_icon.png';
+  im.onerror=function(){var e=E('em','','👥');im.replaceWith(e)};ic.appendChild(im);b.appendChild(ic);
+  b.appendChild(E('span','lb','เพื่อน'));
+  badge=E('span','bd','1');badge.hidden=true;b.appendChild(badge);
+  b.addEventListener('click',openFriends);
+  side.appendChild(b);
+})();
+var lastMe='';
+setInterval(function(){
+  var n=mine();
+  if(n!==lastMe){lastMe=n;gifts=[];paint();if(n)loadGifts()}
+},1000);
+setInterval(function(){if(mine())loadGifts()},10000);
+setInterval(function(){if(fm&&!fm.hidden&&!gOpen())draw()},3000);
+})();
 })();
 /* ---------- layout: ซ่อนแถบปุ่มตอนอยู่ในเกม / ซ่อนสนามตอนอยู่ล็อบบี้ / เอาโลโก้ออก ---------- */
 (function(){
@@ -12749,6 +13067,7 @@ window.addEventListener('load',function(){setTimeout(run,6000)});
    ทุกครั้งที่อัปเดตเกม: เพิ่มรายการใหม่ "ไว้บนสุด" ของ OPCU_NEWS ด้านล่าง (v = เลขเวอร์ชันใหม่, d = วันที่, t = ชื่อหัวข้อ, items = รายการที่เพิ่ม/แก้)
    เวอร์ชันบนสุดจะแสดงเป็นเวอร์ชันปัจจุบัน และมีจุดแดงขึ้นที่ไอคอนให้ผู้เล่นที่ยังไม่ได้อ่าน */
 var OPCU_NEWS=[
+ {v:'opcu.v.2.0',d:'20 ธ.ค. 2026',t:'ระบบเพื่อน & ส่งของขวัญ · ปรับรางวัลจบเกม',items:['ปรับรางวัลเมื่อเล่นจบ: ผ่านเทิร์นที่ 30 ไปแล้ว ได้เบรีเพิ่มเทิร์นละ 100 (เช่น จบเทิร์น 40 = +1,000 เบรี)','โบนัส Rank Match: เมื่อเล่น Rank Match จะได้เบรีเพิ่ม 20% ของรางวัลรวม (รวมโบนัสเทิร์นด้วย) · แสดงรายละเอียดโบนัสที่หน้าสรุปผล','เพิ่มไอคอน \"เพื่อน\" ฝั่งขวาต่อจากรางวัลล็อกอิน (ใช้รูป friend_icon.png)','หน้าเพื่อนแสดงโปรไฟล์ผู้เล่นทุกคน เรียงเป็นบรรทัด: จุดสถานะออนไลน์ (เขียว = ออนไลน์) · ชื่อ · ระดับ · ปุ่มส่งของขวัญ','กดปุ่มส่งของขวัญ จะมีป๊อปอัพให้เลื่อนแถบสไลด์เลือกจำนวนเบรี ส่งได้ 0-1,000,000 เบรีต่อวัน (นับรวมทุกคน รีเซ็ตเที่ยงคืนเวลาไทย) และเงินจะถูกหักจากกระเป๋าผู้ส่งทันที','ผู้รับจะมีจุดแดงแจ้งเตือนที่ไอคอนเพื่อน และต้องเข้าไปกด \"รับ\" ในหน้าเพื่อนเอง จึงจะได้เบรี (ของขวัญค้างไว้ได้ ไม่หมดอายุ)']},
  {v:'opcu.v.1.9',d:'19 ธ.ค. 2026',t:'มินิเกมใหม่: Chopper Potion',items:['เพิ่มมินิเกม Chopper Potion: ดูสูตรยา 3-4 วัตถุดิบ แล้วแตะวัตถุดิบบนโต๊ะทำยาให้ตรงสูตร ภายใน 60 วินาที','ปรุงสำเร็จมีแอนิเมชันขวดยาและเพิ่มคะแนน · ปรุงต่อเนื่องได้ Combo · ปรุงเร็วได้โบนัส · เลือกผิด -20 คะแนนและ Combo หลุด','สรุปผลเมื่อหมดเวลา: คะแนนรวม · จำนวนยาที่ปรุงสำเร็จ · Combo สูงสุด','รางวัลทุก 80 คะแนน = 100 เบรี สูงสุด 3,000 เบรี · ครั้งเล่นนับแยกจากเกมอื่น']},
  {v:'opcu.v.1.8',d:'19 ธ.ค. 2026',t:'ประวัติเพื่อน · บันทึกใช้จ่าย · เลือกเพลง',items:['กดดูโปรไฟล์เพื่อนในรายชื่อเพื่อน จะเห็นประวัติการเล่นล่าสุด 10 เกม เหมือนที่ดูของ AI','ย้าย "บันทึกการใช้จ่ายและรางวัล" จากคลัง ไปเป็นไอคอน 📒 ข้างไอคอนข่าวอัปเดตด้านบน','เพิ่มปุ่ม 🎧 ข้างปุ่มตั้งค่า เลือกเพลงพื้นหลังได้ตามชื่อเพลง (หรือสุ่มอัตโนมัติ)','เอาข้อความ "ครั้งเล่นเต็มแล้ว / เวลานับถอยหลัง" ออกจากหน้ามินิเกม']},
  {v:'opcu.v.1.7',d:'19 ธ.ค. 2026',t:'การ์ดกลางใหม่: Pure Reviva',items:['เพิ่มการ์ดกลาง Pure Reviva: กดใช้แล้วล้างสถานะผิดปกติทั้งหมดของเพื่อนร่วมทีมทุกตัว (ถาวร)','ล้างไม่ได้: Soul Stole, สถานะจาก Rage Stinger ของ Usopp และ Omori Karyudon ของ King']},
