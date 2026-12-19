@@ -13109,7 +13109,10 @@ setInterval(function(){if(fm&&!fm.hidden&&!gOpen())draw()},3000);
     '.gdDm.z{background:#26343e;color:var(--muted)}',
     '.gdSum{font:600 12px var(--f-body);color:#9fd0ff}',
     '.gdTx{font-size:14px;line-height:1.55;white-space:pre-line;overflow-wrap:anywhere}',
-    '.gdNote{font-size:12px;color:var(--muted);line-height:1.5}'
+    '.gdNote{font-size:12px;color:var(--muted);line-height:1.5}',
+    '.gdSec.ed{position:relative}.gdEd{position:absolute;top:8px;right:8px;width:30px;height:30px;border-radius:15px;border:1px solid var(--line);background:#0c1216;color:var(--fg);font-size:15px;line-height:1;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;-webkit-tap-highlight-color:transparent}',
+    '.gdTa{width:100%;box-sizing:border-box;min-height:160px;resize:vertical;background:#0c1216;color:var(--fg);border:1px solid var(--line);border-radius:10px;padding:10px;font-size:14px;line-height:1.55;font-family:inherit}',
+    '.gdBt{display:flex;gap:8px;flex-wrap:wrap}.gdBt button{height:34px;padding:0 14px;border-radius:17px;border:1px solid var(--line);background:#0c1216;color:var(--fg);font:600 13px var(--f-display);cursor:pointer}.gdBt .pri{background:#ffd98a;color:#1a1204;border-color:#ffd98a}'
   ].join('\n');
   document.head.appendChild(css);
 
@@ -13194,6 +13197,112 @@ setInterval(function(){if(fm&&!fm.hidden&&!gOpen())draw()},3000);
     return b;
   }
 
+  /* ---- คำแนะนำการใช้การ์ดสกิล (สร้างอัตโนมัติจากผลของแต่ละท่า ใช้ได้กับการ์ดทุกใบ) ---- */
+  var TIP_FX={
+    hakai:'ใช้ก่อนโจมตีด้วย Raimei Hakke ในเทิร์นเดียวกัน เพราะโบนัส +500 มีผลแค่เทิร์นนี้ และตัวละครต้องมีท่า Raimei Hakke จึงจะใช้ได้',
+    shuron:'ใช้กับตัวที่ HP หนาพอจะรับดาเมจในเทิร์นศัตรูได้ ดาเมจที่โดนจะถูกเก็บไว้เสริม Raimei Hakke ในเทิร์นเรา ยิ่งโดนมากยิ่งแรง',
+    dd:'ใช้ให้เร็วเพราะต้องชาร์จ 2 เทิร์นก่อนปล่อย 150 ระหว่างชาร์จควรกันตัวผู้ใช้ไม่ให้ตาย',
+    dragond:'ใช้เมื่อทีมเหลือตัวผู้ใช้ตัวเดียวในสนาม จะได้ 300 ใส่ศัตรูทุกตัว เป็นไม้ตายพลิกเกม',
+    hellmem:'รอให้ HP ตัวเองต่ำกว่า 150 ก่อนจึงจะใช้ได้ ใช้ปิดศัตรูที่แรงที่สุดด้วย 300 ดาเมจ',
+    doa:'เล็งศัตรูที่ HP ไม่เกิน 200 เพื่อให้ปิดตัวได้ ถ้าตายจะได้โยนเหรียญต่อ COMBO',
+    hpump:'เลือกเพื่อนที่ HP ต่ำกว่า 75 ที่กำลังจะโดนรุมตี กันตายได้ 1 เทิร์น ถ้าไม่มีใคร HP ต่ำขนาดนั้นจะใช้ไม่ได้',
+    kpain:'ใช้ได้เมื่อเทิร์นก่อนเพื่อนร่วมทีมไม่ได้รับดาเมจ ควรวางแผนป้องกันให้ทีมไม่โดนตีในเทิร์นก่อนหน้า',
+    kopx:'ประหารศัตรู 1 ตัวแต่ Kuma จะถูกทำลายด้วย ใช้เมื่อ HP ต่ำกว่า 50 และเลือกศัตรูที่อันตรายที่สุด',
+    nikyu:'ตัวที่เลือกจะหายไปจากเกม 4 เทิร์น ใช้ช่วยตัวที่กำลังจะตายให้รอดจากการโจมตี',
+    tskip:'ตัวที่เลือกหายไป 4 เทิร์นแล้วกลับมาพลังโจมตีเพิ่ม 2 เทิร์น เลือกตัวที่ตีแรงที่สุดเพื่อให้โบนัสคุ้ม',
+    rewind:'ย้อนสนามฝั่งเราไปตอนจบเทิร์นที่แล้ว เหมาะใช้หลังศัตรูโจมตีหนักจนทีมเสียหาย',
+    timelapse:'ย้อนสนามฝั่งเราไปเทิร์นที่ 5 ของเรา เหมาะเมื่อสถานการณ์แย่ลงมากเมื่อเทียบกับตอนนั้น',
+    revive:'ชุบตัวละครที่ตายด้วย HP เต็ม เลือกตัวที่แรงที่สุดที่ตายไปแล้ว',
+    halve:'HP ทุกตัวทั้งสองฝั่งเหลือครึ่ง ใช้เมื่อเสียเปรียบเรื่อง HP รวม หรือเมื่อศัตรูมีตัว HP สูงมาก',
+    cull:'สุ่มทำลายครึ่งหนึ่งทั้งสองฝั่ง ใช้เมื่อศัตรูมีจำนวนตัวมากกว่าเรา',
+    transf:'ตั้ง HP ตัวเองเท่า HP ศัตรูสูงสุด ใช้เมื่อ HP ตัวเองต่ำและศัตรูมีตัวที่ HP สูง',
+    gmanip:'ตั้ง HP ศัตรูทุกตัวเท่า HP ตัวเอง ใช้เมื่อ HP ตัวเองต่ำกว่าศัตรูเกือบทุกตัว',
+    massacre:'อมตะ 10 เทิร์นแล้วถูกทำลาย ใช้เมื่อต้องการยื้อเวลาและโจมตีให้มากที่สุดในช่วงนั้น',
+    bomb:'นับถอยหลัง 8 เทิร์นแล้วทำลายเป้าหมาย ใช้ให้เร็วและเลือกตัวที่ศัตรูพึ่งพามากที่สุด',
+    fdest:'นับถอยหลัง 35 เทิร์นแล้วทำลายศัตรูทั้งหมด ต้องใช้ให้เร็วที่สุดและรักษาให้ผู้ใช้รอดจนนับครบ'
+  };
+  function moveTips(m,c){
+    var f=fxText(m,c.name),fx=fxOf(m.n),txt=f.txt||'',out=[];
+    if(fx==='passive')return out;
+    if(fx&&TIP_FX[fx])return [TIP_FX[fx]];
+    var dmg=f.d>0||/(โดน|ใส่[^\s·]*|·|ด้านหน้า|หน้า|สุ่ม|ตัว)\s*\d{2,}|^\d{2,}|ศัตรู[^·\d]{0,10}\d{2,}/.test(txt);
+    var aoe=/ทั้งหมด|ทุกตัว/.test(txt);
+    if(dmg&&aoe)out.push('ดาเมจหมู่ ใช้เมื่อศัตรูลงสนามเยอะหรือหลายตัว HP ต่ำพร้อมกัน จะคุ้มที่สุด');
+    else if(dmg)out.push('เล็งศัตรูที่ HP ใกล้หมดเพื่อปิดตัวให้ได้ หรือตัวที่อันตรายที่สุดในสนาม');
+    if(/ชาร์จ|นับถอยหลัง|ทุกเทิร์น/.test(txt))out.push('ผลออกตามเวลา ใช้ให้เร็วจะได้ผลสะสมมากกว่า');
+    if(/โจมตีปกติได้|โจมตีได้ \d ครั้ง/.test(txt))out.push('ใช้ก่อนโจมตีกับตัวที่ดาเมจสูงที่สุดของทีม เพื่อให้จำนวนครั้งที่เพิ่มมาคุ้ม');
+    if(/heal|Heal|ฮีล/.test(txt)&&!/ห้ามฮีล|ไม่รับ heal|ห้าม heal/.test(txt))out.push('ฮีลได้ผลดีเมื่อ HP ทีมลดลงแล้ว ไม่ควรใช้ตอนเต็ม');
+    if(/ห้ามฮีล|ไม่รับ heal|ห้าม heal/.test(txt))out.push('ใช้กับศัตรูที่พึ่งการฮีล เพื่อตัดการฟื้น HP ของเขาในเทิร์นหน้า');
+    if(/แช่แข็ง|ปิด|ห้าม|ใช้[^·]*ไม่ได้|ทำอะไรไม่ได้|บังคับ|สั่งศัตรู/.test(txt)&&!/ห้ามฮีล/.test(txt))out.push('ใช้ล็อกตัวที่อันตรายที่สุดของศัตรูก่อนจบเทิร์น เพื่อลดความเสียหายที่ทีมจะได้รับ');
+    if(/กัน|สะท้อน|Reflect|อมตะ|Invisible|หายตัว|หายจากสนาม|ตกเป็นเป้า|รับดาเมจ −|ไม่ถูกเลือก|ทำอะไรตัวนี้ไม่ได้/.test(txt))out.push('เป็นการป้องกัน ผลมักทำงานในเทิร์นศัตรู ใช้ตอนที่คาดว่าศัตรูจะโจมตีหนัก');
+    if(/สลับ|ย้อน/.test(txt))out.push('ใช้เมื่อตำแหน่งหรือสถานการณ์ในสนามเปลี่ยนแล้วได้เปรียบ ตรวจตำแหน่งตัวละครให้ดีก่อน');
+    if(/เรียก|จั่ว|สุ่มการ์ด/.test(txt))out.push('ใช้ในช่วงต้นเกมเพื่อให้ตัวช่วยหรือการ์ดที่ได้มาอยู่ช่วยทีมได้นานที่สุด');
+    if(/ทำลาย|ลบ|ประหาร/.test(txt)&&!/ลบการ์ดสกิล/.test(txt))out.push('ใช้กับตัวหลักของทีมศัตรู เพราะกำจัดได้เด็ดขาดกว่าการทำดาเมจ');
+    if(/เสีย\s*\d+\s*HP|เสีย\s*\d+%/.test(txt))out.push('ท่านี้ต้องเสีย HP ตัวเอง ตรวจ HP ให้พอและมีโอกาสรอดในเทิร์นศัตรูก่อนใช้');
+    if(/ถาวร/.test(txt))out.push('ผลอยู่ถาวร ใช้เร็วยิ่งได้ประโยชน์นาน');
+    if(/เทิร์นถัดไป|เทิร์นหน้า|เทิร์นศัตรู|ต้นเทิร์น/.test(txt)&&!/ย้อน/.test(txt))out.push('ผลเกิดในเทิร์นของศัตรูหรือเทิร์นถัดไป จึงต้องใช้ก่อนจบเทิร์นของเรา');
+    if(!out.length)out.push('ผลของท่านี้ไม่ใช่ดาเมจตรง ควรใช้ก่อนโจมตีในเทิร์นเดียวกัน เพื่อให้ผลส่งต่อถึงการโจมตีของเรา');
+    return out.slice(0,3);
+  }
+  function skillTips(c){
+    var tips=[],ow=charsOf(c);
+    tips.push(['ดูมือก่อนวางแผน','การ์ดสกิลถูกสุ่มขึ้นมือทุกเทิร์น ดูทั้งมือก่อนว่าใบไหนใช้ต่อกันได้ แล้วค่อยเลือกลำดับ']);
+    if(ow.length)tips.push(['ปกป้องเจ้าของการ์ด','การ์ดนี้ผูกกับ '+ow.map(function(x){return x.name}).join(', ')+' ต้องมีตัวนี้อยู่ในสนามและยังไม่ตายจึงจะได้การ์ดมาใช้ ถ้าตัวละครเสี่ยงตายให้ใช้สกิลก่อนที่จะเสียมันไป']);
+    else tips.push(['ใช้ได้ทุกทีม','การ์ดนี้ไม่ผูกกับตัวละครใด จึงเก็บไว้ใช้ในจังหวะที่ทีมต้องการที่สุดได้']);
+    (c.moves||[]).forEach(function(m){
+      moveTips(m,c).forEach(function(t){tips.push(['ท่า '+m.n,t])});
+    });
+    if(c.once)tips.push(['ใช้ได้ครั้งเดียวต่อเกม','เก็บไว้ใช้ในจังหวะชี้ขาด เช่น ตอนจะพลิกเกมหรือปิดเกม ไม่ควรใช้เปลืองในช่วงต้น']);
+    else tips.push(['ใช้ซ้ำได้','ใช้ได้หลายครั้งตามโควตาสกิลของเทิร์น ระวังอย่าให้โควตาเต็มก่อนใช้ท่าสำคัญ']);
+    return tips;
+  }
+
+  /* ---- คำแนะนำที่พิมพ์เอง: เก็บออนไลน์ใน Supabase (ตาราง kv เดิม) ทุกคนเห็นตรงกันแบบเรียลไทม์ ---- */
+  var TIPS_P='cardduel/tips',TIPS_URL='https://cocdzshhiutdifteanpn.supabase.co',TIPS_KEY='sb_publishable_vSRrdyKAWWmRSJcOdu49LA_zcwKhX3V';
+  var tipCache={},tipCur=null,tipInited=false,tipPullT=0;
+  try{var tc0=JSON.parse(localStorage.getItem('gdTipsCache')||'{}');if(tc0&&typeof tc0==='object')tipCache=tc0}catch(e){}
+  function tipId(n){return String(n).toLowerCase().replace(/[^a-z0-9\u0E00-\u0E7F]+/g,'-').replace(/^-+|-+$/g,'')}
+  function tipHd(x){var o={apikey:TIPS_KEY,Authorization:'Bearer '+TIPS_KEY};for(var k in x)o[k]=x[k];return o}
+  function tipText(id){var r=tipCache[id];return r&&typeof r.text==='string'?r.text:''}
+  function tipNotify(){try{if(tipCur)tipCur()}catch(e){}}
+  function tipPull(){
+    return fetch(TIPS_URL+'/rest/v1/kv?select=path,data,ts&parent=eq.'+encodeURIComponent(TIPS_P),{headers:tipHd({})})
+      .then(function(r){if(!r.ok)throw new Error('http '+r.status);return r.json()})
+      .then(function(rows){
+        var nx={};
+        rows.forEach(function(r){var id=String(r.path).slice(TIPS_P.length+1);if(id&&r.data&&typeof r.data.text==='string')nx[id]={text:r.data.text,ts:r.ts}});
+        var ch=JSON.stringify(nx)!==JSON.stringify(tipCache);
+        tipCache=nx;
+        try{localStorage.setItem('gdTipsCache',JSON.stringify(nx))}catch(e){}
+        if(ch)tipNotify();
+      }).catch(function(){});
+  }
+  function tipPullSoon(){clearTimeout(tipPullT);tipPullT=setTimeout(tipPull,300)}
+  function tipInit(){
+    if(tipInited)return;tipInited=true;
+    tipPull();
+    setInterval(tipPull,30000);
+    document.addEventListener('visibilitychange',function(){if(!document.hidden)tipPullSoon()});
+    window.addEventListener('online',tipPullSoon);
+    try{
+      if(window.supabase&&supabase.createClient){
+        var cl=supabase.createClient(TIPS_URL,TIPS_KEY,{auth:{persistSession:false,autoRefreshToken:false,detectSessionInUrl:false}});
+        cl.channel('cdtips'+Math.random().toString(36).slice(2,6))
+          .on('postgres_changes',{event:'*',schema:'public',table:'kv',filter:'parent=eq.'+TIPS_P},function(){tipPullSoon()}).subscribe();
+      }
+    }catch(e){}
+  }
+  function tipSave(id,text){
+    return fetch(TIPS_URL+'/rest/v1/kv?on_conflict=path',{method:'POST',keepalive:true,
+      headers:tipHd({'Content-Type':'application/json',Prefer:'resolution=merge-duplicates,return=minimal'}),
+      body:JSON.stringify([{path:TIPS_P+'/'+id,parent:TIPS_P,data:{text:text},ts:Date.now()}])})
+      .then(function(r){
+        if(!r.ok)throw new Error('http '+r.status);
+        tipCache[id]={text:text,ts:Date.now()};
+        try{localStorage.setItem('gdTipsCache',JSON.stringify(tipCache))}catch(e){}
+      });
+  }
+
   function openInfo(c,kind){
     inf.textContent='';
     var bx=h('div','gdBox sm');
@@ -13224,8 +13333,53 @@ setInterval(function(){if(fm&&!fm.hidden&&!gOpen())draw()},3000);
       var s2b=sec('สกิลในการ์ด');
       (c.moves||[]).forEach(function(m){s2b.appendChild(moveBlock(m,c.name))});
       bx.appendChild(s2b);
-      var s4=sec('วิธีได้การ์ดนี้');
-      s4.appendChild(h('div','gdTx','การ์ดสกิลจะถูกสุ่มขึ้นมือทุกเทิร์น (ปกติ 3 ใบ) ถ้ามีตัวละครที่ชื่อตรงกับการ์ดอยู่ในสนามและยังไม่ตาย จะได้การ์ดสกิลของตัวนั้นอย่างน้อย 1 ใบ'));
+      var s4=sec('คำแนะนำในการใช้');s4.classList.add('ed');
+      tipInit();
+      var tipKey=tipId(c.name),editing=false;
+      var edBtn=h('button','gdEd','✎');edBtn.type='button';edBtn.setAttribute('aria-label','แก้ไขคำแนะนำ');edBtn.title='แก้ไขคำแนะนำ';
+      s4.appendChild(edBtn);
+      var tipBody=h('div','');tipBody.style.cssText='display:flex;flex-direction:column;gap:0';
+      s4.appendChild(tipBody);
+      function autoText(){return skillTips(c).map(function(tp){return tp[0]+': '+tp[1]}).join('\n')}
+      function showTips(){
+        editing=false;tipBody.textContent='';edBtn.hidden=false;
+        var cu=tipText(tipKey);
+        if(cu){tipBody.appendChild(h('div','gdTx',cu));return}
+        skillTips(c).forEach(function(tp){
+          var row=h('div','gdTx','');
+          var b=document.createElement('b');b.textContent=tp[0];
+          row.appendChild(b);row.appendChild(document.createTextNode(' '+tp[1]));
+          row.style.marginTop='10px';
+          tipBody.appendChild(row);
+        });
+      }
+      function editTips(){
+        editing=true;tipBody.textContent='';edBtn.hidden=true;
+        var ta=h('textarea','gdTa');ta.value=tipText(tipKey)||autoText();ta.placeholder='พิมพ์คำแนะนำการใช้การ์ดนี้';
+        ['keydown','keyup','keypress'].forEach(function(ev){ta.addEventListener(ev,function(e){e.stopPropagation()})});
+        tipBody.appendChild(ta);
+        var msg=h('div','gdNote','บันทึกแล้วทุกคนจะเห็นข้อความนี้เหมือนกัน');msg.style.marginTop='8px';
+        tipBody.appendChild(msg);
+        var bt=h('div','gdBt');bt.style.marginTop='10px';
+        var sv=h('button','pri','บันทึก');sv.type='button';
+        var cn=h('button','','ยกเลิก');cn.type='button';
+        var rs=h('button','','คืนค่าเดิม');rs.type='button';
+        function doSave(v){
+          sv.disabled=cn.disabled=rs.disabled=true;msg.textContent='กำลังบันทึก...';
+          tipSave(tipKey,v).then(showTips).catch(function(){
+            sv.disabled=cn.disabled=rs.disabled=false;
+            msg.textContent='บันทึกออนไลน์ไม่สำเร็จ ตรวจอินเทอร์เน็ตแล้วลองใหม่อีกครั้ง';
+          });
+        }
+        sv.addEventListener('click',function(){var v=ta.value.trim();doSave(v===autoText().trim()?'':v)});
+        cn.addEventListener('click',showTips);
+        rs.addEventListener('click',function(){doSave('')});
+        bt.appendChild(sv);bt.appendChild(cn);bt.appendChild(rs);tipBody.appendChild(bt);
+        ta.focus();
+      }
+      edBtn.addEventListener('click',editTips);
+      tipCur=function(){if(!editing&&tipBody.isConnected)showTips()};
+      showTips();
       bx.appendChild(s4);
     }
     inf.appendChild(bx);inf.hidden=false;
