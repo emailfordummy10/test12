@@ -13527,4 +13527,13 @@ html body.cdLobby .setup{padding-bottom:calc(8px + min(env(safe-area-inset-botto
   new MutationObserver(function(){if(deckBox.hidden)closeEdit()}).observe(deckBox,{attributes:true,attributeFilter:['hidden']});
 })();
 </script>
+
+<!-- ===== แก้: วิดีโอพื้นหลังหาย + ปุ่มล่างสูงเกิน (เพิ่มท้ายไฟล์) ===== -->
+<style id="cdBgBtnFix">
+/* body ต้องโปร่งใส ไม่งั้นบังวิดีโอ (html มีสีพื้นแล้ว body จึงไม่ถูกส่งไป canvas) */
+html body,html body.cdLobby{background:transparent!important}
+/* ปุ่มล่าง (Shop / Rank Match / ออนไลน์) ลดลงมา — ปรับตัวเลขตรงนี้ได้ถ้าอยากต่ำ/สูงกว่านี้ */
+:root{--btnDrop:34px}
+html body.cdLobby .setup{bottom:calc(-1 * var(--btnDrop))!important;padding-bottom:calc(8px + min(env(safe-area-inset-bottom,0px),10px))!important}
+</style>
 </body></html>
