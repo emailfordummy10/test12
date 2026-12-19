@@ -6253,15 +6253,15 @@ $('#rkClose').addEventListener('click',function(){$('#rankModal').hidden=true});
    - ทำงานเฉพาะตอนมีคนเปิดหน้าเกมอยู่ (ไม่มีเซิร์ฟเวอร์) */
 var AIL_SIM=/[?&]aisim=1/.test(location.search);
 var AIL=[
- {n:'โตโยโต้',pw:9.5,st:{s:.95,nz:.7,thr:4,wO:1,wC:1.1,wN:1,smart:1}},
- {n:'มอไซโค่',pw:9.3,st:{s:.98,nz:.5,thr:5,wO:1.3,wC:.9,wN:.8,smart:1}},
+ {n:'โตโยโต้',pw:10,st:{s:1,nz:0,thr:1,wO:1,wC:1.15,wN:1,smart:1,elite:1}},
+ {n:'มอไซโค่',pw:10,st:{s:1,nz:0,thr:1,wO:1.25,wC:1,wN:.9,smart:1,elite:1}},
  {n:'wondering007',pw:7.5,st:{s:.85,nz:1.6,thr:3,wO:.9,wC:1.3,wN:1.4,smart:1}},
  {n:'ลาบที่เเปลว่าหน้า',pw:6,st:{s:.8,nz:1,thr:6,wO:.9,wC:1,wN:1.5,smart:1}},
- {n:'องค์การซาร่า',pw:10,st:{s:1,nz:.3,thr:4,wO:1.1,wC:1.1,wN:1.1,smart:1}},
+ {n:'องค์การซาร่า',pw:10.5,st:{s:1,nz:0,thr:1,wO:1.1,wC:1.1,wN:1.1,smart:1,elite:1}},
  {n:'เเมนยู5พัล',pw:8,st:{s:.85,nz:1,thr:6,wO:1.35,wC:.8,wN:.6,smart:1}},
  {n:'จีเอ็มมันสั่งให้เล่น',pw:4,st:{s:.55,nz:3,thr:8,wO:.9,wC:1,wN:1.3,smart:0}},
  {n:'เงินกุทับพ่อมึงตาย',pw:7,st:{s:.9,nz:.8,thr:5,wO:.95,wC:1.2,wN:1.3,smart:1}},
- {n:'Legendary Illslick',pw:9,st:{s:.92,nz:.9,thr:3,wO:1.3,wC:1.2,wN:.7,smart:1}},
+ {n:'Legendary Illslick',pw:10,st:{s:1,nz:0,thr:1,wO:1.15,wC:1.25,wN:.9,smart:1,elite:1}},
  {n:'Ffry7471',pw:5.5,st:{s:.7,nz:2.5,thr:3,wO:1.2,wC:1.2,wN:.6,smart:0}}
 ];
 var AIL_CAP=20,AIL_SLOTS=96,AIL_DAY=86400000,AIL_TZ=25200000,AIL_STALE=6*3600000;
@@ -11504,6 +11504,36 @@ setInterval(function(){
   lw.addEventListener('animationend',function(e){if(e.animationName==='cdLgHop')lw.classList.remove('hop')});
   wrap.appendChild(lw);app.appendChild(wrap);
 })();
+
+/* ===== บอตระดับ Elite (โตโยโต้ · มอไซโค่ · องค์การซาร่า · Legendary Illslick): ไม่พลาด ไม่สุ่ม ล็อกเป้าเก่ง =====
+   ไม่แก้เอนจินเดิม: ครอบ aiVal / aiHealVal ให้ทำงานแบบเดิมกับบอตทั่วไป และใช้สูตรใหม่เฉพาะบอตที่มี st.elite */
+(function(){
+function eliteOn(){var s=G&&G.sty&&G.sty[AI_S];return !!(s&&s.elite)}
+var aiVal0=aiVal;
+aiVal=function(t,base,via,instant){
+  if(!eliteOn())return aiVal0.apply(this,arguments);
+  var mar=has(t,'marco')&&via!=='normal',raw=instant?t.hp-(mar?1:0):calcDmg(t,base,via,true),a=instant?raw:aiDmg(t,base,via);
+  if(a<=0)return 0;
+  var kill=a>=t.hp&&!mar,th=aiThreat(t),left=G.fields[AI_F].filter(function(z){return alive(z)&&!z.dying}).length;
+  var v=a*(1+th/80)+a/Math.max(1,t.hp)*70;
+  if(kill){
+    v+=220+th*1.0+(left<=2?220:0)+(left<=1?1200:0);
+    if(!instant)v-=Math.min(Math.max(0,raw-t.hp)*0.35,120); /* ฆ่าด้วยดาเมจพอดี เก็บตัวตีแรงไว้ใช้กับเป้าอื่น */
+  }
+  return v;
+};
+var aiHeal0=aiHealVal;
+aiHealVal=function(i,amt){
+  var v=aiHeal0.apply(this,arguments);
+  if(!v||!eliteOn())return v;
+  var t=G.fields[AI_S][i],risk=false;
+  try{G.fields[AI_F].forEach(function(z){if(!alive(z)||z.dying||z.hidden)return;aiPlain(z).forEach(function(m){if(m.d>=t.hp)risk=true})})}catch(e){}
+  return v*(risk?1.7:0.9); /* ตัวที่กำลังจะโดนฆ่าได้ค่ารักษามากขึ้น */
+};
+})();
+
+/* ตัวเลขเวอร์ชัน (มุมล่างซ้าย) ใช้เช็กว่าเกมที่เปิดอยู่เป็นไฟล์ล่าสุดไหม · ลบบล็อกนี้ได้เมื่อไม่ต้องใช้ */
+(function(){try{var d=document.createElement('div');d.textContent='build 1219-1310 · box+elite';d.style.cssText='position:fixed;left:6px;bottom:2px;z-index:99999;font:10px/1 sans-serif;color:#fff;opacity:.45;pointer-events:none';document.body.appendChild(d)}catch(e){}})();
 </script>
 
 <script>
