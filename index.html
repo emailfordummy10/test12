@@ -9421,7 +9421,7 @@ var QM=mkModal(),EM=mkModal();
 QM.bx.setAttribute('aria-label','ภารกิจ');EM.bx.setAttribute('aria-label','อีเวนต์');
 document.addEventListener('keydown',function(e){if(e.key==='Escape'){QM.bg.hidden=true;EM.bg.hidden=true;try{LRM.bg.hidden=true}catch(_){}}});
 function hms(ms){ms=Math.max(0,Math.floor(ms/1000));var h=Math.floor(ms/3600),m=Math.floor(ms%3600/60),s=ms%60;return (h<10?'0':'')+h+':'+(m<10?'0':'')+m+':'+(s<10?'0':'')+s}
-var cdEl=null,qSig='';
+var qkCdEl=null,qSig='';
 function rwNode(n,q){
  var rw=resolveRw(n,q),box=E('div','qkRw'),ic;
  if(rw.t==='beri'){ic=coinIco();box.appendChild(ic);box.appendChild(E('div','',num(rw.a)+' เบรี'))}
@@ -9439,7 +9439,7 @@ function drawQuest(){
  var x=E('button','qkX','✕');x.type='button';x.setAttribute('aria-label','ปิด');x.addEventListener('click',function(){QM.bg.hidden=true});hd.appendChild(x);bx.appendChild(hd);
  if(!n){bx.appendChild(E('p','pfNote','Login ด้วยโปรไฟล์เพื่อทำภารกิจและรับรางวัล (Guest ไม่มีภารกิจ)'));return}
  var d=ensureDq(n);
- var cd=E('div','qkCd');cd.appendChild(E('span','','⏳ ภารกิจใหม่ใน'));cdEl=E('b','',hms(nextReset()-Date.now()));cd.appendChild(cdEl);bx.appendChild(cd);
+ var cd=E('div','qkCd');cd.appendChild(E('span','','⏳ ภารกิจใหม่ใน'));qkCdEl=E('b','',hms(nextReset()-Date.now()));cd.appendChild(qkCdEl);bx.appendChild(cd);
  bx.appendChild(E('div','qkSec','ภารกิจประจำวัน'));
  if(!d){bx.appendChild(E('p','pfNote','กำลังเตรียมภารกิจวันนี้…'));qsync()}
  else d.q.forEach(function(q){
@@ -9496,7 +9496,7 @@ setInterval(function(){
    window.cdCoins.add=function(nm,amt,why){var r=a0.apply(this,arguments);if(r&&why==='เก็บจากต้นไม้'){dqAdd(nm,'tree',1);store()}return r};
   }
   if(!QM.bg.hidden){
-   if(cdEl)cdEl.textContent=hms(nextReset()-Date.now());
+   if(qkCdEl)qkCdEl.textContent=hms(nextReset()-Date.now());
    if(n&&sigQ(n)!==qSig)drawQuest();
   }
  }catch(e){}
