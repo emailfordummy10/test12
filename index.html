@@ -5,6 +5,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <style>body:has(#ldScr) #cdFoodTag,body:has(.pfPick:not([hidden])) #cdFoodTag{display:none!important}</style>
+<script>window.cdMvOk=function(m){return !!(m&&String(m.n==null?'':m.n).trim())};</script>
 <script>
 /* ระดับกราฟฟิก: ต่ำ / กลาง / สูง (ค่าเริ่มต้น = สูง) — อ่านค่าก่อนโหลดอย่างอื่น เพื่อให้ปิดวิดีโอพื้นหลังได้ตั้งแต่หน้าโหลด */
 (function(){var v='high';try{var x=localStorage.getItem('cdGfx');if(x==='low'||x==='mid'||x==='high')v=x}catch(e){}document.documentElement.setAttribute('data-gfx',v)})();
@@ -1907,9 +1908,10 @@ function fillChars2(root){
     c.moves.forEach(function(mv,k){
       var r=document.createElement('div');r.className='mv';
       var t=mkInput('txt','text',mv.n,'ชื่อรูปแบบโจมตีที่ '+(k+1)+' ของ '+c.name,'cm-'+c.id+'-'+k);t.maxLength=24;
-      t.addEventListener('input',function(){mv.n=t.value.trim()||('โจมตี '+(k+1));saveChar(c)});
-      var d=mkInput('num','number',mv.d,'ดาเมจรูปแบบโจมตีที่ '+(k+1)+' ของ '+c.name,'cd-'+c.id+'-'+k);
-      d.addEventListener('input',function(){var v=parseInt(d.value,10);if(v>=0){mv.d=v;saveChar(c)}});
+      t.placeholder='ว่าง = ไม่มีท่านี้';
+      t.addEventListener('input',function(){mv.n=t.value.trim();saveChar(c)});
+      var d=mkInput('num','number',mv.d>0?mv.d:'','ดาเมจรูปแบบโจมตีที่ '+(k+1)+' ของ '+c.name+' (ว่าง = 0)','cd-'+c.id+'-'+k);
+      d.addEventListener('input',function(){var v=d.value===''?0:parseInt(d.value,10);if(v>=0){mv.d=v;saveChar(c)}});
       r.appendChild(t);r.appendChild(d);f.appendChild(r);
     });
     var rm=document.createElement('button');rm.type='button';rm.className='rm';rm.textContent='×';rm.setAttribute('aria-label','ลบการ์ด '+c.name);
@@ -1985,7 +1987,8 @@ function fillSkills(root){
     c.moves.forEach(function(mv,k){
       var r=document.createElement('div');r.className='mv';
       var t=mkInput('txt','text',mv.n,'ชื่อท่าที่ '+(k+1)+' ของ '+c.name,'mn-'+c.id+'-'+k);t.maxLength=24;
-      t.addEventListener('input',function(){mv.n=t.value.trim()||('สกิล '+(k+1));saveSkill(c)});
+      t.placeholder='ว่าง = ไม่มีท่านี้';
+      t.addEventListener('input',function(){mv.n=t.value.trim();saveSkill(c)});
       var d=mkInput('num','number',mv.d>0?mv.d:'','ดาเมจท่าที่ '+(k+1)+' ของ '+c.name+' (ว่าง = 0)','md-'+c.id+'-'+k);
       d.addEventListener('input',function(){var v=d.value===''?0:parseInt(d.value,10);if(v>=0){mv.d=v;saveSkill(c)}});
       r.appendChild(t);r.appendChild(d);f.appendChild(r);
@@ -2408,7 +2411,7 @@ function drawSkills(side,cnt,excl){
     if(us.length&&!res.some(function(x){return us.indexOf(x)>=0}))res[res.length-1]=us[0];
     picks=res.slice(0,cnt);
   }
-  return shuffle(picks).map(function(s){return {sid:s.id,once:!!s.once,name:s.name,src:s.src,skills:s.moves.map(function(m){return {n:m.n,d:effD(m.n,m.d,s.name)}}),used:false,choice:-1}});
+  return shuffle(picks).map(function(s){return {sid:s.id,once:!!s.once,name:s.name,src:s.src,skills:s.moves.filter(cdMvOk).map(function(m){return {n:m.n,d:effD(m.n,m.d,s.name)}}),used:false,choice:-1}});
 }
 function doCmd(){
   var m=G&&G.cmd;if(!m||m.state!=='marked'||G.current!==other(m.side))return;
@@ -2476,7 +2479,7 @@ function beginTurn(){
   playDeal(G.current);
   aiSchedule(1300);
 }
-function mkChar(c){var hp=c.hp>0?c.hp:BASE_HP;return {name:c.name,moves:(c.moves||[]).map(function(m){return {n:m.n,d:ksD(m.n,m.d,c.name)}}),src:c.src,hp:hp,max:hp,charge:null,attacked:false,hit:false,dying:false}}
+function mkChar(c){var hp=c.hp>0?c.hp:BASE_HP;return {name:c.name,moves:(c.moves||[]).filter(cdMvOk).map(function(m){return {n:m.n,d:ksD(m.n,m.d,c.name)}}),src:c.src,hp:hp,max:hp,charge:null,attacked:false,hit:false,dying:false}}
 var lastMode='classic',lastAiv=false,lastActSide='';
 function askMode(ai){$('#modeModal').dataset.ai=ai?'1':'';$('#modeModal').hidden=false}
 function startGame(ai,mode,aiv){
@@ -5545,9 +5548,9 @@ function placeCard(side){
     for(var i=0;i<order.length;i++){if(!G.fields[side][order[i]]){slot=order[i];break}}
     if(slot<0){toast('สนาม'+PN[side]+'เต็มแล้ว','แตะการ์ดบนสนามแล้วกดนำออกก่อน');return}
     var hp=c.hp>0?c.hp:BASE_HP;
-    G.fields[side][slot]={name:c.name,moves:(c.moves||[]).map(function(m){return {n:m.n,d:ksD(m.n,m.d,c.name)}}),src:c.src,hp:hp,max:hp,charge:null,attacked:false,hit:false,dying:false};
+    G.fields[side][slot]={name:c.name,moves:(c.moves||[]).filter(cdMvOk).map(function(m){return {n:m.n,d:ksD(m.n,m.d,c.name)}}),src:c.src,hp:hp,max:hp,charge:null,attacked:false,hit:false,dying:false};
   }else{
-    G.hands[side].push({sid:c.id,once:false,name:c.name,src:c.src,skills:c.moves.map(function(m){return {n:m.n,d:effD(m.n,m.d,c.name)}}),used:false,choice:-1});
+    G.hands[side].push({sid:c.id,once:false,name:c.name,src:c.src,skills:c.moves.filter(cdMvOk).map(function(m){return {n:m.n,d:effD(m.n,m.d,c.name)}}),used:false,choice:-1});
   }
   msg='วาง '+c.name+' ที่'+PN[side];
   render();
@@ -13249,7 +13252,7 @@ setInterval(function(){if(fm&&!fm.hidden&&!gOpen())draw()},3000);
     tips.push(['ดูมือก่อนวางแผน','การ์ดสกิลถูกสุ่มขึ้นมือทุกเทิร์น ดูทั้งมือก่อนว่าใบไหนใช้ต่อกันได้ แล้วค่อยเลือกลำดับ']);
     if(ow.length)tips.push(['ปกป้องเจ้าของการ์ด','การ์ดนี้ผูกกับ '+ow.map(function(x){return x.name}).join(', ')+' ต้องมีตัวนี้อยู่ในสนามและยังไม่ตายจึงจะได้การ์ดมาใช้ ถ้าตัวละครเสี่ยงตายให้ใช้สกิลก่อนที่จะเสียมันไป']);
     else tips.push(['ใช้ได้ทุกทีม','การ์ดนี้ไม่ผูกกับตัวละครใด จึงเก็บไว้ใช้ในจังหวะที่ทีมต้องการที่สุดได้']);
-    (c.moves||[]).forEach(function(m){
+    (c.moves||[]).filter(cdMvOk).forEach(function(m){
       moveTips(m,c).forEach(function(t){tips.push(['ท่า '+m.n,t])});
     });
     if(c.once)tips.push(['ใช้ได้ครั้งเดียวต่อเกม','เก็บไว้ใช้ในจังหวะชี้ขาด เช่น ตอนจะพลิกเกมหรือปิดเกม ไม่ควรใช้เปลืองในช่วงต้น']);
@@ -13259,7 +13262,7 @@ setInterval(function(){if(fm&&!fm.hidden&&!gOpen())draw()},3000);
 
   /* ---- คำแนะนำที่พิมพ์เอง: เก็บออนไลน์ใน Supabase (ตาราง kv เดิม) ทุกคนเห็นตรงกันแบบเรียลไทม์ ---- */
   var TIPS_P='cardduel/tips',TIPS_URL='https://cocdzshhiutdifteanpn.supabase.co',TIPS_KEY='sb_publishable_vSRrdyKAWWmRSJcOdu49LA_zcwKhX3V';
-  var tipCache={},tipCur=null,tipInited=false,tipPullT=0;
+  var tipCache={},tipCur=null,tipInited=false,tipPullT=0,tipUnlocked=false;
   try{var tc0=JSON.parse(localStorage.getItem('gdTipsCache')||'{}');if(tc0&&typeof tc0==='object')tipCache=tc0}catch(e){}
   function tipId(n){return String(n).toLowerCase().replace(/[^a-z0-9\u0E00-\u0E7F]+/g,'-').replace(/^-+|-+$/g,'')}
   function tipHd(x){var o={apikey:TIPS_KEY,Authorization:'Bearer '+TIPS_KEY};for(var k in x)o[k]=x[k];return o}
@@ -13312,26 +13315,26 @@ setInterval(function(){if(fm&&!fm.hidden&&!gOpen())draw()},3000);
     if(kind==='char'){
       s1.appendChild(kv('ประเภท','การ์ดตัวละคร'));
       s1.appendChild(kv('HP',String(c.hp>0?c.hp:BASE_HP)));
-      s1.appendChild(kv('จำนวนท่า',String((c.moves||[]).length)));
+      s1.appendChild(kv('จำนวนท่า',String((c.moves||[]).filter(cdMvOk).length)));
       var sk=skillsOf(c);
       s1.appendChild(kv('การ์ดสกิลของตัวนี้',sk.length?sk.length+' ใบ':'ไม่มี'));
       bx.appendChild(s1);
       var s2=sec('สกิลตัวละคร');
-      (c.moves||[]).forEach(function(m){s2.appendChild(moveBlock(m,c.name))});
-      if(!(c.moves||[]).length)s2.appendChild(h('div','gdNote','ยังไม่มีข้อมูลท่า'));
+      (c.moves||[]).filter(cdMvOk).forEach(function(m){s2.appendChild(moveBlock(m,c.name))});
+      if(!(c.moves||[]).filter(cdMvOk).length)s2.appendChild(h('div','gdNote','ยังไม่มีข้อมูลท่า'));
       s2.appendChild(h('div','gdNote','ใช้ได้ตามจำนวนครั้งต่อเทิร์นที่เกมกำหนด (สกิลตัวละครและการโจมตีนับโควตาโจมตีของเทิร์น)'));
       bx.appendChild(s2);
       var ps=passives(c);
       if(ps.length){var s3=sec('พาสซีฟ');ps.forEach(function(t){s3.appendChild(h('div','gdTx',t))});bx.appendChild(s3)}
     }else{
       s1.appendChild(kv('ประเภท','การ์ดสกิล'));
-      s1.appendChild(kv('จำนวนท่า',String((c.moves||[]).length)));
+      s1.appendChild(kv('จำนวนท่า',String((c.moves||[]).filter(cdMvOk).length)));
       s1.appendChild(kv('การใช้งาน',c.once?'ใช้ได้ครั้งเดียวต่อเกม':'ใช้ได้หลายครั้ง (ตามโควตาสกิลของเทิร์น)'));
       var ow=charsOf(c);
       s1.appendChild(kv('ตัวละครที่ใช้',ow.length?ow.map(function(x){return x.name}).join(', '):'ใช้ได้ทุกทีม (ไม่ผูกกับตัวละครใด)'));
       bx.appendChild(s1);
       var s2b=sec('สกิลในการ์ด');
-      (c.moves||[]).forEach(function(m){s2b.appendChild(moveBlock(m,c.name))});
+      (c.moves||[]).filter(cdMvOk).forEach(function(m){s2b.appendChild(moveBlock(m,c.name))});
       bx.appendChild(s2b);
       var s4=sec('คำแนะนำในการใช้');s4.classList.add('ed');
       tipInit();
@@ -13377,7 +13380,29 @@ setInterval(function(){if(fm&&!fm.hidden&&!gOpen())draw()},3000);
         bt.appendChild(sv);bt.appendChild(cn);bt.appendChild(rs);tipBody.appendChild(bt);
         ta.focus();
       }
-      edBtn.addEventListener('click',editTips);
+      function askPin(){
+        editing=true;tipBody.textContent='';edBtn.hidden=true;
+        tipBody.appendChild(h('div','gdTx','ใส่รหัส 4 หลักเพื่อแก้ไขคำแนะนำ'));
+        var inp=h('input','gdTa');inp.type='password';inp.inputMode='numeric';inp.maxLength=4;inp.autocomplete='off';
+        inp.setAttribute('aria-label','รหัส 4 หลัก');
+        inp.style.cssText='min-height:0;height:42px;resize:none;margin-top:8px;text-align:center;letter-spacing:.5em;font-size:18px';
+        ['keydown','keyup','keypress'].forEach(function(ev){inp.addEventListener(ev,function(e){e.stopPropagation()})});
+        tipBody.appendChild(inp);
+        var msg=h('div','gdNote','');msg.style.marginTop='8px';tipBody.appendChild(msg);
+        var bt=h('div','gdBt');bt.style.marginTop='10px';
+        var ok=h('button','pri','ยืนยัน');ok.type='button';
+        var cn=h('button','','ยกเลิก');cn.type='button';
+        function check(){
+          if(inp.value==='1412'){tipUnlocked=true;window.__cdPinOk=true;editTips()}
+          else{msg.textContent='รหัสไม่ถูกต้อง';inp.value='';inp.focus()}
+        }
+        inp.addEventListener('input',function(){inp.value=inp.value.replace(/\D/g,'').slice(0,4);msg.textContent='';if(inp.value.length===4)check()});
+        inp.addEventListener('keydown',function(e){if(e.key==='Enter')check()});
+        ok.addEventListener('click',check);cn.addEventListener('click',showTips);
+        bt.appendChild(ok);bt.appendChild(cn);tipBody.appendChild(bt);
+        inp.focus();
+      }
+      edBtn.addEventListener('click',function(){if(tipUnlocked||window.__cdPinOk)editTips();else askPin()});
       tipCur=function(){if(!editing&&tipBody.isConnected)showTips()};
       showTips();
       bx.appendChild(s4);
@@ -13910,4 +13935,44 @@ html.cdVidOn #ldScr{background:transparent!important}
 /* Android/อื่นๆ: ปุ่มล่างชิดขอบล่างของหน้าเว็บ ไม่ถูกตัด และเว้นขอบล่างเพิ่มเล็กน้อย */
 html:not(.cdIOS) body.cdLobby .setup{bottom:0!important;padding-bottom:calc(14px + min(env(safe-area-inset-bottom,0px),10px))!important}
 </style>
+<!-- ===== ใส่รหัส 4 หลักก่อนเข้าหน้า "ปรับการ์ด" (เพิ่มท้ายไฟล์) ===== -->
+<style id="cdPinCss">
+#cdPin{position:fixed;inset:0;z-index:99999;display:flex;align-items:center;justify-content:center;padding:24px;background:rgba(5,9,12,.86)}
+#cdPin[hidden]{display:none}
+#cdPin .pb{width:min(320px,100%);background:#131e26;border:1px solid #2a3b46;border-radius:16px;padding:18px;display:flex;flex-direction:column;gap:12px;color:#e8eef2;text-align:center}
+#cdPin h3{margin:0;font-size:18px}
+#cdPin small{color:#8fa3b0;min-height:18px}
+#cdPin input{height:48px;border-radius:12px;border:1px solid #2a3b46;background:#0c1216;color:#e8eef2;text-align:center;font-size:24px;letter-spacing:.5em;padding:0 0 0 .5em;width:100%;box-sizing:border-box}
+#cdPin .pr{display:flex;gap:8px}
+#cdPin .pr button{flex:1;height:40px;border-radius:20px;border:1px solid #2a3b46;background:#0c1216;color:#e8eef2;font-weight:600;font-size:14px;cursor:pointer}
+#cdPin .pr .pri{background:#ffd98a;color:#1a1204;border-color:#ffd98a}
+#cdPin.bad input{border-color:#e5594f}
+</style>
+<script>
+(function(){
+  var PIN='1412',btn=document.getElementById('deckOpenBtn');
+  if(!btn)return;
+  var ov=document.createElement('div');ov.id='cdPin';ov.hidden=true;
+  ov.innerHTML='<div class="pb" role="dialog" aria-modal="true" aria-label="ใส่รหัส"><h3>ใส่รหัส 4 หลัก</h3><input type="password" inputmode="numeric" maxlength="4" autocomplete="off" aria-label="รหัส 4 หลัก"><small></small><div class="pr"><button type="button" class="pri">ยืนยัน</button><button type="button" class="cn">ยกเลิก</button></div></div>';
+  document.body.appendChild(ov);
+  var inp=ov.querySelector('input'),msg=ov.querySelector('small');
+  function close(){ov.hidden=true;ov.classList.remove('bad');inp.value='';msg.textContent=''}
+  function check(){
+    if(inp.value===PIN){window.__cdPinOk=true;close();btn.click()}
+    else{ov.classList.add('bad');msg.textContent='รหัสไม่ถูกต้อง';inp.value='';inp.focus()}
+  }
+  document.addEventListener('click',function(e){
+    var b=e.target&&e.target.closest&&e.target.closest('#deckOpenBtn');
+    if(!b||window.__cdPinOk)return;
+    e.stopPropagation();e.preventDefault();
+    ov.hidden=false;inp.value='';msg.textContent='';ov.classList.remove('bad');
+    setTimeout(function(){inp.focus()},50);
+  },true);
+  inp.addEventListener('input',function(){inp.value=inp.value.replace(/\D/g,'').slice(0,4);ov.classList.remove('bad');msg.textContent='';if(inp.value.length===4)check()});
+  ['keydown','keyup','keypress'].forEach(function(ev){inp.addEventListener(ev,function(e){e.stopPropagation();if(ev==='keydown'&&e.key==='Enter')check()})});
+  ov.querySelector('.pri').addEventListener('click',check);
+  ov.querySelector('.cn').addEventListener('click',close);
+  ov.addEventListener('click',function(e){if(e.target===ov)close()});
+})();
+</script>
 </body></html>
