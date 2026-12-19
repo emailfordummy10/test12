@@ -2589,7 +2589,7 @@ var bgmOn=true,bgmAuds={},bgmTrack='main',bgmDucked=false,bgmGo=false,BGM_SRC={m
 try{if(localStorage.getItem('cardduel.bgm')==='0')bgmOn=false}catch(e){}
 /* เฟรมซ่อนจำลอง AI (?aisim=1) โหลดหน้าเดียวกันซ้ำ -> ต้องไม่เล่นเพลง ไม่งั้นเสียงซ้อนกับหน้าหลัก */
 if(/[?&]aisim=1/.test(location.search))bgmOn=false;
-var BGM_MAIN=['bgm.mp3','kokoro.mp3','hope.mp3','Shinjidai.mp3','angeldevil.mp3','giveitback.mp3','memories.mp3','oneday.mp3','brandnewworld.mp3','saikou.mp3'],BGM_BATTLE=['battle.mp3','fierce.mp3'];
+var BGM_MAIN=['bgm.mp3','kokoro.mp3','hope.mp3','shinjidai.mp3','angeldevil.mp3','giveitback.mp3','memories.mp3','oneday.mp3','brandnewworld.mp3','saikou.mp3'],BGM_BATTLE=['battle.mp3','fierce.mp3'];
 function bgmPickBattle(){return BGM_BATTLE[Math.floor(Math.random()*BGM_BATTLE.length)]}
 var BGM_SEL='';try{BGM_SEL=localStorage.getItem('cardduel.bgmSel')||''}catch(e){}if(BGM_MAIN.indexOf(BGM_SEL)<0)BGM_SEL='';
 function bgmPickMain(prev){if(BGM_SEL)return BGM_SEL;var l=BGM_MAIN.filter(function(x){return x!==prev});return l[Math.floor(Math.random()*l.length)]||BGM_MAIN[0]}
@@ -2616,7 +2616,7 @@ bgmSync();
   var TRACKS=[
     {f:'hope.mp3',t:'Namie Amuro - HOPE'},
     {f:'kokoro.mp3',t:'Kokoro no Chizu - BOYSTYLE'},
-    {f:'Shinjidai.mp3',t:'ADO - Shinjidai'},
+    {f:'shinjidai.mp3',t:'ADO - Shinjidai'},
     {f:'angeldevil.mp3',t:'GRe4n BOYZ - ANGEL & DEVIL'},
     {f:'bgm.mp3',t:"Da-iCE - DREAMIN'ON"}
   ];
@@ -12337,7 +12337,7 @@ var OPCU_NEWS=[
  var SONGS=[
   {f:'hope.mp3',t:'Namie Amuro - HOPE'},
   {f:'kokoro.mp3',t:'Kokoro no Chizu - BOYSTYLE'},
-  {f:'Shinjidai.mp3',t:'ADO - Shinjidai'},
+  {f:'shinjidai.mp3',t:'ADO - Shinjidai'},
   {f:'angeldevil.mp3',t:'GRe4n BOYZ - ANGEL & DEVIL'},
   {f:'bgm.mp3',t:"Da-iCE - DREAMIN'ON"},
   {f:'giveitback.mp3',t:'give it back'},
