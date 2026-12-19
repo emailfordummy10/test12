@@ -2589,7 +2589,7 @@ var bgmOn=true,bgmAuds={},bgmTrack='main',bgmDucked=false,bgmGo=false,BGM_SRC={m
 try{if(localStorage.getItem('cardduel.bgm')==='0')bgmOn=false}catch(e){}
 /* เฟรมซ่อนจำลอง AI (?aisim=1) โหลดหน้าเดียวกันซ้ำ -> ต้องไม่เล่นเพลง ไม่งั้นเสียงซ้อนกับหน้าหลัก */
 if(/[?&]aisim=1/.test(location.search))bgmOn=false;
-var BGM_MAIN=['bgm.mp3','kokoro.mp3','hope.mp3','shinjidai.mp3','angeldevil.mp3','giveitback.mp3','memories.mp3','oneday.mp3','brandnewworld.mp3','saikou.mp3'],BGM_BATTLE=['battle.mp3','fierce.mp3'];
+var BGM_MAIN=['bgm.mp3','kokoro.mp3','hope.mp3','shinjidai.mp3','angeldevil.mp3','giveitback.mp3','memories.mp3','oneday.mp3','brandnewworld.mp3','saikou.mp3','junglep.mp3','ado_shinjidai_uta.mp3'],BGM_BATTLE=['battle.mp3','fierce.mp3'];
 function bgmPickBattle(){return BGM_BATTLE[Math.floor(Math.random()*BGM_BATTLE.length)]}
 var BGM_SEL='';try{BGM_SEL=localStorage.getItem('cardduel.bgmSel')||''}catch(e){}if(BGM_MAIN.indexOf(BGM_SEL)<0)BGM_SEL='';
 function bgmPickMain(prev){if(BGM_SEL)return BGM_SEL;var l=BGM_MAIN.filter(function(x){return x!==prev});return l[Math.floor(Math.random()*l.length)]||BGM_MAIN[0]}
@@ -12344,7 +12344,9 @@ var OPCU_NEWS=[
   {f:'memories.mp3',t:'Memories'},
   {f:'oneday.mp3',t:'One Day'},
   {f:'brandnewworld.mp3',t:'BRAND NEW WORLD'},
-  {f:'saikou.mp3',t:'最高到達点'}
+  {f:'saikou.mp3',t:'最高到達点'},
+  {f:'junglep.mp3',t:'Jungle P - One Piece Opening 9'},
+  {f:'ado_shinjidai_uta.mp3',t:'Ado - 新時代 (Uta) · ONE PIECE FILM RED'}
  ];
  var st=document.createElement('style');
  st.textContent=
