@@ -11218,7 +11218,7 @@ function fxNoise(dur,vol,f0,f1){
   var g=a.createGain();g.gain.value=vol;s.connect(fl);fl.connect(g);g.connect(a.destination);s.start()}catch(e){}
 }
 function openFishGame(n){
- var K='mf',pg=document.createElement('div');pg.id='mgPage';pg.className='fsPage';pg.style.background='linear-gradient(#2a6fa8,#0b2a44)';
+ var K='mf',dcRolled=false,pg=document.createElement('div');pg.id='mgPage';pg.className='fsPage';pg.style.background='linear-gradient(#2a6fa8,#0b2a44)';
  if(!document.getElementById('fsCss2')){var fc=document.createElement('style');fc.id='fsCss2';fc.textContent=
   '#mgPage.fsPage .fsStage{justify-content:flex-start;gap:10px;padding-top:64px;pointer-events:none}'+
   '#mgPage .fsMsg{background:#0b1c2cb8;border:1px solid #ffffff26;border-radius:14px;padding:8px 14px;box-shadow:0 4px 18px #0006}'+
@@ -11441,7 +11441,8 @@ function openFishGame(n){
  function doCast(power){
   if(!online()){S.pull=0;S.trail=[];return}
   Q=load();var m=rec(n),j=mgInfo(n,K);if(j.tries<1){toast('ครั้งเล่นหมด','รอเติมครั้งเล่นก่อน');S.pull=0;S.trail=[];return}
-  m[K]=Math.max(m[K]||0,Date.now())+MG_REGEN;store();dcDrop(n,'mini');cost=true;
+  m[K]=Math.max(m[K]||0,Date.now())+MG_REGEN;store();if(!dcRolled){dcRolled=true;dcDrop(n,'mini')} /* ตกปลา: 1 รอบเกม (เปิดเกมจนออก) สุ่มดรอปครั้งเดียว ไม่ใช่ทุกการโยน */
+  cost=true;
   bonus=0.10*power;fishIdx=fishPick(bonus);phase='wait';ctl.textContent='';
   var now=performance.now();S.power=power;S.m='cast';S.t0=now;S.pull0=S.pull;S.landed=false;S.trail=[];S.rt=0;
   S.st=tipAt(now+400);S.sc=lerp(1.1,.8,power);
@@ -11989,6 +11990,9 @@ var dcMerge0=merge;merge=function(loc,base,rem){var o=dcMerge0(loc,base,rem);['d
 function dcDrop(n,kind){
  try{
   if(!n||n==='Guest')return;
+  /* 1 รอบ/1 เกม = สุ่มได้ครั้งเดียว: ถ้าถูกเรียกซ้ำภายใน 4 วินาที (ครั้งเดียวกัน) จะไม่สุ่ม/ไม่ให้ซ้ำ · ได้สูงสุด DC_CFG.qty (2) ชิ้นต่อครั้ง */
+  var now=Date.now(),lg=window.__dcLast||(window.__dcLast={}),lk=n+'|'+kind;
+  if(now-(lg[lk]||0)<4000)return;lg[lk]=now;
   if(Math.random()>=(kind==='rank'?DC_CFG.rank:DC_CFG.mini))return;
   var m=rec(n);m.dcp=dcN(m,'dcp')+DC_CFG.qty;
   note(n,'ได้รับ Double Coin x'+DC_CFG.qty+' ('+(kind==='rank'?'Rank Match':'มินิเกม')+') · รอกดรับที่ 📒');store();
