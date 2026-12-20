@@ -1,4 +1,37 @@
-<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover">
+<!doctype html>
+<!--
+#####################################################################
+ ถึง AI / ผู้พัฒนาทุกคนที่แก้ไฟล์นี้ (กฎบังคับ):
+ ก่อนส่งไฟล์กลับให้ผู้ใช้ทุกครั้ง ต้องเขียนรายการใหม่ใน CHANGELOG ด้านล่าง
+ ไว้บนสุดของรายการ โดยระบุ: วันที่ · สิ่งที่แก้/เพิ่ม · สาเหตุ (ถ้าเป็นบั๊ก) · ชื่อฟังก์ชัน/คำค้นหาในโค้ดที่เกี่ยวข้อง
+ ห้ามลบรายการเก่า · ถ้าแก้แล้วยังไม่เสร็จหรือรู้ว่ามีปัญหาค้าง ให้เขียนไว้ใน [ยังไม่แก้]
+ ถ้าไม่ได้เขียน changelog ถือว่างานยังไม่เสร็จ
+#####################################################################
+-->
+<!--
+=====================================================================
+ CHANGELOG (บันทึกการแก้ไข — เขียนต่อบนสุดทุกครั้งที่อัปเดต)
+=====================================================================
+ [2026-12-20] หน้า Login: ย้ายโลโก้เกมขึ้นไปกลางจอด้านบน ไม่ให้บังเรือพื้นหลัง
+   แก้ที่ CSS `.pfGateScr .pfLogo` (ค้นหา pfGateScr) · ใช้ top ติดลบ (สูงสุด 24vh หรือ 240px)
+   ข้อความ "ยินดีต้อนรับ" และปุ่ม Login/Guest อยู่ที่เดิม
+ [2026-12-20] แก้ระบบ Double Coin (ไอเทม doublecoin) · ดูโค้ดส่วน "Double Coin" ค้นหา DC_CAP
+   1) บั๊ก: Double Coin ของ Jek พองเป็นหลักแสนชิ้น
+      สาเหตุ: ตอนซิงก์ขึ้นเซิร์ฟเวอร์ รวมค่า dcp (รอกดรับ) กับ dch (ในคลัง) แยกกัน
+      แล้วบวกส่วนต่าง พอกดรับบนหลายเครื่อง/แท็บก่อนซิงก์ ก็ถูกนับซ้ำ และไม่มีเพดาน
+      วิธีแก้: รวมค่าสองกองเป็นยอดรวมก่อน แล้วค่อยแบ่ง (กดรับซ้ำไม่นับซ้ำ)
+   2) เพดาน DC_CAP = 20: ในคลัง (dch) ไม่เกิน 20 ใบเด็ดขาด · รอกดรับ (dcp) ไม่เกิน 20
+      กดรับตอนคลังใกล้เต็ม = รับเท่าที่ใส่ได้ ที่เหลือค้างรอกดรับ · คลังเต็ม = กดรับไม่ได้
+   3) ดรอป Double Coin ยังเข้า "รอกดรับ" ก่อนเสมอ ต้องกดรับที่ 📒 ถึงจะเข้าคลัง
+   4) ปรับ Jek เหลือ 16 ใบ (ครั้งเดียว) ผ่านฟังก์ชัน dcFix + เลขเวอร์ชัน dcv
+      (ทำงานหลังซิงก์ครั้งแรกสำเร็จ · ค่าที่มี dcv สูงกว่าจะชนะค่าบนเซิร์ฟเวอร์)
+      ต้องใช้ไฟล์นี้กับทุกเครื่องของ Jek ไม่งั้นเครื่องเก่าอาจซิงก์ค่าเดิมกลับมาทับ
+ [ยังไม่แก้] สกิน dracule_mihawk_mystical ไม่ขยับบน iOS (ของ nico_robin_mystical ขยับปกติ)
+      สงสัยว่าเป็นที่ตัวไฟล์ภาพ ไม่ใช่โค้ด · ตอนเล่นออนไลน์ netShrink ย่อรูปผ่าน canvas
+      ทำให้สกินที่ขยับกลายเป็นภาพนิ่ง (เกิดกับทุกสกิน) · รอตรวจไฟล์จริง
+=====================================================================
+-->
+<html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover">
 <link rel="manifest" href="/manifest.json">
 <meta name="theme-color" content="#000000">
 <meta name="mobile-web-app-capable" content="yes">
@@ -8063,6 +8096,7 @@ $('#againBtn').addEventListener('click',function(e){if(NET.role==='host'){e.stop
     var st=document.createElement('style');
     st.textContent=[
     '.pfGateScr{gap:20px}',
+    '.pfGateScr .pfLogo{position:relative;top:calc(-1*min(24vh,240px))}', /* ย้ายโลโก้ขึ้นไปกลางจอด้านบน ไม่บังเรือในพื้นหลัง (ยังจองที่เดิมไว้ ปุ่ม/ข้อความไม่ขยับ) */
     '.pfGTit{display:flex;flex-direction:column;align-items:center;gap:6px;margin:4px 0 2px}',
     '.pfGateScr h2{margin:0;font:800 34px/1.15 var(--f-display);letter-spacing:.02em;background:linear-gradient(180deg,#fff 20%,#ffd98a);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 2px 10px rgba(0,0,0,.55))}',
     '.pfGSub{font:600 14px var(--f-display);letter-spacing:.14em;color:rgba(255,255,255,.72);text-shadow:0 1px 6px #000b}',
