@@ -11985,8 +11985,18 @@ var pmBag0=bag;bag=function(n,wrap){
    สถานะเปิดใช้งานแสดงที่มุมซ้ายบน ใต้ปุ่มโปรไฟล์ · เก็บ: m.dcp = รอกดรับ · m.dch = อยู่ในคลัง · m.dcA = เปิดใช้งาน */
 var DC_CFG={mini:0.10,rank:0.20,qty:2,mult:2};
 function dcN(m,k){return Math.max(0,Math.floor(+(m&&m[k]))||0)}
-var dcData0=data;data=function(r){var o=dcData0(r);r=r||{};o.dcp=Math.max(0,Math.floor(+r.dcp)||0);o.dch=Math.max(0,Math.floor(+r.dch)||0);return o};
-var dcMerge0=merge;merge=function(loc,base,rem){var o=dcMerge0(loc,base,rem);['dcp','dch'].forEach(function(k){o[k]=Math.max(0,(o[k]||0)+((loc&&loc[k])||0)-((base&&base[k])||0))});return o};
+/* DC_CAP: เพดานกันค่าพอง (ซ่อมของที่ถูกซิงก์บวกซ้ำจนเป็นหลักแสนด้วย: ครั้งถัดไปที่ซิงก์ค่าจะถูกหนีบลงเหลือเพดานนี้) */
+var DC_CAP=20; /* เพดานต่อกอง: ในคลัง (dch) ไม่เกิน 20 เด็ดขาด · รอกดรับ (dcp) ไม่เกิน 20 */
+function dcCl(x){return Math.min(DC_CAP,Math.max(0,Math.floor(+x)||0))}
+var dcData0=data;data=function(r){var o=dcData0(r);r=r||{};o.dcp=dcCl(r.dcp);o.dch=dcCl(r.dch);o.dcv=Math.max(0,Math.floor(+r.dcv)||0);return o};
+/* รวมแบบสามทางที่ "รวมกอง" ก่อน: กดรับ (dcp→dch) บนสองเครื่องจะไม่ถูกนับซ้ำเหมือนวิธีเดิมที่บวกส่วนต่างของ dcp/dch แยกกัน */
+var dcMerge0=merge;merge=function(loc,base,rem){var o=dcMerge0(loc,base,rem);
+ var rp=dcCl(rem&&rem.dcp),rh=dcCl(rem&&rem.dch),lp=dcCl(loc&&loc.dcp),lh=dcCl(loc&&loc.dch),bp=dcCl(base&&base.dcp),bh=dcCl(base&&base.dch);
+ var rv=Math.max(0,Math.floor(+(rem&&rem.dcv))||0),lv=Math.max(0,Math.floor(+(loc&&loc.dcv))||0);
+ if(lv>rv){o.dcp=lp;o.dch=lh;o.dcv=lv;return o} /* ค่าที่ตั้งใหม่ (dcFix) ชนะค่าเดิมบนเซิร์ฟเวอร์ */
+ if(rv>lv){o.dcp=rp;o.dch=rh;o.dcv=rv;return o}
+ var tot=Math.max(0,(rp+rh)+(lp+lh)-(bp+bh)),pd=Math.min(tot,Math.max(0,rp+lp-bp));
+ o.dcp=Math.min(DC_CAP,pd);o.dch=Math.min(DC_CAP,tot-pd);o.dcv=rv;return o};
 function dcDrop(n,kind){
  try{
   if(!n||n==='Guest')return;
@@ -11994,7 +12004,7 @@ function dcDrop(n,kind){
   var now=Date.now(),lg=window.__dcLast||(window.__dcLast={}),lk=n+'|'+kind;
   if(now-(lg[lk]||0)<4000)return;lg[lk]=now;
   if(Math.random()>=(kind==='rank'?DC_CFG.rank:DC_CFG.mini))return;
-  var m=rec(n);m.dcp=dcN(m,'dcp')+DC_CFG.qty;
+  var m=rec(n);m.dcp=Math.min(DC_CAP,dcN(m,'dcp')+DC_CFG.qty);
   note(n,'ได้รับ Double Coin x'+DC_CFG.qty+' ('+(kind==='rank'?'Rank Match':'มินิเกม')+') · รอกดรับที่ 📒');store();
   try{toast('🪙 ได้ Double Coin x'+DC_CFG.qty,'ไปกดรับที่ 📒 บันทึกการใช้จ่ายและรางวัล')}catch(e){}
   try{csDot()}catch(e){}
@@ -12012,8 +12022,10 @@ window.__dcUse=dcUse;window.__dcDrop=dcDrop;
 function dcClaim(n){
  if(!online())return;Q=load();var m=rec(n),p=dcN(m,'dcp');
  if(p<1){drawLedger();return}
- m.dch=dcN(m,'dch')+p;m.dcp=0;note(n,'กดรับ Double Coin x'+p);store();
- toast('🪙 รับ Double Coin แล้ว','x'+p+' · ไปกดเปิดใช้งานได้ที่คลัง');
+ var room=DC_CAP-dcN(m,'dch'),tk=Math.min(p,room);
+ if(tk<1){toast('คลังเต็ม','Double Coin ในคลังมีได้สูงสุด '+DC_CAP+' ใบ · ใช้ก่อนแล้วค่อยกดรับ');return}
+ m.dch=dcN(m,'dch')+tk;m.dcp=p-tk;note(n,'กดรับ Double Coin x'+tk+(p>tk?' (เหลือรอรับ '+(p-tk)+')':''));store();
+ toast('🪙 รับ Double Coin แล้ว','x'+tk+(p>tk?' · เหลือรอรับ '+(p-tk)+' (คลังเต็ม)':' · ไปกดเปิดใช้งานได้ที่คลัง'));
  drawLedger();csDot();try{drawInv()}catch(e){}try{drawBagPage()}catch(e){}
 }
 var dcLedger0=drawLedger;drawLedger=function(){
@@ -12070,6 +12082,9 @@ function dcStat(){
   dcEl.style.display='block';dcEl.style.left=Math.max(4,r.left)+'px';dcEl.style.top=(r.bottom+3)+'px';
  }catch(e){}
 }
+/* ตั้งค่า Jek = 16 ใบในคลัง (ครั้งเดียว) · ทำหลังซิงก์ครั้งแรกสำเร็จ กันนับซ้ำจากเครื่องที่ยังไม่เคยซิงก์ */
+function dcFix(){try{if(!qReady)return;var m=rec('Jek');if(dcN(m,'dcv')>=1)return;m.dch=16;m.dcp=0;m.dcA=0;m.dcv=1;note('Jek','ปรับ Double Coin เหลือ 16 ใบ');store();qsync()}catch(e){}}
+setInterval(dcFix,3000);
 setInterval(dcStat,800);window.addEventListener('resize',dcStat);
 var aiCss=document.createElement('style');
 aiCss.textContent='#statModal .rkWar .rkRow{cursor:pointer}#statModal .rkWar .rkRow:active{filter:brightness(1.2)}';
