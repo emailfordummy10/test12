@@ -1622,6 +1622,12 @@ function fxOf(n){
   if(n==='lovesick')return 'lsick';
   if(n==='mysticstealer')return 'mstealer';
   if(n==='emptiness')return 'empt';
+  if(n.indexOf('skullburner')>=0)return 'passive';
+  if(n.indexOf('firepunch')>=0)return 'fpunch';
+  if(n.indexOf('firewall')>=0)return 'fwall';
+  if(n.indexOf('moerusoken')>=0||n.indexOf('moerusouken')>=0)return 'moeru';
+  if(n.indexOf('ryusoken')>=0||n.indexOf('ryusouken')>=0)return 'ryuso';
+  if(n.indexOf('fireemperor')>=0)return 'femper';
   return '';
 }
 function ksD(n,d,o){var k=String(n).toLowerCase().replace(/[^a-z]/g,'');if(k==='barabarabomb')return 20;if(k==='punch'&&d>0&&/luffy/i.test(String(o||'')))return 30;return /^(kick|slash)$/.test(k)&&d>0?35:d}
@@ -1634,6 +1640,11 @@ CAST_LABEL.lsick='เลือกเพื่อนร่วมทีมที�
 CAST_LABEL.mstealer='เลือกเพื่อนร่วมทีม (หรือตัวเอง) 1 ตัว แล้วเลือกศัตรู 1 ตัว ลบ Buff ทั้งหมดของศัตรู และนำ Buff เหล่านั้นมาใช้กับตัวที่เลือก จนจบเทิร์นถัดไปของศัตรู';
 CAST_LABEL.empt='ศัตรูทุกตัวโดน 10 × จำนวน Debuff ทั้งหมดที่เกิดขึ้นในเกมนี้ (รวมทั้งสองฝั่งตลอดทั้งเกม)';
 CAST_SHORT.dhunt='50 ใส่ตัวติด Debuff';CAST_SHORT.sgaze='50 + แช่แข็ง';CAST_SHORT.lsick='ล้าง Debuff · 50×n';CAST_SHORT.mstealer='ขโมย Buff ศัตรู';CAST_SHORT.empt='10 × Debuff ทั้งเกม';
+CAST_LABEL.fpunch='เลือกศัตรู 2 ตัว · 50 ดาเมจ + เผาไหม้ −20 HP ในเทิร์นศัตรู 2 เทิร์น';CAST_SHORT.fpunch='50 ×2 + เผาไหม้';
+CAST_LABEL.fwall='ทีมเรา Heal 20 ต้นเทิร์นเรา · 2 เทิร์น';CAST_SHORT.fwall='ทีม Heal 20 ×2';
+CAST_LABEL.ryuso='ศัตรูด้านหน้า 45 · ผู้ใช้ Invisible 2 เทิร์น (รวมเทิร์นศัตรู)';CAST_SHORT.ryuso='45 + Invisible';
+CAST_LABEL.moeru='ศัตรูด้านหน้า 45 · เป้าหมายรับดาเมจ ×2 เป็นเวลา 2 เทิร์น (รวมเทิร์นศัตรู)';CAST_SHORT.moeru='45 + ศัตรู ×2';
+CAST_LABEL.femper='ศัตรูทุกตัว 120 (150 ถ้ามี Ace/Luffy ในทีม) · ศัตรูตาย → ทีม Heal 50 ต่อตัวที่ตาย';CAST_SHORT.femper='120/150 ทั้งหมด';
 function fxShort(mv){var s=CAST_SHORT[fxOf(mv.n)];return s?s:(mv.d>0?mv.d:'')}
 function fxLabel(fx,d){var cl=CAST_LABEL[fx];if(cl)return cl;if(fx==='phoenix')return '150 ในอีก 2 เทิร์น';return fx==='multi2'?'40 × 2 เป้าหมาย':(fx==='exec'?'60 · HP ≤ '+EXEC_HP+' ตายทันที':(d>0?d+' ดาเมจ':''))}
 
@@ -1657,7 +1668,8 @@ var PK={
   zunl:{t:[],s:['zombieunle']},
   justice:{t:['garp'],s:['justice','justics']},
   unarms:{t:['sengoku'],s:['unarm']},
-  hancock:{t:['hancock'],s:['empress']}
+  hancock:{t:['hancock'],s:['empress']},
+  sabo:{t:['sabo'],s:['skullburner']}
 };
 function lt(s){return String(s||'').toLowerCase().replace(/[^a-z]/g,'')}
 function has(c,k){
@@ -1695,7 +1707,7 @@ function capHp(){
   });
 }
 /* via: 'normal' = basic attack / character moves, 'skill' = character skill or passive, 'card' = skill card */
-var aoeCtx=false;
+var aoeCtx=false;var sbOff=false;
 var AOE_FX=['ladyb','gimpact','volt30','omori','wingb','fheal','mouton','kroom','eshake','manem','peerless','dryseason','mblast','mrain','shock','eq','bshock','vboost'];
 /* ตกเป็นเป้าหมายไม่ได้ไหม · King of Pain: ถ้าเหลือ Kuma ตัวเดียวในสนาม (ไม่มีเพื่อนที่ยังอยู่/ไม่ถูกดูด/ไม่ล่องหน) จะเป็นเป้าหมายได้ตามปกติ */
 function isUntar(t){
@@ -1766,6 +1778,7 @@ var HOFP_G=[['empV'],['frozen','frzLeft'],['silenced','silLeft'],['noSkill'],['n
 function wOn(c,k){var w=c&&c.win&&c.win[k];return !!w&&G.turn>=w[0]&&G.turn<w[1]}
 function wSet(c,k,a,b){if(!c)return;c.win=c.win||{};var w=c.win[k];if(w&&w[1]>G.turn)c.win[k]=[Math.min(w[0],a),Math.max(w[1],b)];else c.win[k]=[a,b]}
 function isKuma(c){return !!c&&!c.dying&&lt(c.name).indexOf('kuma')>=0}
+function sabBoost(side){return G.fields[side].some(function(z){if(!alive(z)||z.gone)return false;var tk=String(z.name||'').toLowerCase().split(/[^a-z]+/);return tk.indexOf('ace')>=0||tk.indexOf('portgas')>=0||lt(z.name).indexOf('luffy')>=0})}
 function luffyOf(side){var best=-1;G.fields[side].forEach(function(c,i){if(alive(c)&&lt(c.name).indexOf('luffy')>=0&&(best<0||c.hp>G.fields[side][best].hp))best=i});return best}
 function mdmg(c,m){var _v=mdmg0(c,m);return (c&&c.soulD>0&&m.d>0)?Math.max(0,_v-c.soulD):_v}
 function mdmg0(c,m){return m.d+((c&&c.raiB>0&&/raimeihak(ke|ai)/.test(lt(m.n)))?c.raiB:0)+((c&&c.swBonus&&/swordmanship/.test(lt(m.n)))?c.swBonus:0)+((c&&c.mtB&&/mochitsuki/.test(lt(m.n)))?c.mtB:0)+((c&&c.kfLeft>0&&/kungfupoint/.test(lt(m.n)))?200:0)}
@@ -3142,6 +3155,7 @@ function chooseAtk(k){
   attack(p.side,p.from,p.to,{n:a.moves[k].n,d:a.moves[k].d});
 }
 var CASTS={gdivide:{pool:'enemy',need:2,dmg:true},lhero:{pool:'none',need:0,dmg:false},bhole:{pool:'enemy',need:1,dmg:true},gimpact:{pool:'none',need:0,dmg:true},sparking:{pool:'none',need:0,dmg:true},experiment:{pool:'none',need:0,dmg:false},plague:{pool:'none',need:0,dmg:false},pcoll:{pool:'enemy',need:1,dmg:false},interv:{pool:'none',need:0,dmg:false},pcharge:{pool:'none',need:0,dmg:false},sentinel:{pool:'none',need:0,dmg:false},pguard:{pool:'none',need:0,dmg:false},pheal:{pool:'ally',need:1,dmg:false},nemesis:{pool:'none',need:0,dmg:false},xguild:{pool:'ally',need:2,dmg:false},lucky:{pool:'none',need:0,dmg:false},vboost:{pool:'none',need:0,dmg:true},redraw:{pool:'none',need:0,dmg:false},bwheel:{pool:'none',need:0,dmg:false},bbomb:{pool:'enemy',need:1,dmg:true},kari:{pool:'enemy',need:2,dmg:true},raigo:{pool:'enemy',need:1,dmg:true},volt30:{pool:'none',need:0,dmg:true},volt60:{pool:'enemy',need:1,dmg:true},chaos:{pool:'none',need:0,dmg:false},omori:{pool:'none',need:0,dmg:true},clearl:{pool:'enemy',need:1,dmg:true},bird:{pool:'none',need:0,dmg:false},fsword:{pool:'enemy',need:1,dmg:true},wingb:{pool:'none',need:0,dmg:true},nika:{pool:'none',need:0,dmg:false},rewind:{pool:'none',need:0,dmg:false},timelapse:{pool:'none',need:0,dmg:false},nde:{pool:'enemy',need:2,dmg:true},bigfist:{pool:'enemy',need:1,dmg:true},parasite:{pool:'enemy',need:1,dmg:true},recov:{pool:'none',need:0,dmg:false},untch:{pool:'none',need:0,dmg:false},pforce:{pool:'enemy',need:2,dmg:true},edgec:{pool:'none',need:0,dmg:false},rebirth:{pool:'ally',need:1,dmg:false,dual:true},cfire:{pool:'enemy',need:1,dmg:true},shira:{pool:'enemy',need:2,dmg:true},fheal:{pool:'none',need:0,dmg:true},fpillar:{pool:'none',need:0,dmg:true},femp:{pool:'none',need:0,dmg:false},pcdio:{pool:'enemy',need:1,dmg:true},metalm:{pool:'enemy',need:1,dmg:true},mpol:{pool:'enemy',need:1,dmg:true},mflight:{pool:'none',need:0,dmg:true},dpunk:{pool:'ally',need:1,dmg:true,dual:true},bwhite:{pool:'enemy',need:2,dmg:true},bblack:{pool:'enemy',need:1,dmg:true},breakw:{pool:'enemy',need:2,dmg:true},gthread:{pool:'none',need:0,dmg:false},heal:{pool:'ally',need:1,dmg:false},heal2:{pool:'ally',need:2,dmg:false},tatsu:{pool:'enemy',need:2,dmg:true},cold:{pool:'enemy',need:1,dmg:true},thunder:{pool:'none',need:0,dmg:true},smoke:{pool:'ally',need:1,dmg:false},vuln:{pool:'enemy',need:1,dmg:false},silence:{pool:'enemy',need:1,dmg:false},delit:{pool:'enemy',need:1,dmg:false},theal:{pool:'none',need:0,dmg:false},bshock:{pool:'none',need:0,dmg:true},bless:{pool:'none',need:0,dmg:false},clutch:{pool:'enemy',need:1,dmg:false},lava:{pool:'none',need:0,dmg:true,front:true},precis:{pool:'none',need:0,dmg:false,front:true},freeze:{pool:'enemy',need:1,dmg:false},consume:{pool:'enemy',need:1,dmg:true,lim:1},karyu:{pool:'enemy',need:1,dmg:true,lim:1},mantra:{pool:'enemy',need:1,dmg:true,lim:2},punisher:{pool:'enemy',need:1,dmg:true},fulgora:{pool:'enemy',need:2,dmg:true},punk:{pool:'ally',need:1,dmg:true,dual:true},shamble:{pool:'ally',need:1,dmg:false,dual:true},observer:{pool:'enemy',need:1,dmg:false},obskill:{pool:'none',need:0,dmg:true},infuse:{pool:'enemy',need:1,dmg:true},newgen:{pool:'none',need:0,dmg:false},divine:{pool:'enemy',need:1,dmg:true},skywalk:{pool:'enemy',need:1,dmg:true},mouton:{pool:'none',need:0,dmg:true},catcher:{pool:'none',need:0,dmg:true},bajrang:{pool:'enemy',need:1,dmg:true},halve:{pool:'none',need:0,dmg:false},cull:{pool:'none',need:0,dmg:false},guardpt:{pool:'enemy',need:1,dmg:false},diable:{pool:'enemy',need:1,dmg:true},monster:{pool:'none',need:0,dmg:false},ocho:{pool:'enemy',need:1,dmg:true},cien:{pool:'none',need:0,dmg:false},spider:{pool:'none',need:0,dmg:true,front:true},demonio:{pool:'enemy',need:1,dmg:true},cannon:{pool:'enemy',need:1,dmg:true},super:{pool:'none',need:0,dmg:false},repair:{pool:'none',need:0,dmg:false},tank:{pool:'ally',need:1,dmg:false},aubade:{pool:'ally',need:1,dmg:false},revive:{pool:'none',need:0,dmg:false},milky:{pool:'none',need:0,dmg:false},fortune:{pool:'none',need:0,dmg:false},tempo:{pool:'ally',need:1,dmg:false},mirage:{pool:'enemy',need:3,dmg:true},tstrike:{pool:'enemy',need:3,dmg:true},cmd:{pool:'enemy',need:1,dmg:false},iceblock:{pool:'none',need:0,dmg:false},icewave:{pool:'none',need:0,dmg:false},freezing:{pool:'none',need:0,dmg:false},abszero:{pool:'none',need:0,dmg:false},donut:{pool:'none',need:0,dmg:true},mblast:{pool:'none',need:0,dmg:true},mpunch:{pool:'none',need:0,dmg:true,front:true},mrain:{pool:'none',need:0,dmg:true},ryusei:{pool:'enemy',need:2,dmg:true},removal:{pool:'enemy',need:1,dmg:false},selfrem:{pool:'ally',need:1,dmg:false},explode:{pool:'none',need:0,dmg:false},idial:{pool:'enemy',need:1,dmg:true},bomb:{pool:'enemy',need:1,dmg:false},fmk:{pool:'enemy',need:1,dmg:true},jus:{pool:'enemy',need:1,dmg:false},gawara:{pool:'enemy',need:1,dmg:true},ofa:{pool:'none',need:0,dmg:false},callsea:{pool:'none',need:0,dmg:false},lib:{pool:'enemy',need:1,dmg:false},shock:{pool:'none',need:0,dmg:true},hole:{pool:'enemy',need:1,dmg:false},eq:{pool:'none',need:0,dmg:true},yata:{pool:'enemy',need:1,dmg:true},amalow:{pool:'enemy',need:2,dmg:true},tensho:{pool:'enemy',need:1,dmg:true},amahigh:{pool:'enemy',need:2,dmg:true},logia:{pool:'none',need:0,dmg:true},gmanip:{pool:'none',need:0,dmg:false},grepel:{pool:'none',need:0,dmg:true},grev:{pool:'enemy',need:1,dmg:true},garea:{pool:'none',need:0,dmg:true},wthorn:{pool:'none',need:0,dmg:false},tconsume:{pool:'none',need:0,dmg:false},transf:{pool:'none',need:0,dmg:false},hakai:{pool:'none',need:0,dmg:false},boro:{pool:'enemy',need:1,dmg:true},kaifu:{pool:'none',need:0,dmg:false},dd:{pool:'enemy',need:1,dmg:false},shuron:{pool:'none',need:0,dmg:false},dragond:{pool:'none',need:0,dmg:true},rengoku:{pool:'none',need:0,dmg:true},bufb:{pool:'none',need:0,dmg:true},hellmem:{pool:'enemy',need:1,dmg:true},amput:{pool:'ally',need:1,dmg:false},mes:{pool:'ally',need:1,dmg:false},lswap:{pool:'enemy',need:2,dmg:true},kroom:{pool:'none',need:0,dmg:true},gfinal:{pool:'ally',need:1,dmg:false,dual:true},eshake:{pool:'none',need:0,dmg:true},shsmash:{pool:'enemy',need:2,dmg:true},seis:{pool:'enemy',need:2,dmg:true},tect:{pool:'enemy',need:2,dmg:true},manem:{pool:'none',need:0,dmg:true},peerless:{pool:'none',need:0,dmg:true},massacre:{pool:'none',need:0,dmg:false},basher:{pool:'enemy',need:1,dmg:true},dtap:{pool:'none',need:0,dmg:false},critical:{pool:'enemy',need:1,dmg:true},kamaa:{pool:'none',need:0,dmg:false},sandst:{pool:'enemy',need:1,dmg:true},spada:{pool:'enemy',need:2,dmg:true},dryseason:{pool:'none',need:0,dmg:true},dgrande:{pool:'enemy',need:1,dmg:true},doa:{pool:'enemy',need:1,dmg:true},doakill:{pool:'enemy',need:1,dmg:false},kokuto:{pool:'enemy',need:2,dmg:true},yoru:{pool:'enemy',need:1,dmg:true},supreme:{pool:'enemy',need:1,dmg:true},cognac:{pool:'enemy',need:1,dmg:true},napo:{pool:'enemy',need:1,dmg:true},maser:{pool:'enemy',need:1,dmg:true},hela:{pool:'none',need:0,dmg:false},obo:{pool:'enemy',need:1,dmg:false},nheal:{pool:'ally',need:1,dmg:false},ncleanse:{pool:'ally',need:1,dmg:false},nrepos:{pool:'ally',need:2,dmg:false},nappear:{pool:'none',need:0,dmg:false},ndouble:{pool:'ally',need:1,dmg:false},nsmoke:{pool:'ally',need:1,dmg:false},narmor:{pool:'enemy',need:1,dmg:false},ndinner:{pool:'none',need:0,dmg:false},nrevive:{pool:'none',need:0,dmg:false},aging:{pool:'enemy',need:1,dmg:true},zrush:{pool:'none',need:0,dmg:false},sclash:{pool:'enemy',need:1,dmg:false},scontrol:{pool:'enemy',need:1,dmg:true},bheal:{pool:'ally',need:1,dmg:true,dual:true},ymine:{pool:'none',need:0,dmg:false},nmflame:{pool:'none',need:0,dmg:false},nluck:{pool:'none',need:0,dmg:false},npoison:{pool:'enemy',need:1,dmg:false},nfreeze:{pool:'enemy',need:1,dmg:false},nsoul:{pool:'enemy',need:2,dmg:false},nrelife:{pool:'none',need:0,dmg:false},mtrans:{pool:'none',need:0,dmg:false},evol:{pool:'none',need:0,dmg:false},fdest:{pool:'none',need:0,dmg:false},nhaki:{pool:'none',need:0,dmg:false},nbball:{pool:'enemy',need:1,dmg:true},nryuo:{pool:'ally',need:1,dmg:false},kop:{pool:'none',need:0,dmg:false},kopx:{pool:'enemy',need:1,dmg:false},nikyu:{pool:'enemy',need:1,dmg:false},tskip:{pool:'ally',need:1,dmg:false},kpain:{pool:'enemy',need:1,dmg:true},famt:{pool:'none',need:0,dmg:false},hpump:{pool:'ally',need:1,dmg:false},ladyb:{pool:'none',need:0,dmg:true},lgbt:{pool:'ally',need:1,dmg:false},dwink:{pool:'enemy',need:2,dmg:true},lhorm:{pool:'ally',need:1,dmg:false},rfield:{pool:'none',need:0,dmg:false},hofp:{pool:'ally',need:1,dmg:false}};
+CASTS.fpunch={pool:'enemy',need:2,dmg:true};CASTS.fwall={pool:'none',need:0,dmg:false};CASTS.ryuso={pool:'none',need:0,dmg:true,front:true};CASTS.moeru={pool:'none',need:0,dmg:true,front:true};CASTS.femper={pool:'none',need:0,dmg:true};
 Object.assign(CASTS,{dhunt:{pool:'none',need:0,dmg:true},sgaze:{pool:'enemy',need:1,dmg:true},lsick:{pool:'ally',need:1,dmg:true,dual:true},mstealer:{pool:'ally',need:1,dmg:false,dual:true},empt:{pool:'none',need:0,dmg:true}});
 /* ---- Boa Hancock: ตัวช่วยนับ/ล้าง Debuff และติดตามจำนวน Debuff ทั้งเกม ---- */
 function hcDeb(z){
@@ -3472,6 +3486,14 @@ function applyHits(hits,prefix,winner,extra,post){
     texts.push(r.name+(r.refl?' สะท้อน '+r.refl+' กลับ':r.imm?' ภูมิคุ้มกัน':(r.inst?' ถูกประหารทันที':' -'+r.lost+' HP')));
     floats.push([h.ts,h.ti,r.refl?'สะท้อน!':r.imm?'กัน!':(r.inst?'ประหาร!':'-'+r.lost)]);
     if(r.dead)deaths.push([h.ts,h.ti]);
+    /* Sabo · Skull Burner (พาสซีฟ): ใช้สกิล/การ์ดสกิลโดนเป้าหมาย → 50% ติด 20 ดาเมจ 2 เทิร์น (ซ้อนได้) */
+    if(!sbOff&&r.lost>0&&!r.dead&&h.hostile!==false&&!h.by&&(h.via==='skill'||h.via==='card')&&curSrc&&curSrc.s!==h.ts){
+      var sbu=G.fields[curSrc.s]&&G.fields[curSrc.s][curSrc.i];
+      if(sbu&&alive(sbu)&&has(sbu,'sabo')&&tu0&&alive(tu0)&&Math.random()<0.5){
+        G.dots=G.dots||[];G.dots.push({src:sbu,ss:curSrc.s,tgt:tu0,ts:h.ts,dmg:20,heal:0,left:2,fx:'skullb',nm:'Skull Burner (พาสซีฟ)'});
+        texts.push(r.name+' ติด Skull Burner (20 ดาเมจ ×2 เทิร์น)');heals.push([h.ts,h.ti,'Skull Burner!']);
+      }
+    }
   };
   hits.forEach(doHit);extra.forEach(doHit);
   (function(){var grp={},ord=[];evh.forEach(function(e){var k=(e.su?G.fields.p1.indexOf(e.su)+':'+G.fields.p2.indexOf(e.su):'n')+'|'+e.val;if(!grp[k]){grp[k]={src:e.su,val:e.val,cls:e.cls,tgts:[]};ord.push(k)}if(grp[k].tgts.indexOf(e.tu)<0)grp[k].tgts.push(e.tu)});ord.forEach(function(k){evPush(grp[k])})})();
@@ -3701,6 +3723,38 @@ function resolveCast0(p){
     if(!gil.length){msg=pre+' · ไม่มีเป้าหมาย';render()}
     else{var giRun=function(){applyHits(gil,pre,side,'สุ่มดาเมจ 80-280 แยกแต่ละตัว')};
       if(GT_VIDEO){busy=true;playGtFx(function(){busy=false;if(!G||G.over||c.dying)return;giRun()},'galaxyimpact.mp4',!G.ai&&side==='p2')}else giRun()}
+  }else if(fx==='fpunch'){
+    var fpT=p.chosen.map(function(i){return G.fields[foe][i]});
+    applyHits(p.chosen.map(function(i){return {ts:foe,ti:i,dmg:50,via:VIA}}),pre,side,'เป้าหมายติดเผาไหม้ −20 HP ในเทิร์นศัตรู 2 เทิร์น',function(){
+      G.dots=G.dots||[];
+      fpT.forEach(function(z,k){if(z&&!z.dying&&!z.kaifu&&!(z.immLeft>0)){G.dots.push({src:c,ss:side,tgt:z,ts:foe,dmg:20,heal:0,left:2,oT:true,fx:'burn',nm:'Burn (เผาไหม้ · เทิร์นศัตรู)'});floatGood(foe,p.chosen[k],'เผาไหม้!')}});
+    });
+  }else if(fx==='fwall'){
+    G.bless=G.bless||[];G.bless.push({side:side,dl:0,hl:2,hv:20,nm:nm,lab:'Fire Wall'});
+    msg=pre+' · ทีมเรา Heal 20 ต้นเทิร์นเรา (2 เทิร์น)';render();
+    G.fields[side].forEach(function(z,i){if(alive(z))floatGood(side,i,'Fire Wall!')});
+  }else if(fx==='ryuso'){
+    c.smoke=true;
+    applyHits([{ts:foe,ti:p.chosen[0],dmg:45,via:VIA}],pre,side,c.name+' จะ Invisible ในเทิร์นหน้าของศัตรู (2 เทิร์น รวมเทิร์นที่ใช้)');
+  }else if(fx==='moeru'){
+    var mzt=G.fields[foe][p.chosen[0]];
+    applyHits([{ts:foe,ti:p.chosen[0],dmg:45,via:VIA}],pre,side,(mzt?mzt.name:'')+' รับดาเมจ ×2 ต่อถึงเทิร์นหน้าของศัตรู (2 เทิร์น รวมเทิร์นที่ใช้)',function(){
+      if(mzt&&alive(mzt)){wSet(mzt,'dmx',G.turn,G.turn+2);floatGood(foe,p.chosen[0],'ดาเมจ ×2')}
+    });
+  }else if(fx==='femper'){
+    var feB=sabBoost(side)?150:120;
+    var feT=visibleFoes(foe).filter(function(i){return !blockReason(c,foe,i,VIA)});
+    if(!feT.length){msg=pre+' · ไม่มีเป้าหมาย';render()}
+    else{
+      var feU=feT.map(function(i){return G.fields[foe][i]});
+      applyHits(feT.map(function(i){return {ts:foe,ti:i,dmg:feB,via:VIA}}),pre+' ('+feB+' ใส่ศัตรูทุกตัว'+(feB>120?' · มี Ace/Luffy ในทีม':'')+')',side,'',function(){
+        var fk=feU.filter(function(z){return z&&z.dying}).length;
+        if(fk<=0)return;
+        var fh=[];
+        G.fields[side].forEach(function(z,i){if(alive(z)&&!z.gone&&!z.holeUntil){var g=healAt(side,i,50*fk);if(g>0){fh.push(z.name+' +'+g);floatGood(side,i,'+'+g)}}});
+        if(fh.length){msg+=' · Fire Emperors: ศัตรูตาย '+fk+' ตัว → ทีม Heal '+(50*fk)+' ('+fh.join(', ')+')';render()}
+      });
+    }
   }else if(fx==='sparking'){
     var spi=frontFoe(side,p.si,c,VIA),spt=spi>=0?G.fields[foe][spi]:null;
     if(!spt){msg=pre+' · ไม่มีเป้าหมายด้านหน้า';render()}
@@ -4560,7 +4614,7 @@ function blessTick(hits,heals){
   var cur=G.current,keep=[];
   G.bless.forEach(function(b){
     if(b.side===cur){
-      if(b.hl>0){G.fields[cur].forEach(function(z,i){if(alive(z)&&!z.holeUntil&&!z.gone){var g=healAt(cur,i,30);if(g!==0)heals.push([cur,i,g,z.name])}});b.hl--}
+      if(b.hl>0){G.fields[cur].forEach(function(z,i){if(alive(z)&&!z.holeUntil&&!z.gone){var g=healAt(cur,i,b.hv||30);if(g!==0)heals.push([cur,i,g,z.name])}});b.hl--}
     }else if(b.dl>0){
       G.fields[cur].forEach(function(z,i){if(alive(z)&&!z.holeUntil&&!z.gone)hits.push({ts:cur,ti:i,dmg:50,via:'card'})});b.dl--;
     }
@@ -4599,7 +4653,8 @@ function dotTick(){
   blessTick(hits,heals);
   if(!hits.length&&!heals.length)return;
   var extra=heals.map(function(h){return h[2]<0?h[3]+' ไม่รับ heal':h[3]+' +'+h[2]+' HP'}).join(' · ');
-  applyHits(hits,msg?msg:'ผลต่อเนื่อง',G.current,extra,function(){heals.forEach(function(h){if(h[2]>0)floatGood(h[0],h[1],'+'+h[2])})});
+  sbOff=true;
+  try{applyHits(hits,msg?msg:'ผลต่อเนื่อง',G.current,extra,function(){heals.forEach(function(h){if(h[2]>0)floatGood(h[0],h[1],'+'+h[2])})})}finally{sbOff=false}
 }
 function doSwap(){
   var s=G&&G.swap;if(!s||s.state!=='marked'||G.current!==other(s.side))return;
@@ -4749,6 +4804,10 @@ function aiCardCands(hi,si,k,h,c,mv,cost,add){
   var hv=function(a){return a.reduce(function(x,y){return x+y},0)};
   var V=function(j,d){return aiVal(G.fields[F][j],d,vv)};
   var pairs=function(list,f){for(var x=0;x<list.length;x++)for(var y=x+1;y<list.length;y++)add(f(list[x],list[y]),'.'+list[x]+'.'+list[y],cast([list[x],list[y]]))};
+  if(fx==='fpunch'){if(el.length<2)el.forEach(function(j){add(V(j,50)+14-cost,'.'+j,cast([j]))});else pairs(el,function(a,b){return V(a,50)+V(b,50)+28});return}
+  if(fx==='fwall'){var fwv=0;G.fields[S].forEach(function(z){if(alive(z)&&!z.holeUntil&&!z.gone&&!z.noHeal)fwv+=Math.max(0,Math.min(40,z.max-z.hp))});if(fwv>=20&&!(G.bless||[]).some(function(b){return b.side===S&&b.hv===20&&b.hl>0}))add(fwv*0.7-cost,'',cast([]));return}
+  if(fx==='ryuso'||fx==='moeru'){var rf0=G.fields[F][si];if(!alive(rf0)||rf0.hidden||blockReason(c,F,si,vv))return;add(V(si,45)+(fx==='moeru'?14:8)-cost,'',cast([si]));return}
+  if(fx==='femper'){var fed=sabBoost(S)?150:120,fes=visibleFoes(F).filter(function(j){return !blockReason(c,F,j,vv)});if(fes.length)add(hv(fes.map(function(j){return V(j,fed)}))+fes.filter(function(j){return G.fields[F][j].hp<=fed}).length*25-cost,'',cast([]));return}
   if(fx==='dhunt'){var dhv=visibleFoes(F).filter(function(j){return hcDeb(G.fields[F][j])&&!blockReason(c,F,j,vv)});if(dhv.length)add(hv(dhv.map(function(j){return V(j,50)}))+6-cost,'',cast([]));return}
   if(fx==='empt'){trackDebs();var emT=G.dbTot||0,emv=visibleFoes(F).filter(function(j){return !blockReason(c,F,j,vv)});if(emT>0&&emv.length)add(hv(emv.map(function(j){return V(j,10*emT)}))-cost,'',cast([]));return}
   if(fx==='sgaze'){el.forEach(function(j){add(V(j,50)+14-cost,'.'+j,cast([j]))});return}
@@ -5537,7 +5596,7 @@ function decorate(){
       if(c.mark2)list.push(['mark','รับดาเมจ ×'+Math.pow(2,+c.mark2||1)+' ทุกชนิดในเทิร์นนี้ (Presicion Strike)'+((+c.mark2||1)>1?' (ซ้อน '+c.mark2+' ครั้ง)':'')]);
       if(c.locked)list.push(['swap','ถูกสลับตำแหน่ง (Shamble!) ทำอะไรไม่ได้จนกว่าจะกลับที่เดิม']);else if(c.swapMark)list.push(['swap',G.swap&&G.swap.state==='swapped'?'สลับตำแหน่งอยู่ (Shamble!) ทำได้ทุกอย่างตามปกติ จะกลับที่เดิมเมื่อจบเทิร์นหน้าของผู้ใช้สกิล':'ติดสัญลักษณ์สลับตำแหน่ง (Shamble!) จะสลับตอนเริ่มเทิร์นฝ่ายตรงข้าม']);
       (G.dots||[]).forEach(function(d){if(d.tgt===c)list.push(['dot',(d.nm||'สกิล')+' · '+(d.rnd?d.rnd[0]+'–'+d.rnd[1]:d.dmg)+' ดาเมจทุกเทิร์น'+(d.left===Infinity?' จนกว่าจะถูกทำลาย':' อีก '+d.left+' เทิร์น')])});
-      (G.bless||[]).forEach(function(b){if(b.side===side){if(b.hl>0)list.push(['dot','Buddha Bless! · Heal 30 ต้นเทิร์นเรา อีก '+b.hl+' ครั้ง'])}else if(b.dl>0)list.push(['dot','Buddha Bless! · โดน 50 ต้นเทิร์นเรา อีก '+b.dl+' ครั้ง'])});
+      (G.bless||[]).forEach(function(b){if(b.side===side){if(b.hl>0)list.push(['dot',(b.lab||'Buddha Bless!')+' · Heal '+(b.hv||30)+' ต้นเทิร์นเรา อีก '+b.hl+' ครั้ง'])}else if(b.dl>0)list.push(['dot','Buddha Bless! · โดน 50 ต้นเทิร์นเรา อีก '+b.dl+' ครั้ง'])});
       if(isSealed(side,i))list.push(['lock','ถูก Mammoth Stampede ใช้การ์ดสกิลไม่ได้']);
       if(healBlocked(side,i))list.push(['noheal','ไม่รับ heal (Sable: Pesado)']);
       if(G.fields[other(side)].some(function(z){return alive(z)&&has(z,'shanks')}))list.push(['cap','HP ถูกจำกัดไม่เกิน '+SHANK_CAP+' (Conqueror\'s Haki)']);
@@ -5552,6 +5611,7 @@ function decorate(){
       if(has(c,'wb'))list.push(['quake',ICON_LABEL.quake]);
       if(has(c,'marco'))list.push(['immortal',ICON_LABEL.immortal]);
       if(has(c,'mantra'))list.push(['power','Mantra (พาสซีฟ): ใช้การ์ดสกิลแล้วศัตรูทุกตัวโดน 5 ดาเมจ']);
+      if(has(c,'sabo'))list.push(['power','Skull Burner (พาสซีฟ): ใช้สกิลแล้ว 50% ที่เป้าหมายโดน 20 ดาเมจ 2 เทิร์น (รวมเทิร์นศัตรู · ซ้อนได้)']);
       if(has(c,'kaido')&&soloDragon(side))list.push(['dragon',ICON_LABEL.dragon]);
       if(has(c,'jack'))list.push(['seal',ICON_LABEL.seal]);
       if(has(c,'queen')&&(c.qleft===undefined||c.qleft>0))list.push(['arms',ICON_LABEL.arms+' · เหลือ '+(c.qleft===undefined?20:c.qleft)+' เทิร์น']);
