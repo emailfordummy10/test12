@@ -10880,7 +10880,7 @@ function mgHms(ms){var s=Math.max(0,Math.ceil(ms/1000)),h=Math.floor(s/3600),m=M
 function mgTimerText(n,k){var i=mgInfo(n,k);return i.tries>=MG_MAX?'ครั้งเล่นเต็มแล้ว':'ได้เพิ่ม 1 ครั้งใน '+mgHms(i.next)+' · เต็มใน '+mgHms(i.full)}
 function mgImg(file,cls,emo){
  var i=document.createElement('img');i.className=cls||'';i.alt='';i.draggable=false;var t=0;
- i.onerror=function(){if(t++){i.onerror=null;if(cls==='mgBg'){i.remove()}else{var e=E('span',cls,emo||(/fish/.test(file)?'🐟':/chopper/.test(file)?'🦌':/brook/.test(file)?'🎻':'⚔️'));e.style.cssText='display:flex;align-items:center;justify-content:center;font-size:56px;aspect-ratio:1';if(i.parentNode)i.replaceWith(e)}return}try{i.src=sbPub('shop',file)}catch(e){}};i.src=file;return i;
+ i.onerror=function(){if(t++){i.onerror=null;if(cls==='mgBg'){i.remove()}else{var e=E('span',cls,emo||(/fish/.test(file)?'🐟':/chopper/.test(file)?'🦌':/brook/.test(file)?'🎻':/slot/.test(file)?'🎰':'⚔️'));e.style.cssText='display:flex;align-items:center;justify-content:center;font-size:56px;aspect-ratio:1';if(i.parentNode)i.replaceWith(e)}return}try{i.src=sbPub('shop',file)}catch(e){}};i.src=file;return i;
 }
 var mgCss=document.createElement('style');
 mgCss.textContent='#mgPage{position:fixed;inset:0;z-index:96;background:#0b1115 center/cover no-repeat;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none;font-family:inherit;color:#fff}'+
@@ -10915,20 +10915,110 @@ function drawMini(){
  var hd=E('div','qkHd');hd.appendChild(E('h2','','มินิเกม'));
  var x=E('button','qkX','✕');x.type='button';x.setAttribute('aria-label','ปิด');x.addEventListener('click',function(){MG.bg.hidden=true;mgStopTick()});hd.appendChild(x);bx.appendChild(hd);
  var grid=E('div','shGrid2');bx.appendChild(grid);
- var GAMES=[{k:'mg',name:'Zoro Slash',img:'zoro_minigame.png',go:openZoroGame},{k:'mf',name:'Usopp Fishing',img:'fishing_minigame.png',go:openFishGame},{k:'mb',name:'Brook Concert',img:'brook_minigame.png',go:openBrookGame},{k:'mc',name:'Chopper Potion',img:'chopper_minigame.png',go:openChopperGame}];
+ var GAMES=[{k:'mg',name:'Zoro Slash',img:'zoro_minigame.png',go:openZoroGame},{k:'mf',name:'Usopp Fishing',img:'fishing_minigame.png',go:openFishGame},{k:'mb',name:'Brook Concert',img:'brook_minigame.png',go:openBrookGame},{k:'mc',name:'Chopper Potion',img:'chopper_minigame.png',go:openChopperGame},{k:'ms',name:'One Piece Casino',img:'slot_minigame.png',go:openSlotGame}];
  var prs=[],tms=[];
  GAMES.forEach(function(g){
   var c=document.createElement('button');c.type='button';c.className='shCell';c.setAttribute('aria-label',g.name+' · เล่นมินิเกม');
   c.appendChild(mgImg(g.img,'shImg'));c.appendChild(E('b','',g.name));
-  var pr=E('span','pr',mgInfo(n,g.k).tries+'/'+MG_MAX+' ครั้ง');c.appendChild(pr);prs.push(pr);
+  var pr=E('span','pr',mgPr(n,g));c.appendChild(pr);prs.push(pr);
   c.addEventListener('click',function(){
    if(!me()){toast('ต้องเข้าสู่ระบบก่อน','Guest เล่นมินิเกมไม่ได้');return}
    MG.bg.hidden=true;mgStopTick();g.go(me());
   });
   grid.appendChild(c);
  });
- mgStopTick();mgTick=setInterval(function(){if(MG.bg.hidden){mgStopTick();return}var nn=me();GAMES.forEach(function(g,i){prs[i].textContent=mgInfo(nn,g.k).tries+'/'+MG_MAX+' ครั้ง'})},1000);
+ mgStopTick();mgTick=setInterval(function(){if(MG.bg.hidden){mgStopTick();return}var nn=me();GAMES.forEach(function(g,i){prs[i].textContent=mgPr(nn,g)})},1000);
 }
+/* ===== มินิเกม: One Piece Casino (สล็อต) =====
+   - รอบฟรี 10 รอบ เติมเต็มใน 3 ชม. (คีย์ ms · ใช้ MG_MAX/MG_REGEN เดียวกับมินิเกมอื่น) · รอบฟรีหมดแล้วใช้ "ตั๋วสล็อต" (คีย์ st) 1 ใบ = 10 รอบ
+     รอบที่เหลือจากตั๋วที่เปิดแล้วเก็บไว้ที่คีย์ ss (ปิดเกมแล้วไม่หาย) · ลำดับที่หัก: รอบฟรี → รอบเหลือจากตั๋ว → ตั๋วใบใหม่
+   - ตัวเกมอยู่ในไฟล์แยก slot_casino.html แสดงใน iframe และคุยกับเกมหลักผ่าน window.SLOT_WALLET · รางวัลเป็นเบรีเข้ากระเป๋า cdCoins ทันทีที่ได้ผลแต่ละรอบ */
+var SL_FILE='slot_casino.html',SL_TK=10;
+var slData0=data;data=function(r){var o=slData0(r);r=r||{};o.ms=+r.ms>0?Math.floor(+r.ms):0;o.st=Math.max(0,Math.floor(+r.st)||0);o.ss=Math.max(0,Math.min(999,Math.floor(+r.ss)||0));return o};
+var slMerge0=merge;merge=function(loc,base,rem){var o=slMerge0(loc,base,rem);
+  o.ms=Math.max(o.ms||0,(loc&&loc.ms)||0);
+  o.st=Math.max(0,(o.st||0)+((loc&&loc.st)||0)-((base&&base.st)||0));
+  o.ss=Math.max(0,Math.min(999,(o.ss||0)+((loc&&loc.ss)||0)-((base&&base.ss)||0)));
+  return o};
+var slCss=document.createElement('style');
+slCss.textContent='#slPage{position:fixed;inset:0;z-index:96;display:flex;flex-direction:column;background:linear-gradient(#2a7de1,#0b2d6b 60%,#06214f);padding:env(safe-area-inset-top,0px) 0 env(safe-area-inset-bottom,0px);box-sizing:border-box}'+
+'#slPage iframe{flex:1;min-height:0;width:100%;border:0;display:block;background:transparent}'+
+'#slPage .slMsg{position:absolute;inset:0;z-index:2;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:24px;text-align:center;color:#fff;font:700 15px/1.5 var(--f-display,inherit);background:#06214fe8}#slPage .slMsg .qsBtn{width:min(260px,100%)}#slPage .slMsg .sub{font-size:12px;font-weight:400;opacity:.85}';
+document.head.appendChild(slCss);
+function mgPr(n,g){return mgInfo(n,g.k).tries+'/'+MG_MAX+' ครั้ง'+(g.k==='ms'?' · 🎫'+Math.max(0,(n&&rec(n).st)||0):'')}
+function openSlotGame(n){
+  if(!online())return;
+  var pg=document.createElement('div');pg.id='slPage';
+  var fr=document.createElement('iframe');fr.title='One Piece Casino';
+  var alive=true,dropped=false,poll=0,msg=null,t0=0;
+  function rc(){Q=load();return rec(n)}
+  function quota(){var i=mgInfo(n,'ms');return {tries:i.tries,next:i.next,full:i.full,max:MG_MAX}}
+  function close(){
+    if(!alive)return;alive=false;clearInterval(poll);
+    try{delete window.SLOT_WALLET}catch(e){window.SLOT_WALLET=undefined}
+    pg.remove();MG.bg.hidden=false;drawMini();
+  }
+  window.SLOT_WALLET={
+    getBeri:function(){return window.cdCoins.get(n)},
+    addBeri:function(a){a=Math.floor(+a)||0;if(a<=0)return 0;var ok=0;try{ok=window.cdCoins.add(n,a,'มินิเกม One Piece Casino')}catch(e){}if(!ok)toast('ให้รางวัลไม่สำเร็จ','ลองใหม่ภายหลัง');return ok},
+    getTickets:function(){return Math.max(0,rec(n).st||0)},
+    addTickets:function(d){d=Math.floor(+d)||0;if(!d)return;var m=rc();m.st=Math.max(0,(m.st||0)+d);note(n,(d>0?'ได้รับ':'ใช้')+'ตั๋วสล็อต '+Math.abs(d)+' ใบ (เหลือ '+m.st+' ใบ)');store()},
+    getQuota:quota,
+    spinsLeft:function(){return quota().tries+Math.max(0,rec(n).ss||0)},
+    canSpin:function(){var m=rec(n);return quota().tries>0||(m.ss||0)>0||(m.st||0)>0},
+    useSpin:function(){
+      var m=rc(),src='';
+      if(quota().tries>0){m.ms=Math.max(m.ms||0,Date.now())+MG_REGEN;src='free'}
+      else if((m.ss||0)>0){m.ss--;src='paid'}
+      else if((m.st||0)>0){m.st--;m.ss=SL_TK-1;src='ticket';note(n,'ใช้ตั๋วสล็อต 1 ใบ (เหลือ '+m.st+' ใบ)')}
+      else return '';
+      store();
+      if(!dropped){dropped=true;dcDrop(n,'mini')}
+      return src;
+    },
+    onClose:function(){setTimeout(close,0)}
+  };
+  function ready(){try{return !!(fr.contentWindow&&fr.contentWindow.__slotReady)}catch(e){return false}}
+  function linked(){try{return !!fr.contentWindow.__slotWallet()}catch(e){return false}}
+  function fail(why){
+    if(!alive||msg)return;clearInterval(poll);
+    msg=E('div','slMsg');msg.appendChild(E('div','','โหลดเกมสล็อตไม่สำเร็จ'));
+    msg.appendChild(E('div','sub',why));
+    msg.appendChild(btn('qsBtn go','ลองใหม่',load2));msg.appendChild(btn('qsBtn','กลับ',close));
+    pg.appendChild(msg);
+  }
+  function load2(){
+    if(msg){msg.remove();msg=null}
+    t0=Date.now();clearInterval(poll);
+    fr.src=SL_FILE;
+    poll=setInterval(function(){
+      if(!alive){clearInterval(poll);return}
+      if(ready()){clearInterval(poll);if(!linked())fail('เชื่อมกระเป๋าเบรี/ตั๋วกับเกมไม่สำเร็จ ต้องเปิดเว็บผ่านเซิร์ฟเวอร์เดียวกับไฟล์ '+SL_FILE);return}
+      if(Date.now()-t0>30000)fail('ไม่พบไฟล์ '+SL_FILE+' หรืออินเทอร์เน็ตช้าเกินไป · ตรวจว่าอัปโหลดไว้โฟลเดอร์เดียวกับ index.html แล้ว');
+    },300);
+  }
+  fr.addEventListener('load',function(){setTimeout(function(){if(alive&&!msg&&!ready())fail('ไม่พบไฟล์ '+SL_FILE+' · ตรวจว่าอัปโหลดไว้โฟลเดอร์เดียวกับ index.html แล้ว')},500)});
+  pg.appendChild(fr);document.body.appendChild(pg);
+  load2();
+}
+/* ตั๋วสล็อตในคลัง */
+var slBag0=bag;bag=function(n,wrap){
+  slBag0(n,wrap);
+  var m=rec(n),k=m.st||0,s=m.ss||0;if(k<1&&s<1)return;
+  Array.prototype.slice.call(wrap.querySelectorAll('p.pfNote')).forEach(function(p){if(/^คลังยังว่าง/.test(p.textContent.trim()))p.remove()});
+  var grid=wrap.querySelector('.bagGrid');
+  if(!grid){grid=E('div','shGrid2 bagGrid');var det=wrap.querySelector('details.pfDet');if(det)wrap.insertBefore(grid,det);else wrap.appendChild(grid)}
+  var c=document.createElement('button');c.type='button';c.className='shCell';c.setAttribute('aria-label','ตั๋วสล็อต · มี '+k+' ใบ');
+  c.appendChild(mgImg('slot_ticket.png','shImg','🎫'));
+  c.appendChild(E('b','','ตั๋วสล็อต'));c.appendChild(E('span','own','มี '+k+' ใบ'+(s?' · เหลือ '+s+' รอบ':'')));
+  c.addEventListener('click',function(){
+    var ov=E('div','rlBg shPop'),mm=rec(n);
+    ov.appendChild(E('b','','ตั๋วสล็อต'));ov.appendChild(E('span','sub','มี '+(mm.st||0)+' ใบ'+((mm.ss||0)?' · เหลืออีก '+mm.ss+' รอบจากตั๋วที่เปิดไว้':'')));
+    ov.appendChild(E('span','sub','ใช้หยอดเล่น One Piece Casino ในมินิเกม · 1 ใบ = หมุน '+SL_TK+' รอบ · ระบบใช้รอบฟรี ('+MG_MAX+' รอบ/3 ชม.) ก่อน หมดแล้วจึงใช้ตั๋ว'));
+    ov.appendChild(btn('qsBtn go','กลับ',function(){ov.remove()}));document.body.appendChild(ov);
+  });
+  grid.appendChild(c);
+};
 function openZoroGame(n){
  var pg=document.createElement('div');pg.id='mgPage';
  var bgi=mgImg('zoro_minigame_location.png','mgBg');pg.style.background='linear-gradient(#1b3a2a,#0b1115)';
@@ -12438,6 +12528,12 @@ function dcDrop(n,kind){
   /* 1 รอบ/1 เกม = สุ่มได้ครั้งเดียว: ถ้าถูกเรียกซ้ำภายใน 4 วินาที (ครั้งเดียวกัน) จะไม่สุ่ม/ไม่ให้ซ้ำ · ได้สูงสุด DC_CFG.qty (2) ชิ้นต่อครั้ง */
   var now=Date.now(),lg=window.__dcLast||(window.__dcLast={}),lk=n+'|'+kind;
   if(now-(lg[lk]||0)<4000)return;lg[lk]=now;
+  /* ตั๋วสล็อต: ดรอปจากเกมเดียวกับ Double Coin ด้วยโอกาสเท่ากัน (สุ่มแยกกัน) · ได้ครั้งละ 1 ใบ เข้าคลังทันที ไม่จำกัดจำนวน */
+  if(Math.random()<(kind==='rank'?DC_CFG.rank:DC_CFG.mini)){
+   var sm=rec(n);sm.st=Math.max(0,(sm.st||0)+1);
+   note(n,'ได้รับตั๋วสล็อต x1 ('+(kind==='rank'?'Rank Match':'มินิเกม')+') · มี '+sm.st+' ใบ');store();
+   try{toast('🎫 ได้ตั๋วสล็อต x1','เก็บไว้ในคลัง · ใช้เล่น One Piece Casino ในมินิเกม')}catch(e){}
+  }
   if(Math.random()>=(kind==='rank'?DC_CFG.rank:DC_CFG.mini))return;
   var m=rec(n);m.dcp=Math.min(DC_CAP,dcN(m,'dcp')+DC_CFG.qty);
   note(n,'ได้รับ Double Coin x'+DC_CFG.qty+' ('+(kind==='rank'?'Rank Match':'มินิเกม')+') · รอกดรับที่ 📒');store();
@@ -12539,7 +12635,8 @@ function dvItems(n){
  L.push({name:CHEST+' (กล่องหลัก)',unit:'กล่อง',img:function(){return chestImg()},max:9999,own:function(){return rec(n).chest||0},add:function(q){rec(n).chest=Math.max(0,(rec(n).chest||0)+q);return 1}});
  try{shopItems().forEach(function(it){L.push({name:it.name,unit:'กล่อง',img:function(){var i=document.createElement('img');i.className='shImg';i.alt='';i.src=it.src();return i},max:9999,own:function(){return it.owned(n)},add:function(q){it.add(n,q);return 1}})})}catch(e){}
  L.push({name:'Lucky Ticket x4',unit:'ใบ',img:function(){return mgImg('lucky_ticket.png','shImg','🎫')},max:9999,own:function(){return rec(n).lt||0},add:function(q){rec(n).lt=Math.max(0,(rec(n).lt||0)+q);return 1}});
- L.push({name:'Double Coin',unit:'ชิ้น',img:function(){return mgImg('doublecoin.png','shImg','🪙')},max:DC_CAP,own:function(){return dcN(rec(n),'dch')},add:function(q){var m=rec(n);m.dch=Math.min(DC_CAP,Math.max(0,dcN(m,'dch')+q));return 1}});
+ L.push({name:'ตั๋วสล็อต',unit:'ใบ',img:function(){return mgImg('slot_ticket.png','shImg','🎫')},max:9999,own:function(){return rec(n).st||0},add:function(q){rec(n).st=Math.max(0,(rec(n).st||0)+q);return 1}});
+  L.push({name:'Double Coin',unit:'ชิ้น',img:function(){return mgImg('doublecoin.png','shImg','🪙')},max:DC_CAP,own:function(){return dcN(rec(n),'dch')},add:function(q){var m=rec(n);m.dch=Math.min(DC_CAP,Math.max(0,dcN(m,'dch')+q));return 1}});
  ['gold','silver'].forEach(function(k){L.push({name:EV[k].name,unit:'ชิ้น',img:function(){return scrapImg(k,'shImg')},max:99999,own:function(){return scN(n,k)},add:function(q){scAdd(n,k,q);return 1}})});
  return L;
 }
