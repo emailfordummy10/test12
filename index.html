@@ -9057,6 +9057,11 @@ var BOXES=[
  {s:'luffy_wantedpaper',p:0.005},{s:'nami_limited',p:0.01},{s:'luffy_nightmare_rare',p:0.015},{s:'scrap_gold_2',p:0.02},{s:'scrap_gold_1',p:0.03},{s:'scrap_silver_2',p:0.05},{s:'scrap_silver_1',p:0.08}]},
 {id:'robin',name:'Nico Robin Mystic Box',img:'robin_box.png',price:5000,sale:true,until:Date.UTC(2026,11,21,16,59,59,999),tiers:[
  {s:'nico_robin_mystical',p:0.001},{s:'edward_newgate_epic',p:0.015},{s:'sanji_epic',p:0.015},{s:'scrap_gold_2',p:0.035},{s:'scrap_gold_1',p:0.05},{s:'scrap_silver_2',p:0.065},{s:'scrap_silver_1',p:0.08}]},
+{id:'mihawk',name:'Mihawk Mystic Box',img:'mihawk_box.png',price:5000,sale:true,until:Date.UTC(2026,11,22,16,59,59,999),tiers:[
+ {s:'dracule_mihawk_mystical',p:0.0005},{s:'nami_rare2',p:0.015},{s:'franky_epic',p:0.02},{s:'scrap_gold_2',p:0.035},{s:'scrap_gold_1',p:0.05},{s:'scrap_silver_2',p:0.065},{s:'scrap_silver_1',p:0.08}]},
+{id:'allskin',name:'OP - All skin Box',img:'opu_all_skin_box.png',price:1000,sale:true,dupTxt:'ถ้าได้สกินที่มีอยู่แล้ว แปลงเป็นเบรี: Epic 3,000 · Rare 5,000 · Legendary 100,000 · Limited 100,000 · Mystical 500,000',until:Date.UTC(2026,11,30,16,59,59,999),tiers:[
+ {s:'grp_mystical',p:0.0001},{s:'grp_limited',p:0.0005},{s:'grp_legendary',p:0.001},{s:'grp_rare',p:0.005},{s:'grp_epic',p:0.01},
+ {s:'scrap_gold_2',p:0.035},{s:'scrap_gold_1',p:0.05},{s:'scrap_silver_2',p:0.065},{s:'scrap_silver_1',p:0.08}]},
 {id:'test',name:'Test',img:'zoro_treasure.png',price:2000,noMoney:true,tiers:[
  {s:'luffy_limited1',p:1}]}];
 var SKX={
@@ -9079,6 +9084,14 @@ var SKX={
  nico_robin_mystical:{n:'Nico Robin Mystical',c:'#ff4dd8',t:'Mystic',rb:1},
  edward_newgate_epic:{n:'Edward Newgate Epic',c:'#c04bff',t:'Epic'},
  sanji_epic:{n:'Sanji Epic',c:'#c04bff',t:'Epic'},
+ dracule_mihawk_mystical:{n:'Dracule Mihawk Mystical',c:'#ff4dd8',t:'Mystic',rb:1},
+ nami_rare2:{n:'Nami Rare2',c:'#4b8bff',t:'หายาก'},
+ franky_epic:{n:'Franky Epic',c:'#c04bff',t:'Epic'},
+ grp_mystical:{n:'สกินระดับ Mystical (สุ่ม 1 ใบ)',c:'#ff4dd8',t:'Mystic',rb:1,g:'mystical'},
+ grp_limited:{n:'สกินระดับ Limited (สุ่ม 1 ใบ)',c:'#ff3d6e',t:'ลิมิเต็ด',g:'limited'},
+ grp_legendary:{n:'สกินระดับ Legendary (สุ่ม 1 ใบ)',c:'#ffd700',t:'ตำนาน',g:'legendary'},
+ grp_rare:{n:'สกินระดับ Rare (สุ่ม 1 ใบ)',c:'#4b8bff',t:'หายาก',g:'rare'},
+ grp_epic:{n:'สกินระดับ Epic (สุ่ม 1 ใบ)',c:'#c04bff',t:'Epic',g:'epic'},
  scrap_gold_2:{n:'Golden Scraps x2',c:'#ffd34d',t:'Scraps',sc:'gold',q:2},
  scrap_gold_1:{n:'Golden Scraps x1',c:'#ffd34d',t:'Scraps',sc:'gold',q:1},
  scrap_silver_2:{n:'Silver Scraps x2',c:'#cfd8e3',t:'Scraps',sc:'silver',q:2},
@@ -9171,7 +9184,7 @@ function previewBox(n,box){
  var ov=E('div','rlBg'),m=n?rec(n):{};
  ov.appendChild(E('b','',box.name));ov.appendChild(boxImg(box));ov.appendChild(E('span','','ของในกล่องนี้'));
  ov.appendChild(prizeRows(boxPrizes(box)));
- ov.appendChild(E('span','','ถ้าได้สกินที่มีอยู่แล้ว: โอกาสดรอป 1.5% ลงไปได้ 100,000 เบรี · สูงกว่านั้นได้ 50,000 เบรี'));
+ ov.appendChild(E('span','',box.dupTxt||'ถ้าได้สกินที่มีอยู่แล้ว: โอกาสดรอป 1.5% ลงไปได้ 100,000 เบรี · สูงกว่านั้นได้ 50,000 เบรี'));
  if(n&&(bxMap(m)[box.id]||0)>0)ov.appendChild(btn('qsBtn go','เปิดกล่อง (มี '+bxMap(m)[box.id]+')',function(){ov.remove();openBox(n,box)}));
  ov.appendChild(btn('qsBtn','กลับ',function(){ov.remove()}));
  document.body.appendChild(ov);
@@ -9256,7 +9269,7 @@ function shopItems(){
   add:function(n,q){rec(n).chest=(rec(n).chest||0)+q},
   open:function(n){openChest(n)}}];
  BOXES.forEach(function(box){
-  l.push({name:box.name,price:box.price,sale:box.sale===true&&(!box.until||Date.now()<=box.until),until:box.until||0,prizes:boxPrizes(box),
+  l.push({box:box,name:box.name,price:box.price,sale:box.sale===true&&(!box.until||Date.now()<=box.until),until:box.until||0,prizes:boxPrizes(box),
    src:function(){return sbPub(box.dir||'shop',box.img)},dir:box.dir||'shop',file:box.img,
    owned:function(n){return bxMap(rec(n))[box.id]||0},
    add:function(n,q){var b=bxMap(rec(n));b[box.id]=(b[box.id]||0)+q},
@@ -9276,7 +9289,7 @@ function shopPop(n,it){
   if(it.until){ov.appendChild(E('span','cdEnd','ขายถึง '+cdThai(it.until)))}
   ov.appendChild(E('span','sub','ของในกล่องนี้'));
   ov.appendChild(prizeRows(it.prizes));
-  ov.appendChild(E('span','sub','ถ้าได้สกินที่มีอยู่แล้ว: โอกาสดรอป 1.5% ลงไปได้ 100,000 เบรี · สูงกว่านั้นได้ 50,000 เบรี'));
+  ov.appendChild(E('span','sub',(it.box&&it.box.dupTxt)||'ถ้าได้สกินที่มีอยู่แล้ว: โอกาสดรอป 1.5% ลงไปได้ 100,000 เบรี · สูงกว่านั้นได้ 50,000 เบรี'));
   var inp=document.createElement('input');inp.type='number';inp.inputMode='numeric';inp.min='1';inp.max='99';inp.step='1';inp.value='1';inp.className='shIn';inp.setAttribute('aria-label','จำนวนที่ซื้อ');
   function getQ(){var v=Math.floor(+inp.value);return isFinite(v)&&v>=1?Math.min(99,v):0}
   var buy=btn('qsBtn go','',function(){
@@ -9331,7 +9344,7 @@ function invPop(n,it){
  ov.appendChild(E('span','sub','มี '+own+' กล่อง'));
  ov.appendChild(E('span','sub','ของในกล่องนี้'));
  ov.appendChild(prizeRows(it.prizes));
- ov.appendChild(E('span','sub','ถ้าได้สกินที่มีอยู่แล้ว: โอกาสดรอป 1.5% ลงไปได้ 100,000 เบรี · สูงกว่านั้นได้ 50,000 เบรี'));
+ ov.appendChild(E('span','sub',(it.box&&it.box.dupTxt)||'ถ้าได้สกินที่มีอยู่แล้ว: โอกาสดรอป 1.5% ลงไปได้ 100,000 เบรี · สูงกว่านั้นได้ 50,000 เบรี'));
  if(own>0)ov.appendChild(btn('qsBtn go','เปิดกล่อง',function(){ov.remove();it.open(n)}));
  ov.appendChild(btn('qsBtn','กลับ',function(){ov.remove()}));
  document.body.appendChild(ov);
@@ -9620,8 +9633,7 @@ function dqHeal(){
   var m=rec(n),d=m&&m.dq;if(!d||!d.got||!Array.isArray(d.q))return;
   d.q.forEach(function(q){
    if(!d.got[q.id]||!q.rw)return;
-   if(q.rw.t==='skin'&&!q.rw.f&&SKN.at){ /* รับไปแล้วแต่ยังไม่ได้ล็อกชื่อไฟล์: ใช้สกินที่โชว์เป็นรางวัลอยู่ตอนนี้ (สูตรเดียวกับ resolveRw) */
-    var pl=skinPool(n);if(pl.length){q.rw.f=pl[(+q.rw.s||0)%pl.length];ch=true}}
+   /* ไม่เดาสกินเอง: มอบเฉพาะเมื่อมีชื่อไฟล์ที่บันทึกไว้ตอนรับจริงเท่านั้น */
    if(q.rw.t==='skin'&&q.rw.f){var st=skStemOfFile(q.rw.f);m.dsk=m.dsk||{};if(!m.dsk[st]){m.dsk[st]=1;ch=true;sk=true}}
    else if(q.rw.t==='frame'&&q.rw.id){m.dfr=m.dfr||{};if(!m.dfr[q.rw.id]){m.dfr[q.rw.id]=1;ch=true}
     try{var pr=P.p[n];if(pr&&pr.own&&pr.own.frames.indexOf(q.rw.id)<0){pr.own.frames.push(q.rw.id);save()}}catch(e){}}
@@ -9644,7 +9656,7 @@ function claimDq(n,q){
   label='กรอบ '+rw.id.replace(/_/g,' ');
  }else if(rw.t==='skin'){
   m.dsk=m.dsk||{};m.dsk[skStemOfFile(rw.f)]=1;
-  label='สกิน '+stripExt(rw.f);
+  label='สกิน '+stripExt(rw.f)+' (ไปกดรับที่ 📒 บันทึกการใช้จ่ายและรางวัล)';
   try{window.dispatchEvent(new Event('cd-skins'))}catch(e){}
  }
  m.dq.got[q.id]=1;note(n,'รับรางวัลภารกิจรายวัน: '+label);store();
@@ -10108,6 +10120,139 @@ window.__openLedger=function(){
  drawLedger();LG.bg.hidden=false;
 };
 document.addEventListener('keydown',function(e){if(e.key==='Escape')LG.bg.hidden=true});
+/* ===== สกินที่ได้จากการสุ่ม (ภารกิจรายวัน / กล่องสุ่ม / Lucky All Skins) ต้องกดรับที่หน้า 📒 บันทึกการใช้จ่ายและรางวัลก่อน จึงจะใช้ได้ ===== */
+var csData0=data;data=function(r){var o=csData0(r);r=r||{};var c={};if(r.csk&&typeof r.csk==='object')Object.keys(r.csk).forEach(function(k){if(r.csk[k])c[k]=1});o.csk=c;return o};
+var csMerge0=merge;merge=function(loc,base,rem){var o=csMerge0(loc,base,rem),c={};Object.keys(o.csk||{}).concat(Object.keys((loc&&loc.csk)||{})).forEach(function(k){c[k]=1});o.csk=c;return o};
+var CS_FIXED=null;
+function csStem(k){return skStemOfFile(k+'.png')}
+function csFixed(){
+ if(CS_FIXED)return CS_FIXED;var o={};
+ ['usopp_epic','god_enel_epic','nami_legendary','sanji_legendary','nico_robin_rare'].forEach(function(k){o[csStem(k)]=1}); /* รางวัลที่ไม่ใช่การสุ่ม: ล็อกอินรายวัน · แลกอีเวนต์ */
+ try{EV.rw.forEach(function(r){o[csStem(r.id)]=1})}catch(e){}
+ try{LR_REW.forEach(function(r){if(r.id)o[csStem(r.id)]=1})}catch(e){}
+ return CS_FIXED=o;
+}
+function csHas(m,st){return ['dsk','sk'].some(function(f){var s=m[f];return s&&typeof s==='object'&&Object.keys(s).some(function(k){return s[k]&&csStem(k)===st})})}
+function needsClaim(n,st){
+ if(!n||!st)return false;var m=rec(n);if(!m)return false;
+ return csHas(m,st)&&!csFixed()[st]&&!(m.csk&&m.csk[st]);
+}
+function csPending(n){
+ var m=n&&rec(n);if(!m)return [];var o={};
+ ['dsk','sk'].forEach(function(f){var s=m[f];if(s&&typeof s==='object')Object.keys(s).forEach(function(k){if(s[k]){var st=csStem(k);if(needsClaim(n,st))o[st]=1}})});
+ return Object.keys(o).sort();
+}
+function csName(st){var f=SKN.list.filter(function(x){return skStemOfFile(x)===st})[0];return f?stripExt(f):st}
+var csSkin0=skinOk;skinOk=function(n,f){if(n&&needsClaim(n,skStemOfFile(f)))return false;return csSkin0(n,f)};
+var csPool0=skinPool;skinPool=function(n){return csPool0(n).filter(function(f){return !needsClaim(n,skStemOfFile(f))})};
+function csClaim(n,sts){
+ if(!online())return;Q=load();
+ var m=rec(n),names=[];m.csk=m.csk||{};
+ sts.forEach(function(st){if(csHas(m,st)&&!m.csk[st]){m.csk[st]=1;names.push(csName(st))}});
+ if(!names.length){drawLedger();return}
+ note(n,'กดรับสกิน: '+names.join(', '));store();
+ try{window.dispatchEvent(new Event('cd-skins'))}catch(e){}
+ toast('🎁 รับสกินแล้ว',names.length>1?names.length+' สกิน':names[0]);
+ drawLedger();csDot();
+}
+var csLedger0=drawLedger;drawLedger=function(){
+ csLedger0();var n=me();if(!n)return;
+ var bx=LG.bx,wrap=bx.children[1],list=csPending(n),sec=E('div');
+ sec.style.cssText='margin:0 0 14px;padding:0 0 10px;border-bottom:1px dashed var(--line)';
+ sec.appendChild(E('b','','🎁 สกินที่รอกดรับ'+(list.length?' ('+list.length+')':'')));
+ sec.appendChild(E('p','pfNote',list.length?'สกินที่ได้จากการสุ่มต้องกดรับที่นี่ก่อน จึงจะสวมใส่ได้':'ไม่มีสกินที่รอกดรับ'));
+ if(list.length>1){var all=E('button','qsBtn go','รับทั้งหมด ('+list.length+')');all.type='button';all.addEventListener('click',function(){csClaim(n,list)});sec.appendChild(all)}
+ list.forEach(function(st){
+  var row=E('div','qsRow');row.style.cssText='display:flex;align-items:center;gap:10px';
+  var im=prizeImg(st);im.style.cssText='width:44px;height:58px;object-fit:cover;border-radius:6px;flex:none';row.appendChild(im);
+  var nm=E('div','qsTask',csName(st));nm.style.flex='1';row.appendChild(nm);
+  var b=E('button','qsBtn go','รับ');b.type='button';b.addEventListener('click',function(){csClaim(n,[st])});row.appendChild(b);
+  sec.appendChild(row);
+ });
+ bx.insertBefore(sec,wrap||null);
+};
+var csSkMod0=drawSkinModal;drawSkinModal=function(){
+ csSkMod0();if(!skCur)return;
+ var n=invName,list=skFor(skCur),btns=skPanel.querySelectorAll('.skOpt');
+ list.forEach(function(k,i){var b=btns[i+1];if(b&&needsClaim(n,skStemOfFile(k.file))){var s=b.querySelector('small');if(s)s.textContent='🔒 กดรับที่ 📒 ก่อน'}});
+};
+var csLast=null,csLastN='';
+function csDot(){
+ var n=me(),c=n?csPending(n).length:0,b=document.getElementById('lgBtn');
+ if(b){var d=b.querySelector('.lgDotP');if(c&&!d){d=document.createElement('i');d.className='lgDotP';b.appendChild(d)}else if(!c&&d)d.remove()}
+ if(n!==csLastN){csLastN=n;csLast=c}
+ else{if(csLast!==null&&c>csLast){try{toast('🎁 ได้สกินใหม่','ไปกดรับที่ 📒 บันทึกการใช้จ่ายและรางวัล')}catch(e){}}csLast=c}
+}
+var csCss=document.createElement('style');
+csCss.textContent='.lgDotP{position:absolute;top:3px;right:3px;width:10px;height:10px;border-radius:50%;background:#e5594f;border:1px solid #fff}';
+document.head.appendChild(csCss);
+/* ===== ล็อกสกินระดับ legendary / mystic(al) / limited / illustrator ของผู้เล่นที่กำหนด (ชั่วคราว) =====
+   แก้รายชื่อได้ที่ LK_RULES · ok = สกินที่ยกเว้น (ใช้ได้ตามปกติ) · ลบชื่อออกจากรายการเพื่อปลดล็อก */
+var LK_RULES={jak:{},jek:{ok:['nico_robin_mystical','nico_robin_mystic']},heekuytad:{}};
+var LK_RE=/legendary|mystic|limited|illustrator/;
+function lkIs(n,st){var r=n&&LK_RULES[String(n).toLowerCase().trim()];if(!r||!st||!LK_RE.test(st))return false;return !(r.ok&&r.ok.indexOf(st)>=0)}
+var lkSkin0=skinOk;skinOk=function(n,f){if(lkIs(n,skStemOfFile(f)))return false;return lkSkin0(n,f)};
+var lkPend0=csPending;csPending=function(n){return lkPend0(n).filter(function(st){return !lkIs(n,st)})};
+var lkPool0=skinPool;skinPool=function(n){return lkPool0(n).filter(function(f){return !lkIs(n,skStemOfFile(f))})};
+var lkMod0=drawSkinModal;drawSkinModal=function(){
+ lkMod0();if(!skCur)return;
+ var list=skFor(skCur),btns=skPanel.querySelectorAll('.skOpt');
+ list.forEach(function(k,i){var b=btns[i+1];if(b&&lkIs(invName,skStemOfFile(k.file))){var s=b.querySelector('small');if(s)s.textContent='🔒 ถูกล็อก'}});
+};
+/* ===== OP - All skin Box: สุ่มสกิน 1 ใบจากทุกสกินในระดับที่ได้ (mystical / limited / legendary / rare / epic) ===== */
+var GRP_RE={mystical:/mystic/,limited:/limited/,legendary:/legendary/,rare:/(^|_)rare(_|$)/,epic:/(^|_)epic(_|$)/};
+var GRP_DUP={epic:3000,rare:5000,legendary:100000,mystical:500000,limited:100000}; /* เบรีที่ได้เมื่อสุ่มได้สกินซ้ำ */
+var GRP_BAD={luffy_epic:1,luffy_nikka_legendary:1}; /* สกินฟรี/สกินพิเศษของ Common Chest ไม่รวมในกล่อง */
+function grpOf(st){return ['mystical','limited','legendary','rare','epic'].filter(function(g){return GRP_RE[g].test(st)})[0]||''}
+function grpTitle(st){return st.split('_').filter(Boolean).map(function(w){return w.charAt(0).toUpperCase()+w.slice(1)}).join(' ')}
+function grpReg(st,g){if(!SKX[st]){var s=SKX['grp_'+g];SKX[st]={n:grpTitle(st),c:s.c,t:s.t,rb:s.rb}}}
+function grpPool(n,g,onlyNew){
+ var fx=csFixed(),m=n&&rec(n),out=[];
+ SKN.list.forEach(function(f){
+  var st=skStemOfFile(f);
+  if(!GRP_RE[g].test(st)||GRP_BAD[st]||fx[st])return;
+  if(n&&lkIs(n,st))return;
+  if(onlyNew&&n&&(skinOk(n,f)||(m&&csHas(m,st))))return;
+  out.push(st);
+ });
+ return out;
+}
+function grpPick(a){return a[Math.floor(Math.random()*a.length)]}
+var gRaw0=rollRaw;rollRaw=function(box,mult){ /* ใช้กับภาพในแถบหมุนเท่านั้น */
+ var p=gRaw0(box,mult),sx=p&&p.sk&&SKX[p.sk];
+ if(sx&&sx.g){var pl=grpPool(null,sx.g,false);if(pl.length){var st=grpPick(pl);grpReg(st,sx.g);p={sk:st,bx:box.id}}else p={a:100+Math.floor(Math.random()*301),bx:box.id}}
+ return p;
+};
+var gFor0=rollFor;rollFor=function(n,box,mult){
+ if(!box.tiers.some(function(t){return SKX[t.s]&&SKX[t.s].g}))return gFor0(n,box,mult);
+ var r=Math.random(),acc=0;
+ for(var i=0;i<box.tiers.length;i++){
+  var tr=box.tiers[i];acc+=tr.p*(mult||1);
+  if(r<acc){
+   var sx=SKX[tr.s];
+   if(sx&&sx.g){
+    var pl=grpPool(n,sx.g,false); /* สุ่มจากทุกสกินในระดับนั้น · ถ้าซ้ำของที่มี → แปลงเป็นเบรีตามระดับ */
+    if(!pl.length)return {a:GRP_DUP[sx.g]||0,bx:box.id,dup:1,dk:''};
+    var st=grpPick(pl);grpReg(st,sx.g);
+    var m=rec(n);
+    if(skinOk(n,st+'.png')||(m&&csHas(m,st)))return {a:GRP_DUP[sx.g],bx:box.id,dup:1,dk:st};
+    return {sk:st,bx:box.id};
+   }
+   return sx&&sx.sc?{ky:tr.s,sc:sx.sc,q:sx.q,bx:box.id}:{sk:tr.s,bx:box.id};
+  }
+ }
+ return {a:100+Math.floor(Math.random()*301),bx:box.id};
+};
+var gOpen0=openBox;openBox=function(n,box){
+ if(box.tiers.some(function(t){return SKX[t.s]&&SKX[t.s].g})&&!(SKN.at&&SKN.list.length)){skLoad(true);toast('กำลังโหลดรายการสกิน','ลองกดเปิดกล่องอีกครั้งในอีกสักครู่');return}
+ return gOpen0(n,box);
+};
+var gSettle0=settle;settle=function(n){ /* เครื่องอื่นปิดผลที่สุ่มไว้ ต้องมีข้อมูลสกินครบก่อน */
+ var m=n&&rec(n),p=m&&m.pend;
+ if(p&&p.sk&&!SKX[p.sk]){var g=grpOf(p.sk);if(g)grpReg(p.sk,g)}
+ return gSettle0(n);
+};
+setInterval(function(){try{csDot()}catch(e){}},1500);
 /* ---- ป้ายแจ้งเตือนที่ไอคอน Event ---- */
 /* ---- ไอคอน Leaderboard (ย้ายสถิติมาไว้ต่อจาก Quest) ---- */
 sideBtn('leaderboard.png','🏆','Ranking',function(){var b=document.getElementById('statBtn');if(b)b.click()});
@@ -11478,18 +11623,10 @@ window.__aiHist=function(n){
 };
 /* ===== โปรโมชั่นร้านค้า (25 แบบ) + Lucky Drop + Lucky Ticket x4 ===== */
 var PM_LIMIT=3,PM_BOX=2000;
-/* [ชื่อ, Common, Manga, Zoro, ราคา] · ลำดับที่ 13 ขึ้นไปร่วม Lucky Drop */
+/* โปรโมชั่นถูกลบออกทั้งหมดแล้ว (เดิม: [ชื่อ, Common, Manga, Zoro, ราคา]) */
 var PROMOS=[
- ['Common Starter',30,0,0,42000],['Common Hunter',50,0,0,60000],['Common Master',75,0,0,90000],['Common Emperor',100,0,0,110000],
- ['Manga Starter',0,30,0,45000],['Manga Hunter',0,50,0,70000],['Manga Master',0,75,0,97500],['Manga Emperor',0,100,0,120000],
- ['Zoro Starter',0,0,30,45000],['Zoro Hunter',0,0,50,65000],['Zoro Master',0,0,75,90000],['Zoro Emperor',0,0,100,110000],
- ['Triple Treasure',10,10,10,39000],['Triple Hunter',20,20,20,72000],['Triple Master',30,30,30,99000],
- ['Manga & Common',50,50,0,120000],['Zoro & Common',50,0,50,120000],['Manga & Zoro',0,50,50,125000],
- ['Triple Elite',40,40,40,132000],['Treasure Balance',20,40,40,115000],
- ['Grand Treasure',50,50,50,165000],['Grand Hunter',60,60,60,180000],['Grand Master',70,65,65,200000],
- ['Ultimate Treasure',80,85,85,225000],['Legendary Treasure',100,100,100,270000]
-].map(function(x,i){return {no:i+1,n:x[0],c:x[1],m:x[2],z:x[3],p:x[4],lucky:i>=12,total:x[1]+x[2]+x[3]}});
-var PM_GROUPS=[['A. กล่องประเภทเดียว',0,12],['B. กล่องผสม',12,20],['C. ชุดใหญ่',20,25]];
+].map(function(x,i){return {no:i+1,n:x[0],c:x[1],m:x[2],z:x[3],p:x[4],lucky:false,total:x[1]+x[2]+x[3]}});
+var PM_GROUPS=[]; /* ลบโปรโมชั่นกลุ่ม A/B/C ออกทั้งหมดแล้ว */
 function pmDay(){return Math.floor((Date.now()+25200000)/86400000)} /* วันตามเวลาไทย */
 function pmLeft(n){var q=rec(n).pq;return PM_LIMIT-((q&&q.d===pmDay())?(+q.c||0):0)}
 /* โควตารายวัน (pq) + Lucky Ticket (lt) ซิงก์ขึ้นเซิร์ฟเวอร์พร้อมข้อมูลคลัง · ซื้อจากหลายเครื่องในวันเดียวกันบวกรวมกัน */
@@ -11560,22 +11697,7 @@ pmCss.textContent='.pmH{margin:14px 0 6px;font:800 14px var(--f-display);color:#
 '.pmRow .lk{display:inline-block;margin-left:6px;padding:0 6px;border-radius:6px;background:#7a4bd8;color:#fff;font-size:10px;line-height:16px;vertical-align:1px}.pmQ{font-size:12px;color:#9fb0bb;margin:2px 0 6px;text-align:left}';
 document.head.appendChild(pmCss);
 function pmContents(p){var a=[];if(p.c)a.push('Common '+p.c);if(p.m)a.push('Manga '+p.m);if(p.z)a.push('Zoro '+p.z);return a.join(' + ')}
-function pmLucky(n,m){
- /* สุ่ม 1 ครั้งต่อการซื้อ: 0.1% All Skins Collection · 1% Lucky Ticket x4 · 98.9% ไม่ได้ */
- var r=Math.random();
- if(r<0.001){
-  var cnt=0,sm=skMapOf(m);
-  SKN.list.forEach(function(f){
-   var st=skStemOfFile(f);if(!st||skinOk(n,f))return;
-   if(st===skStemOfFile(NIKKA+'.png'))m.nikka=1;else sm[st]=1;
-   cnt++;
-  });
-  try{window.dispatchEvent(new Event('cd-skins'))}catch(e){}
-  return {t:'all',n:cnt};
- }
- if(r<0.011){m.lt=(m.lt||0)+1;return {t:'ticket'}}
- return null;
-}
+function pmLucky(n,m){return null} /* ปิด Lucky Drop (All Skins Collection / Lucky Ticket) แล้ว */
 function pmBuy(n,p,ov){
  if(!online())return;
  if(p.lucky&&!(SKN.at&&SKN.list.length)){skLoad(true);toast('กำลังโหลดรายการสกิน','ลองกดซื้ออีกครั้งในอีกสักครู่');return}
@@ -11619,6 +11741,7 @@ function pmPop(n,p,old){
 var pmShop0=drawShop;drawShop=function(){
  bxLoad(false);
  pmShop0();
+ if(!PROMOS.length)return;
  var n=me();if(!n||sbg.hidden&&false)return;
  var cl=Array.prototype.slice.call(sbx.querySelectorAll('button.qsBtn')).pop();
  var wrap=E('div');
