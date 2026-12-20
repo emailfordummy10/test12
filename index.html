@@ -12004,6 +12004,7 @@ function dcUse(n,kind){
  }catch(e){}
  return 0;
 }
+window.__dcUse=dcUse;window.__dcDrop=dcDrop;
 function dcClaim(n){
  if(!online())return;Q=load();var m=rec(n),p=dcN(m,'dcp');
  if(p<1){drawLedger();return}
@@ -12282,11 +12283,11 @@ setInterval(tick,300);tick();
     if(noWallet(n)){setTimeout(function(){toast('Guest ไม่สะสมเหรียญ','เข้าด้วยโปรไฟล์เพื่อเก็บเหรียญ')},kind==='net'?1800:600);return}
     var r=perfOf(me,w),base=reward(kind,r,tierShare(n));
     /* โบนัส: ผ่านเทิร์น 30 ไปแล้ว ได้เพิ่มเทิร์นละ 100 เบรี · Rank Match (เล่นกับ AI) ได้เพิ่ม 20% ของยอดรวม */
-    var tb=Math.max(0,(r.turns||0)-30)*100,sub=base+tb,rb=kind==='ai'?Math.floor(sub*0.2):0,amt=sub+rb,dm=(typeof dcUse==='function')?dcUse(n,kind):0;if(dm>1)amt*=dm; /* Double Coin: คูณหลังคำนวณเงินทั้งหมดแล้ว */
+    var tb=Math.max(0,(r.turns||0)-30)*100,sub=base+tb,rb=kind==='ai'?Math.floor(sub*0.2):0,amt=sub+rb,dm=window.__dcUse?window.__dcUse(n,kind):0; /* dcUse อยู่คนละสโคป (ระบบคลัง/ภารกิจ) จึงเรียกผ่าน window */if(dm>1)amt*=dm; /* Double Coin: คูณหลังคำนวณเงินทั้งหมดแล้ว */
     var ex=(tb?' · โบนัสเทิร์น +'+fmt(tb):'')+(rb?' · Rank Match +20% (+'+fmt(rb)+')':'')+(dm>1?' · Double Coin x'+dm:'');
     var info=(r.won?'ชนะ':'แพ้')+' · '+(kind==='net'?'ออนไลน์':'เล่นกับ AI')+' · เทิร์น '+r.turns+ex;
     add(n,amt,info);endLine(amt,r,ex);
-    try{if(kind==='ai'&&typeof dcDrop==='function')dcDrop(n,'rank')}catch(e){}
+    try{if(kind==='ai'&&window.__dcDrop)window.__dcDrop(n,'rank')}catch(e){}
     setTimeout(function(){toast('ได้รับ +'+fmt(amt)+' เหรียญ',info)},kind==='net'?1800:700);
   }
 
