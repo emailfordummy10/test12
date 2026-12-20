@@ -12,6 +12,15 @@
 =====================================================================
  CHANGELOG (บันทึกการแก้ไข — เขียนต่อบนสุดทุกครั้งที่อัปเดต)
 =====================================================================
+ [2026-12-21] รีเซ็ตแรงค์ทุกคน · รางวัลสัปดาห์ใหม่ · ภารกิจหลักใหม่ (ทำรวมในรอบเดียว)
+   1) รางวัลประจำสัปดาห์: ตาราง WK_REW (อันดับ1 edward_newgate_legendary+2.5M · 2 luffy_nightmare_rare+1.25M · 3 sanji_epic+600k · 4-10 nami_epic2+300k · 11+ 150k)
+      ต้องอัปโหลดภาพ edward_newgate_legendary.png / nami_epic2.png ไปที่โฟลเดอร์ skin ใน bucket card-assets
+   2) รีเซ็ตแรงค์ทุกคน (รวม AI) = EXP 0 + เริ่มกระดานสัปดาห์นี้ใหม่: ตัวแปร WK_RS {k,id} · ฟังก์ชัน wkSync / wkApplyReset (snapshot ที่ kv cardduel/wkbase/<สัปดาห์>r1)
+      ปิด fixTiers ของ AI (tfDone=true) ไม่งั้นระดับ AI จะถูกดันกลับ · รีเซ็ตเหรียญระดับสูงสุด (best) ครั้งเดียวต่อเครื่องใน sync() ของระบบโปรไฟล์ (ฟิลด์ rv)
+      [ยังไม่แก้/ต้องเช็ก] การรีเซ็ตผ่านหน้าเกมต้องใช้สิทธิ์แก้ตาราง player_rank · ถ้าฐานข้อมูลไม่อนุญาต (คอนโซลจะขึ้น [WK] ...) ให้รัน SQL ใน Supabase: update player_rank set exp = 0;
+   3) หน้ารางวัลบนกระดานแสดงเป็นช่องภาพ: ฟังก์ชัน drawRew ใน wkPanel · CSS .wkG/.wkC
+   4) ภารกิจหลักชุดใหม่ (AI ตั้งทุก 3 วัน แทนภารกิจหลักเดิม): ค้นหา MQ_POOL / MQ_SLOT / genMq / claimMq / mqDraw · ข้อมูลเก็บที่ rec(n).mq
+      ภารกิจหลักเดิม (QS) ไม่แสดงแล้ว แต่ข้อมูลที่รับไปแล้วยังคงอยู่ · เพิ่มตัวนับ streak ผ่าน mqStreak ใน recordResult
  [2026-12-20] กระดานคะแนน: ปรับระดับ AI (เหรียญตราในกระดานแสดงตามค่าหัวอัตโนมัติอยู่แล้ว)
    King of Pirate (tier 7): โตโยโต้, องค์การซาร่า (+สวองพันสวองที่เดิมอยู่แล้ว)
    7 Warlord (tier 5): มอไซโค่, Legendary Illslick (+ยังโอมลูกไอโหนกที่เดิมอยู่แล้ว)
@@ -9759,7 +9768,7 @@ try{
 var fresh=NET.role?NET.rkKey!==key:!pre;
 if(G&&w&&fresh){
 var n=local(w);if(n&&full)rec(n).v.five=1;
-['p1','p2'].forEach(function(sd){var pm=local(sd);if(pm)dqAdd(pm,'play',1)});
+['p1','p2'].forEach(function(sd){var pm=local(sd);if(pm){dqAdd(pm,'play',1);try{mqStreak(pm,w===sd)}catch(e){}}});
 if(n){dqAdd(n,'win',1);if(NET.role)dqAdd(n,'winNet',1);else if(G.ai)dqAdd(n,'winAi',1);dqMax(n,'keep',keepN)}
 if(NET.role){var s=NET.role==='guest'?'p2':'p1',m=local(s);if(m){var v=rec(m).v;if(!rec(m).got.streak&&(v.streak||0)<3)v.streak=w===s?(v.streak||0)+1:0}}
 store();
@@ -9848,7 +9857,7 @@ function dqReady(n,q){var d=rec(n).dq;return !!d&&d.k===dayKey()&&!d.got[q.id]&&
 function dqCountReady(n){
  var c=0,d=rec(n).dq;
  if(d&&d.k===dayKey())d.q.forEach(function(q){if(dqReady(n,q))c++});
- QS.forEach(function(q){if(ready_(n,q))c++});
+ try{c+=mqCountReady(n)}catch(e){} /* ภารกิจหลักเดิมถูกแทนที่ด้วยภารกิจหลักชุดใหม่ (mq) */
  return c;
 }
 /* ---- ซิงก์ขึ้นเซิร์ฟเวอร์ร่วมกับระบบภารกิจเดิม ---- */
@@ -9925,6 +9934,135 @@ function claimDq(n,q){
  m.dq.got[q.id]=1;note(n,'รับรางวัลภารกิจรายวัน: '+label);store();
  toast('ได้รับรางวัล',label);drawQuest();qBadge();
 }
+
+/* ===================================================================================================
+   ภารกิจหลักชุดใหม่ — ระบบ "AI" ตั้งภารกิจหลัก 5 ข้อ ใหม่ทุก 3 วัน (แทนที่ภารกิจหลักเดิมทั้งหมด)
+   - ตั้งโดยสูตรสุ่มคงที่ตามเลขรอบ (ทุกเครื่องได้ภารกิจชุดเดียวกัน) · ภารกิจค่อนข้างยาก · รอบแรกเริ่ม MQ_T0 แล้วเปลี่ยนชุดทุก 3 วัน (00:00 น. เวลาไทย)
+   - รางวัลทุกข้อ: เบรีขั้นต่ำ 100,000 + ไอเทม (สกิน Epic / Rare / Double Coin) · ข้อ 3-5 มีโอกาสสุ่มได้สกิน Legendary แทนไอเทม (ตั้งค่า lg ใน MQ_SLOT)
+   - ภารกิจที่ยังไม่กดรับเมื่อขึ้นรอบใหม่จะหายไป · เก็บ: rec(n).mq = {k:รอบ, q:ภารกิจ, v:ตัวนับ, got:รับแล้ว, run:ชนะติดต่อกันปัจจุบัน}
+   ปรับตัวเลขได้ที่ MQ_POOL (เป้าหมาย) และ MQ_SLOT (รางวัล)
+   =================================================================================================== */
+var MQ_T0=1797786000000,MQ_LEN=3*DAY; /* รอบแรกเริ่ม 21 ธ.ค. 2026 00:00 น. (ไทย) → เปลี่ยนชุดทุก 3 วัน */
+function mqKey(){return Math.max(0,Math.floor((Date.now()-MQ_T0)/MQ_LEN))}
+function mqNext(){return MQ_T0+(mqKey()+1)*MQ_LEN}
+TXT.streak=function(n){return 'ชนะติดต่อกัน '+n+' เกม (ทุกโหมด)'};
+var MQ_TIER=[{n:'ยาก',c:'#ffb84a'},{n:'ยาก',c:'#ffb84a'},{n:'ยากมาก',c:'#ff8a4a'},{n:'ยากมาก',c:'#ff8a4a'},{n:'โหด',c:'#ff4d6d'}];
+var MQ_POOL=[
+ [{m:'play',n:[12,15]},{m:'kill',n:[80,100]}],
+ [{m:'win',n:[8,10]},{m:'winAi',n:[6,8]},{m:'kill',n:[120,140]}],
+ [{m:'keep',n:[5]},{m:'winNet',n:[4,5]},{m:'turn',n:[55,60]}],
+ [{m:'streak',n:[4,5]},{m:'turn',n:[65,70]},{m:'winNet',n:[6]}],
+ [{m:'win',n:[15,18]},{m:'streak',n:[6,7]},{m:'winNet',n:[8,10]},{m:'kill',n:[180,200]}]];
+var MQ_SLOT=[
+ {beri:100000,dc:2},
+ {beri:120000,sk:'rare'},
+ {beri:150000,sk:'epic',lg:.06},
+ {beri:200000,dc:3,lg:.10},
+ {beri:300000,sk:'epic',lg:.20}];
+function genMq(k){
+ var rq=mulberry(k*15485863+97),used={},qs=[];
+ MQ_POOL.forEach(function(pl,i){var c=pl.filter(function(x){return !used[x.m]});if(!c.length)c=[].concat.apply([],MQ_POOL).filter(function(x){return !used[x.m]});if(!c.length)c=pl;var d=pickFrom(c,rq);used[d.m]=1;qs.push({id:'m'+i,s:i,m:d.m,n:pickFrom(d.n,rq)})});
+ return {k:k,q:qs,v:{},got:{},run:0};
+}
+function ensureMq(n){if(!qReady||!n)return null;var r=rec(n),k=mqKey();if(!r.mq||r.mq.k<k){r.mq=genMq(k);store()}return r.mq}
+function mqAdd(n,m,a){var r=rec(n).mq;if(!r||r.k!==mqKey())return;r.v[m]=(r.v[m]||0)+a}
+function mqMax(n,m,a){var r=rec(n).mq;if(!r||r.k!==mqKey())return;if((r.v[m]||0)<a)r.v[m]=a}
+function mqStreak(n,won){var r=rec(n).mq;if(!r||r.k!==mqKey())return;r.run=won?(r.run||0)+1:0;if((r.v.streak||0)<r.run)r.v.streak=r.run;store()}
+var dqAdd1=dqAdd;dqAdd=function(n,m,a){dqAdd1(n,m,a);try{mqAdd(n,m,a)}catch(e){}};
+var dqMax1=dqMax;dqMax=function(n,m,a){dqMax1(n,m,a);try{mqMax(n,m,a)}catch(e){}};
+function mqVal(n,q){var d=rec(n).mq;return Math.min(q.n,(d&&d.v[q.m])||0)}
+function mqReady(n,q){var d=rec(n).mq;return !!d&&d.k===mqKey()&&!d.got[q.id]&&mqVal(n,q)>=q.n}
+function mqCountReady(n){var c=0,d=rec(n).mq;if(d&&d.k===mqKey())d.q.forEach(function(q){if(mqReady(n,q))c++});return c}
+/* ---- ซิงก์ขึ้นเซิร์ฟเวอร์ร่วมกับระบบภารกิจเดิม ---- */
+var mqData0=data;data=function(r){var o=mqData0(r);r=r||{};o.mq=(r.mq&&typeof r.mq==='object'&&Array.isArray(r.mq.q))?r.mq:null;return o};
+var mqMerge0=merge;merge=function(loc,base,rem){
+ var o=mqMerge0(loc,base,rem),a=loc.mq,b=o.mq;
+ if(a&&(!b||a.k>b.k))o.mq=a;
+ else if(a&&b&&a.k===b.k){
+  var g={},v={};
+  Object.keys(b.got||{}).forEach(function(k){g[k]=b.got[k]});Object.keys(a.got||{}).forEach(function(k){if(!g[k])g[k]=a.got[k]});
+  Object.keys(b.v||{}).concat(Object.keys(a.v||{})).forEach(function(k){v[k]=Math.max((a.v||{})[k]||0,(b.v||{})[k]||0)});
+  o.mq={k:b.k,q:b.q,v:v,got:g,run:Math.max(a.run||0,b.run||0)};
+ }
+ return o;
+};
+/* ---- รางวัล: สุ่มสกินจริงจากโฟลเดอร์ skin ตอนกดรับ (ไม่ซ้ำที่มีอยู่แล้ว · ไม่ใช้สกินที่เป็นรางวัลเฉพาะของระบบอื่น) ---- */
+var MQ_EX=null;
+function mqExStems(){
+ if(MQ_EX)return MQ_EX;var o={};function a(id){try{o[skStemOfFile(id+'.png')]=1}catch(e){}}
+ a('luffy_nikka_legendary');try{WK_REW.forEach(function(x){if(x.sk)a(x.sk)})}catch(e){}
+ try{LR_REW.forEach(function(r){if(r.id)a(r.id)})}catch(e){}try{EV.rw.forEach(function(r){a(r.id)})}catch(e){}
+ ['usopp_epic','god_enel_epic','nami_legendary','sanji_legendary','nico_robin_rare'].forEach(a);
+ return MQ_EX=o;
+}
+function mqPool(n,kind){
+ var re=kind==='legendary'?/legendary/:(kind==='epic'?/(^|_)epic\d*(_|$)/:/(^|_)rare\d*(_|$)/),bad=/manga|mystic|limited/,ex=mqExStems(),m=rec(n);
+ return SKN.list.filter(function(f){
+  var st=skStemOfFile(f);if(!re.test(st)||bad.test(st)||ex[st])return false;
+  if(kind!=='legendary'&&(/legendary/.test(st)||reservedStem(st)))return false;
+  try{if(csHas(m,st))return false}catch(e){}
+  return !skinOk(n,f);
+ }).sort();
+}
+function claimMq(n,q0){
+ if(!online())return;Q=load();
+ var m=rec(n),d=m.mq;if(!d||d.k!==mqKey())return;
+ var q=d.q.filter(function(x){return x.id===q0.id})[0];if(!q||!mqReady(n,q))return;
+ var sl=MQ_SLOT[q.s],kind=sl.sk||'',lg=false;
+ if(sl.lg&&Math.random()<sl.lg){lg=true;kind='legendary'}
+ if(kind&&!SKN.at){toast('กำลังโหลดรายการสกิน','ลองใหม่อีกครั้งในอีกสักครู่');skLoad(true);return}
+ var out={b:sl.beri},f='';
+ if(kind){
+  var pool=mqPool(n,kind);
+  if(!pool.length&&lg){lg=false;kind=sl.sk||'';pool=kind?mqPool(n,kind):[]}
+  if(kind&&pool.length){f=pool[Math.floor(Math.random()*pool.length)];out.f=f;out.l=lg?1:0}
+  else if(sl.sk){out.b+=50000;out.x=1} /* สกินระดับนี้ที่ยังไม่มีหมดแล้ว → ชดเชยเป็นเบรีเพิ่ม */
+ }
+ if(sl.dc&&!f)out.d=sl.dc;
+ if(!(window.cdCoins&&window.cdCoins.add(n,out.b,'รางวัลภารกิจหลัก')))return;
+ if(out.d)m.dcp=Math.min(DC_CAP,dcN(m,'dcp')+out.d);
+ if(out.f){m.dsk=m.dsk||{};m.dsk[skStemOfFile(out.f)]=1;try{window.dispatchEvent(new Event('cd-skins'))}catch(e){}}
+ d.got[q.id]=out;
+ var label=num(out.b)+' เบรี'+(out.f?' + สกิน '+stripExt(out.f)+(out.l?' (LEGENDARY!)':''):'')+(out.d?' + Double Coin x'+out.d:'');
+ note(n,'รับรางวัลภารกิจหลัก: '+label+((out.f||out.d)?' · ไอเทมรอกดรับที่ 📒':''));store();
+ toast(out.l?'🌟 LEGENDARY! ได้รับรางวัล':'ได้รับรางวัล',label);
+ try{csDot()}catch(e){}
+ drawQuest();qBadge();
+}
+/* ---- หน้าจอ ---- */
+var mqCss=document.createElement('style');
+mqCss.textContent='.qkRw2{width:104px!important;display:flex;flex-direction:column;align-items:center;gap:2px;color:#ffe9b0;font-size:11px}.qkRw2 .l{display:flex;align-items:center;gap:3px;font:800 12px var(--f-display);font-variant-numeric:tabular-nums}.qkRw2 .l img{width:16px;height:16px;margin:0;font-size:14px;line-height:16px}.qkRw2 .l i{margin:0;width:auto;height:auto;font:normal 15px/1 sans-serif}.qkRw2 .lg{color:#ffd45a;font-size:10px}.qkRw2 .ep{color:#d08bff}.qkRw2 .ra{color:#6fb7ff}.qkMq{font-size:10px;color:#ffd978;margin-top:3px;display:block}';
+document.head.appendChild(mqCss);
+function mqImg(src,emoji){var i=document.createElement('img');i.alt='';i.src=src;i.onerror=function(){i.replaceWith(E('i','',emoji))};return i}
+function mqRwNode(q){
+ var sl=MQ_SLOT[q.s],box=E('div','qkRw qkRw2'),l1=E('div','l');
+ l1.appendChild(coinIco());l1.appendChild(E('span','',num(sl.beri)));box.appendChild(l1);
+ if(sl.sk){var l2=E('div','l '+(sl.sk==='epic'?'ep':'ra'));l2.appendChild(E('i','','🃏'));l2.appendChild(E('span','','สกิน '+(sl.sk==='epic'?'Epic':'Rare')));box.appendChild(l2)}
+ if(sl.dc){var l3=E('div','l');l3.appendChild(mqImg('doublecoin.png','🪙'));l3.appendChild(E('span','','Double Coin x'+sl.dc));box.appendChild(l3)}
+ if(sl.lg)box.appendChild(E('div','lg','🌟 ลุ้น Legendary '+Math.round(sl.lg*100)+'%'));
+ return box;
+}
+var qkMqEl=null;
+function dhms(ms){ms=Math.max(0,ms);var d=Math.floor(ms/DAY);return (d?d+' วัน ':'')+hms(ms-d*DAY)}
+function mqDraw(n,bx){
+ var d=ensureMq(n);
+ var sec=E('div','qkSec','ภารกิจหลัก · AI ตั้งใหม่ทุก 3 วัน');bx.appendChild(sec);
+ var cd=E('div','qkCd');cd.appendChild(E('span','','⏳ ภารกิจหลักชุดใหม่ใน'));qkMqEl=E('b','',dhms(mqNext()-Date.now()));qkMqEl.style.fontSize='14px';cd.appendChild(qkMqEl);bx.appendChild(cd);
+ if(!d){bx.appendChild(E('p','pfNote','กำลังเตรียมภารกิจหลัก…'));qsync();return}
+ d.q.forEach(function(q){
+  var g=d.got[q.id],ok=mqReady(n,q),v=g?q.n:mqVal(n,q),ti=MQ_TIER[q.s];
+  var row=E('div','qkRow'+(ok?' ok':'')+(g?' done':'')),t=E('div','qkTask'),tg=E('span','qkTag',ti.n);tg.style.background=ti.c;
+  var tt=E('div','');tt.appendChild(tg);tt.appendChild(document.createTextNode(TXT[q.m](q.n)));t.appendChild(tt);
+  var bar=E('div','qkBar'),fi=document.createElement('i');fi.style.width=Math.round(v*100/q.n)+'%';bar.appendChild(fi);t.appendChild(bar);
+  t.appendChild(E('small','',v+' / '+q.n));
+  if(g&&typeof g==='object')t.appendChild(E('span','qkMq','ได้รับ: '+num(g.b||0)+' เบรี'+(g.f?' + สกิน '+stripExt(g.f)+(g.l?' 🌟 LEGENDARY':''):'')+(g.d?' + Double Coin x'+g.d:'')));
+  row.appendChild(t);row.appendChild(mqRwNode(q));
+  var b=E('button','qsBtn'+(ok?' go':''),g?'รับแล้ว':(ok?'รับ':'🔒'));b.type='button';b.disabled=!ok;
+  b.addEventListener('click',function(){claimMq(n,q)});row.appendChild(b);bx.appendChild(row);
+ });
+}
+setInterval(function(){try{var n=me();if(n)ensureMq(n);if(!QM.bg.hidden&&qkMqEl)qkMqEl.textContent=dhms(mqNext()-Date.now())}catch(e){}},1000);
+
 /* ---- ป๊อปอัพภารกิจ ---- */
 var qcss=document.createElement('style');
 qcss.textContent=[
@@ -10001,11 +10139,10 @@ function drawQuest(){
   var b=E('button','qsBtn'+(ok?' go':''),got?'รับแล้ว':(ok?'รับ':'🔒'));b.type='button';b.disabled=!ok;
   b.addEventListener('click',function(){claimDq(n,q)});row.appendChild(b);bx.appendChild(row);
  });
- bx.appendChild(E('div','qkSec','ภารกิจหลัก'));
- var wrap=E('div');bx.appendChild(wrap);quests(n,wrap);
+ mqDraw(n,bx);
  qSig=sigQ(n);
 }
-function sigQ(n){var m=rec(n);return canon([m.dq,m.got,m.v,m.dfr,m.dsk,SKN.at,SKN.list.length])}
+function sigQ(n){var m=rec(n);return canon([m.dq,m.mq,m.got,m.v,m.dfr,m.dsk,SKN.at,SKN.list.length])}
 function openQuest(){QM.bg.hidden=false;skLoad(false);drawQuest()}
 window.cdOpenQuest=openQuest;
 function drawEvent(){
@@ -11929,7 +12066,7 @@ function wkApplyReset(base,rows){
  if(!base||!base.rs||(!base.nl&&Date.now()-base.t>30*60000))return;
  rows.forEach(function(p){
   var b=base.p&&base.p[p.name];if(!b||b.e===b.x||(+p.exp||0)!==b.e)return;
-  fetch('https://cocdzshhiutdifteanpn.supabase.co/rest/v1/player_rank?name=eq.'+encodeURIComponent(p.name)+'&exp=eq.'+b.e,{method:'PATCH',headers:kvHead({'Content-Type':'application/json',Prefer:'return=minimal'}),body:JSON.stringify({exp:b.x})}).catch(function(){});
+  fetch('https://cocdzshhiutdifteanpn.supabase.co/rest/v1/player_rank?name=eq.'+encodeURIComponent(p.name)+'&exp=eq.'+b.e,{method:'PATCH',headers:kvHead({'Content-Type':'application/json',Prefer:'return=representation'}),body:JSON.stringify({exp:b.x})}).then(function(r){return r.ok?r.json():[]}).then(function(a){if(!(a&&a.length)&&!window.__wkWarned){window.__wkWarned=1;try{console.warn('[WK] ฐานข้อมูลไม่ยอมให้เกมแก้ EXP (player_rank) — รีเซ็ตแรงค์ไม่ได้ผ่านหน้าเกม ให้รัน SQL: update player_rank set exp = 0;')}catch(e){}}}).catch(function(){});
  });
 }
 function wkClaim(){
@@ -14376,6 +14513,7 @@ window.addEventListener('load',function(){setTimeout(run,6000)});
    ทุกครั้งที่อัปเดตเกม: เพิ่มรายการใหม่ "ไว้บนสุด" ของ OPCU_NEWS ด้านล่าง (v = เลขเวอร์ชันใหม่, d = วันที่, t = ชื่อหัวข้อ, items = รายการที่เพิ่ม/แก้)
    เวอร์ชันบนสุดจะแสดงเป็นเวอร์ชันปัจจุบัน และมีจุดแดงขึ้นที่ไอคอนให้ผู้เล่นที่ยังไม่ได้อ่าน */
 var OPCU_NEWS=[
+ {v:'opcu.v.2.3',d:'21 ธ.ค. 2026',t:'ภารกิจหลักใหม่ · AI ตั้งทุก 3 วัน',items:['ภารกิจหลักเดิมถูกแทนที่ด้วยภารกิจหลัก 5 ข้อ ที่ AI ตั้งขึ้นใหม่ทุก 3 วัน (เปลี่ยนชุดเวลา 00:00 น. เวลาไทย) · ภารกิจค่อนข้างยาก ทำให้ครบภายใน 3 วัน','รางวัลทุกข้อได้เบรีขั้นต่ำ 100,000 + ไอเทม: สกิน Epic / Rare หรือ Double Coin · ข้อ 3-5 มีโอกาสสุ่มได้สกิน Legendary (6% / 10% / 20%)','ภารกิจที่ยังไม่กดรับเมื่อขึ้นชุดใหม่จะหายไป · ไอเทมที่ได้ต้องไปกดรับที่ 📒 บันทึกการใช้จ่ายและรางวัล']},
  {v:'opcu.v.2.2',d:'21 ธ.ค. 2026',t:'รีเซ็ตแรงค์ & รางวัลประจำสัปดาห์ใหม่',items:['รีเซ็ตแรงค์ทุกคน (รวม AI) กลับเป็นระดับเริ่มต้น Newbie และเริ่มกระดานอันดับประจำสัปดาห์นี้ใหม่','รางวัลประจำสัปดาห์นี้: อันดับ 1 สกิน edward_newgate_legendary + 2,500,000 เบรี · อันดับ 2 สกิน luffy_nightmare_rare + 1,250,000 เบรี · อันดับ 3 สกิน sanji_epic + 600,000 เบรี · อันดับ 4-10 สกิน nami_epic2 + 300,000 เบรี · อันดับ 11 เป็นต้นไป 150,000 เบรี']},
  {v:'opcu.v.2.1',d:'20 ธ.ค. 2026',t:'ตัวละครใหม่: Boa Hancock',items:['พาสซีฟ Empress (กดใช้ไม่ได้): ทุกครั้งที่ Boa Hancock โจมตีปกติใส่ศัตรู เป้าหมายจะรับดาเมจ ×2 ค้างไว้จนกว่าจะถูกทำดาเมจครั้งถัดไป (นับเป็น Debuff ล้างได้)','การ์ดสกิล Boa Hancock (Stonegaze): Debuff Hunter ทำ 50 ใส่ศัตรูทุกตัวที่ติด Debuff · Stonegaze เลือกศัตรู 1 ตัว โดน 50 และถูกแช่แข็งในเทิร์นถัดไป','การ์ดสกิล Boa Hancock (Love Arrow): Lovesick เลือกเพื่อนร่วมทีมที่ติด Debuff 1 ตัว ล้าง Debuff ทุกประเภท แล้วเลือกศัตรู 1 ตัวโดน 50 × จำนวน Debuff ที่ล้าง · Mystic Stealer เลือกเพื่อนร่วมทีม (หรือตัวเอง) แล้วเลือกศัตรู 1 ตัว ลบ Buff ทั้งหมดของศัตรูและนำมาใช้กับตัวที่เลือก จนจบเทิร์นถัดไปของศัตรู','การ์ดสกิล Boa Hancock (Emptiness): ศัตรูทุกตัวโดน 10 × จำนวน Debuff ทั้งหมดที่เกิดขึ้นในเกมนี้ รวมทั้งสองฝั่งตลอดทั้งเกม','ตั้งชื่อการ์ดตัวละครให้มีคำว่า Hancock และชื่อการ์ดสกิลให้มี Stonegaze / Love Arrow / Emptiness ระบบจะใส่ท่าให้อัตโนมัติ']},
  {v:'opcu.v.2.0',d:'20 ธ.ค. 2026',t:'ระบบเพื่อน & ส่งของขวัญ · ปรับรางวัลจบเกม',items:['ปรับรางวัลเมื่อเล่นจบ: ผ่านเทิร์นที่ 30 ไปแล้ว ได้เบรีเพิ่มเทิร์นละ 100 (เช่น จบเทิร์น 40 = +1,000 เบรี)','โบนัส Rank Match: เมื่อเล่น Rank Match จะได้เบรีเพิ่ม 20% ของรางวัลรวม (รวมโบนัสเทิร์นด้วย) · แสดงรายละเอียดโบนัสที่หน้าสรุปผล','เพิ่มไอคอน \"เพื่อน\" ฝั่งขวาต่อจากรางวัลล็อกอิน (ใช้รูป friend_icon.png)','หน้าเพื่อนแสดงโปรไฟล์ผู้เล่นทุกคน เรียงเป็นบรรทัด: จุดสถานะออนไลน์ (เขียว = ออนไลน์) · ชื่อ · ระดับ · ปุ่มส่งของขวัญ','กดปุ่มส่งของขวัญ จะมีป๊อปอัพให้เลื่อนแถบสไลด์เลือกจำนวนเบรี ส่งได้ 0-1,000,000 เบรีต่อวัน (นับรวมทุกคน รีเซ็ตเที่ยงคืนเวลาไทย) และเงินจะถูกหักจากกระเป๋าผู้ส่งทันที','ผู้รับจะมีจุดแดงแจ้งเตือนที่ไอคอนเพื่อน และต้องเข้าไปกด \"รับ\" ในหน้าเพื่อนเอง จึงจะได้เบรี (ของขวัญค้างไว้ได้ ไม่หมดอายุ)']},
