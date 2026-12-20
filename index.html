@@ -9181,7 +9181,7 @@ function online(){if(qReady)return true;toast('กำลังดึงข้อ
 function note(n,d){var m=rec(n);(m.log||(m.log=[])).unshift({t:Date.now(),d:d});if(m.log.length>100)m.log.length=100}
 function history(n,wrap){
 var list=(rec(n).log||[]).slice();
-try{((JSON.parse(localStorage.getItem('cardduel.wallet.v1')).h||{})[n]||[]).forEach(function(x){if(!/^(ซื้อ|เปิด|รางวัลภารกิจ)/.test(x.d))list.push({t:x.t,d:(x.a>0?'+':'')+num(x.a)+' เบรี · '+x.d})})}catch(e){}
+try{((JSON.parse(localStorage.getItem('cardduel.wallet.v1')).h||{})[n]||[]).forEach(function(x){if(!/^(ซื้อ|เปิด|รางวัลภารกิจ)/.test(x.d))if(!(x.t<(+rec(n).lc||0))&&x.a!==0)list.push({t:x.t,d:(x.a>0?'+':'')+num(x.a)+' เบรี · '+x.d})})}catch(e){}
 var det=E('details','pfDet');det.appendChild(E('summary','','บันทึกการใช้จ่ายและรางวัล'));
 if(!list.length)det.appendChild(E('p','pfNote','ยังไม่มีรายการ'));
 list.sort(function(a,b){return b.t-a.t}).slice(0,100).forEach(function(x){var r=E('div','qsRow'),t=E('div','qsTask',x.d);t.appendChild(E('small','',new Date(x.t).toLocaleString('th-TH',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})));r.appendChild(t);det.appendChild(r)});
@@ -10293,7 +10293,7 @@ function drawLedger(){
  var wrap=E('div');bx.appendChild(wrap);
  if(!n){wrap.appendChild(E('p','pfNote','เข้าสู่ระบบเพื่อดูบันทึก'));return}
  var list=(rec(n).log||[]).slice();
- try{((JSON.parse(localStorage.getItem('cardduel.wallet.v1')).h||{})[n]||[]).forEach(function(x){if(!/^(ซื้อ|เปิด|รางวัลภารกิจ)/.test(x.d))list.push({t:x.t,d:(x.a>0?'+':'')+num(x.a)+' เบรี · '+x.d})})}catch(e){}
+ try{((JSON.parse(localStorage.getItem('cardduel.wallet.v1')).h||{})[n]||[]).forEach(function(x){if(!/^(ซื้อ|เปิด|รางวัลภารกิจ)/.test(x.d))if(!(x.t<(+rec(n).lc||0))&&x.a!==0)list.push({t:x.t,d:(x.a>0?'+':'')+num(x.a)+' เบรี · '+x.d})})}catch(e){}
  if(!list.length)wrap.appendChild(E('p','pfNote','ยังไม่มีรายการ'));
  list.sort(function(a,b){return b.t-a.t}).slice(0,100).forEach(function(x){var r=E('div','qsRow'),t=E('div','qsTask',x.d);t.appendChild(E('small','',new Date(x.t).toLocaleString('th-TH',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})));r.appendChild(t);wrap.appendChild(r)});
 }
@@ -12246,56 +12246,62 @@ function dcStat(){
 function dcFix(){try{if(!qReady)return;var m=rec('Jek');if(dcN(m,'dcv')>=1)return;m.dch=16;m.dcp=0;m.dcA=0;m.dcv=1;note('Jek','ปรับ Double Coin เหลือ 16 ใบ');store();qsync()}catch(e){}}
 setInterval(dcFix,3000);
 setInterval(dcStat,800);window.addEventListener('resize',dcStat);
+/* ล้างบันทึกการรับรางวัล/ใช้จ่ายของ Jek (ครั้งเดียว) แล้วเริ่มนับใหม่: ใช้ตัวคั่นเวลา lc ซิงก์ขึ้นเซิร์ฟเวอร์ ทุกเครื่องจะไม่ดึงรายการเก่ากลับมา */
+var lcData0=data;data=function(r){var o=lcData0(r);r=r||{};var lc=Math.max(0,Math.floor(+r.lc)||0);o.lc=lc;if(lc&&o.log)o.log=o.log.filter(function(x){return x.t>=lc});return o};
+var lcMerge0=merge;merge=function(loc,base,rem){var o=lcMerge0(loc,base,rem);var lc=Math.max((loc&&loc.lc)||0,(rem&&rem.lc)||0);o.lc=lc;if(lc&&o.log)o.log=o.log.filter(function(x){return x.t>=lc});return o};
+function lcFix(){try{
+ if(!qReady)return;var m=rec('Jek');if((+m.lc||0)>0)return;
+ var now=Date.now();m.lc=now;m.log=[];
+ try{var w=JSON.parse(localStorage.getItem('cardduel.wallet.v1')||'null');if(w&&w.h){w.h.Jek=[{t:now,a:0,d:'เริ่มบันทึกใหม่'}];localStorage.setItem('cardduel.wallet.v1',JSON.stringify(w))}}catch(e){}
+ note('Jek','เริ่มบันทึกใหม่ (ล้างประวัติเดิม)');store();qsync();try{if(LG&&!LG.bg.hidden)drawLedger()}catch(e){}
+}catch(e){}}
+setInterval(lcFix,3000);
 /* ===== Devmode: แตะไอเทมในคลัง → ช่องใส่จำนวนเพิ่ม (ไอเทมทุกชนิด + เบรี) ===== */
 function dvItems(n){
  var L=[];
  L.push({name:'เบรี',unit:'เบรี',emo:'💰',max:1000000000,own:function(){return window.cdCoins?window.cdCoins.get(n):0},
-  add:function(q){return window.cdCoins&&window.cdCoins.add(n,q,'Dev เพิ่มเงิน')}});
- L.push({name:CHEST+' (กล่องหลัก)',unit:'กล่อง',img:function(){return chestImg()},max:9999,own:function(){return rec(n).chest||0},add:function(q){rec(n).chest=(rec(n).chest||0)+q;return 1}});
+  add:function(q){if(!window.cdCoins)return 0;return q>=0?window.cdCoins.add(n,q,'Dev เพิ่มเงิน'):(window.cdCoins.spend(n,Math.min(-q,window.cdCoins.get(n)),'Dev ปรับเงิน')||1)}});
+ L.push({name:CHEST+' (กล่องหลัก)',unit:'กล่อง',img:function(){return chestImg()},max:9999,own:function(){return rec(n).chest||0},add:function(q){rec(n).chest=Math.max(0,(rec(n).chest||0)+q);return 1}});
  try{shopItems().forEach(function(it){L.push({name:it.name,unit:'กล่อง',img:function(){var i=document.createElement('img');i.className='shImg';i.alt='';i.src=it.src();return i},max:9999,own:function(){return it.owned(n)},add:function(q){it.add(n,q);return 1}})})}catch(e){}
- L.push({name:'Lucky Ticket x4',unit:'ใบ',img:function(){return mgImg('lucky_ticket.png','shImg','🎫')},max:9999,own:function(){return rec(n).lt||0},add:function(q){rec(n).lt=(rec(n).lt||0)+q;return 1}});
- L.push({name:'Double Coin',unit:'ชิ้น',img:function(){return mgImg('doublecoin.png','shImg','🪙')},max:DC_CAP,own:function(){return dcN(rec(n),'dch')},add:function(q){var m=rec(n);m.dch=Math.min(DC_CAP,dcN(m,'dch')+q);return 1}});
+ L.push({name:'Lucky Ticket x4',unit:'ใบ',img:function(){return mgImg('lucky_ticket.png','shImg','🎫')},max:9999,own:function(){return rec(n).lt||0},add:function(q){rec(n).lt=Math.max(0,(rec(n).lt||0)+q);return 1}});
+ L.push({name:'Double Coin',unit:'ชิ้น',img:function(){return mgImg('doublecoin.png','shImg','🪙')},max:DC_CAP,own:function(){return dcN(rec(n),'dch')},add:function(q){var m=rec(n);m.dch=Math.min(DC_CAP,Math.max(0,dcN(m,'dch')+q));return 1}});
  ['gold','silver'].forEach(function(k){L.push({name:EV[k].name,unit:'ชิ้น',img:function(){return scrapImg(k,'shImg')},max:99999,own:function(){return scN(n,k)},add:function(q){scAdd(n,k,q);return 1}})});
  return L;
 }
 function dvQty(n,it){
  var bg=E('div','dvBg'),bx=E('div','dvBox');bg.appendChild(bx);
  function close(){bg.remove()}
+ var step=it.name==='เบรี'?10000:1;
  bx.appendChild(E('h3','',it.name));
  var pv=E('div','dvPv');if(it.img)try{pv.appendChild(it.img())}catch(e){}else{var em=E('div','',it.emo||'📦');em.style.fontSize='64px';pv.appendChild(em)}bx.appendChild(pv);
- var cur=E('div','dvSt on','');bx.appendChild(cur);
+ var cur=E('div','dvSt on','');cur.style.fontSize='20px';bx.appendChild(cur);
  bx.appendChild(E('div','dvTag','โปรไฟล์: '+n+(it.max<1e6?' · สูงสุด '+num(it.max):'')));
- var inp=document.createElement('input');inp.type='number';inp.inputMode='numeric';inp.min='1';inp.max=String(it.max);inp.value='1';inp.placeholder='จำนวนที่จะเพิ่ม';
- inp.style.cssText='width:100%;box-sizing:border-box;min-height:44px;border-radius:12px;border:1px solid #2a3b46;background:#0c1216;color:#e8eef2;font:700 18px inherit;text-align:center;padding:6px';
- ['keydown','keyup','keypress'].forEach(function(ev){inp.addEventListener(ev,function(e){e.stopPropagation()})});
- bx.appendChild(inp);
- var qk=E('div','dvRow');
- (it.name==='เบรี'?[10000,100000,1000000]:[1,10,100]).forEach(function(v){var b=E('button','',(it.name==='เบรี'?'+':'+')+num(v));b.type='button';b.addEventListener('click',function(){inp.value=String((+inp.value||0)+v)});qk.appendChild(b)});
- bx.appendChild(qk);
+ function apply(d,label){
+  Q=load();var c0=it.own(),t=Math.min(it.max,Math.max(0,c0+d));
+  if(t===c0){toast(d>0?'เต็มแล้ว':'เป็น 0 อยู่แล้ว',it.name+(d>0?' · เพดาน '+num(it.max):''));return}
+  it.add(t-c0);var after=it.own();
+  note(n,'Dev '+label+' '+it.name+' → '+num(after)+' (เดิม '+num(c0)+')');store();try{qsync()}catch(e){}
+  paint();try{drawInv()}catch(e){}try{drawBagPage()}catch(e){}
+ }
  function paint(){cur.textContent='ตอนนี้มี '+num(it.own())+' '+it.unit}
  paint();
- var row=E('div','dvRow'),ad=E('button','dvUl','➕ เพิ่ม'),cl=E('button','','ปิด');ad.type=cl.type='button';
- ad.addEventListener('click',function(){
-  var q=Math.floor(+inp.value);if(!(q>0)){toast('ใส่จำนวนที่ต้องการเพิ่ม','ต้องมากกว่า 0');return}
-  q=Math.min(q,it.max);
-  Q=load();var before=it.own();
-  var ok=it.add(q);
-  if(!ok){toast('เพิ่มไม่สำเร็จ','ลองใหม่อีกครั้ง');return}
-  var got=Math.max(0,it.own()-before);if(it.name==='เบรี')got=q;
-  if(!got){toast('เต็มแล้ว','ถึงเพดานของไอเทมนี้แล้ว');return}
-  note(n,'Dev เพิ่ม '+it.name+' x'+num(got));store();try{qsync()}catch(e){}
-  paint();inp.value='1';toast('เพิ่ม '+it.name+' +'+num(got),'โปรไฟล์ '+n);
-  try{drawInv()}catch(e){}try{drawBagPage()}catch(e){}
- });
- cl.addEventListener('click',close);row.appendChild(ad);row.appendChild(cl);bx.appendChild(row);
+ var row=E('div','dvRow'),mi=E('button','dvLk','− '+num(step)),pl=E('button','dvUl','+ '+num(step)),rs=E('button','','Reset (0)'),cl=E('button','','ปิด');
+ mi.type=pl.type=rs.type=cl.type='button';
+ mi.style.fontSize=pl.style.fontSize='18px';
+ mi.addEventListener('click',function(){apply(-step,'ลด')});
+ pl.addEventListener('click',function(){apply(step,'เพิ่ม')});
+ rs.addEventListener('click',function(){apply(-it.own(),'รีเซ็ต')});
+ cl.addEventListener('click',close);
+ row.appendChild(mi);row.appendChild(pl);bx.appendChild(row);
+ var row2=E('div','dvRow');row2.appendChild(rs);row2.appendChild(cl);bx.appendChild(row2);
  bg.addEventListener('click',function(e){if(e.target===bg)close()});
- document.body.appendChild(bg);setTimeout(function(){try{inp.focus();inp.select()}catch(e){}},60);
+ document.body.appendChild(bg);
 }
 var dvBag0=bag;bag=function(n,wrap){
  dvBag0(n,wrap);if(!DEVM||!n||n==='Guest')return;
  var list=dvItems(n);
  Array.prototype.slice.call(wrap.querySelectorAll('p.pfNote')).forEach(function(p){if(/^คลังยังว่าง/.test(p.textContent.trim()))p.remove()});
- var sec=E('div','pfSec','Dev · แตะไอเทมเพื่อใส่จำนวนที่ต้องการเพิ่ม'),grid=E('div','shGrid2');
+ var sec=E('div','pfSec','Dev · แตะไอเทมเพื่อ +1 / -1 / Reset'),grid=E('div','shGrid2');
  list.forEach(function(it){
   var c=document.createElement('button');c.type='button';c.className='shCell';c.dataset.dv='1';
   if(it.img){try{c.appendChild(it.img())}catch(e){}}else{var em=E('div','',it.emo||'📦');em.style.cssText='font-size:56px;line-height:96px;text-align:center';c.appendChild(em)}
