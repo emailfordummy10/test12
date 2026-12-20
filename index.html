@@ -12,6 +12,12 @@
 =====================================================================
  CHANGELOG (บันทึกการแก้ไข — เขียนต่อบนสุดทุกครั้งที่อัปเดต)
 =====================================================================
+ [2026-12-20] กระดานคะแนน: ปรับระดับ AI (เหรียญตราในกระดานแสดงตามค่าหัวอัตโนมัติอยู่แล้ว)
+   King of Pirate (tier 7): โตโยโต้, องค์การซาร่า (+สวองพันสวองที่เดิมอยู่แล้ว)
+   7 Warlord (tier 5): มอไซโค่, Legendary Illslick (+ยังโอมลูกไอโหนกที่เดิมอยู่แล้ว)
+   ทำที่ AIL (ฟิลด์ tier) + ฟังก์ชัน fixTiers/ensure: AI ที่มีแถวใน player_rank อยู่แล้วจะถูกตั้งค่าหัวใหม่ "ครั้งเดียว"
+   (กันซ้ำด้วยแถว kv cardduel/ail/tfix1/<ชื่อ>) หลังจากนั้นค่าหัวขึ้นลงตามผลการเล่นตามปกติ
+   จะปรับอีกรอบ: เปลี่ยน tier แล้วเพิ่มเลข TFIX เป็น tfix2
  [2026-12-20] หน้า Login: ย้ายโลโก้เกมขึ้นไปกลางจอด้านบน ไม่ให้บังเรือพื้นหลัง
    แก้ที่ CSS `.pfGateScr .pfLogo` (ค้นหา pfGateScr) · ใช้ top ติดลบ (สูงสุด 24vh หรือ 240px)
    ข้อความ "ยินดีต้อนรับ" และปุ่ม Login/Guest อยู่ที่เดิม
@@ -6559,15 +6565,15 @@ $('#rkClose').addEventListener('click',function(){$('#rankModal').hidden=true});
    - ทำงานเฉพาะตอนมีคนเปิดหน้าเกมอยู่ (ไม่มีเซิร์ฟเวอร์) */
 var AIL_SIM=/[?&]aisim=1/.test(location.search);
 var AIL=[
- {n:'โตโยโต้',pw:10,st:{s:1,nz:0,thr:1,wO:1,wC:1.15,wN:1,smart:1,elite:1}},
- {n:'มอไซโค่',pw:10,st:{s:1,nz:0,thr:1,wO:1.25,wC:1,wN:.9,smart:1,elite:1}},
+ {n:'โตโยโต้',pw:10,tier:7,st:{s:1,nz:0,thr:1,wO:1,wC:1.15,wN:1,smart:1,elite:1}},
+ {n:'มอไซโค่',pw:10,tier:5,st:{s:1,nz:0,thr:1,wO:1.25,wC:1,wN:.9,smart:1,elite:1}},
  {n:'wondering007',pw:8,st:{s:.95,nz:.6,thr:3,wO:.9,wC:1.3,wN:1.4,smart:1}},
  {n:'ลาบที่เเปลว่าหน้า',pw:8,st:{s:.93,nz:.7,thr:4,wO:.9,wC:1,wN:1.5,smart:1}},
- {n:'องค์การซาร่า',pw:10.5,st:{s:1,nz:0,thr:1,wO:1.1,wC:1.1,wN:1.1,smart:1,elite:1}},
+ {n:'องค์การซาร่า',pw:10.5,tier:7,st:{s:1,nz:0,thr:1,wO:1.1,wC:1.1,wN:1.1,smart:1,elite:1}},
  {n:'เเมนยู5พัล',pw:8,st:{s:.95,nz:.6,thr:4,wO:1.35,wC:.8,wN:.6,smart:1}},
  {n:'จีเอ็มมันสั่งให้เล่น',pw:8,st:{s:.9,nz:.9,thr:5,wO:.9,wC:1,wN:1.3,smart:1}},
  {n:'เงินกุทับพ่อมึงตาย',pw:8,st:{s:.95,nz:.5,thr:4,wO:.95,wC:1.2,wN:1.3,smart:1}},
- {n:'Legendary Illslick',pw:10,st:{s:1,nz:0,thr:1,wO:1.15,wC:1.25,wN:.9,smart:1,elite:1}},
+ {n:'Legendary Illslick',pw:10,tier:5,st:{s:1,nz:0,thr:1,wO:1.15,wC:1.25,wN:.9,smart:1,elite:1}},
  {n:'Ffry7471',pw:8,st:{s:.9,nz:.9,thr:3,wO:1.2,wC:1.2,wN:.6,smart:1}},
  /* ---- เพิ่มใหม่: tier = ระดับเริ่มต้น (ดัชนีใน RANKS: 1 Pirate · 3 Supernova · 4 S.W.O.R.D · 5 7 Warlord · 6 4 Emperor · 7 King of Pirate) ---- */
  {n:'ยังโอมลูกไอโหนก',pw:9,tier:5,st:{s:.98,nz:.3,thr:2,wO:1.1,wC:1.15,wN:1.1,smart:1}},
@@ -6644,7 +6650,25 @@ if(AIL_SIM){
       var f=((h>>>0)%1000)/1000,span=r.hi?r.hi-r.lo:5000000;
       return r.lo+Math.round((0.1+0.5*f)*span/500)*500;
     }
-    function ensure(){
+    /* ปรับระดับ AI ที่กำหนด tier ไว้ให้ตรงกับ tier (ทำครั้งเดียวต่อชื่อ ต่อเลขเวอร์ชัน TFIX) — AI ที่มีแถวในกระดานอยู่แล้วจะไม่ถูกตั้งค่าเริ่มต้นใหม่เอง
+       ถ้าจะเปลี่ยนระดับอีก: แก้ tier ใน AIL แล้วเพิ่มเลข TFIX (เช่น 'tfix2') */
+    var TFIX='tfix1',tfDone=false;
+    function fixTiers(have){
+      if(tfDone)return Promise.resolve(have);
+      var todo=AIL.filter(function(a){return a.tier!=null&&have[a.n]&&rkTier(+have[a.n].exp||0)!==a.tier});
+      tfDone=true;if(!todo.length)return Promise.resolve(have);
+      return Promise.all(todo.map(function(a){
+        return P_(KV().insert({path:'cardduel/ail/'+TFIX+'/'+encodeURIComponent(a.n),parent:'cardduel/ail/'+TFIX,data:{t:Date.now(),tier:a.tier},ts:Date.now()})).then(function(r){
+          if(r&&r.error)return 0; /* เคยปรับไปแล้ว */
+          return P_(mClient().from('player_rank').update({exp:aiStartExp(a)}).eq('name',a.n)).then(function(u){return u&&u.error?0:1});
+        }).catch(function(){return 0});
+      })).then(function(c){
+        if(!c.some(Boolean))return have;
+        return ranks(AIL.map(function(a){return a.n})).then(function(rows){var h2={};rows.forEach(function(r){h2[r.name]=r});return h2});
+      });
+    }
+    function ensure(){return ensure0().then(fixTiers)}
+    function ensure0(){
       var names=AIL.map(function(a){return a.n});
       return ranks(names).then(function(rows){
         var have={};rows.forEach(function(r){have[r.name]=r});
