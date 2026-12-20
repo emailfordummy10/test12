@@ -18,6 +18,9 @@
    ทำที่ AIL (ฟิลด์ tier) + ฟังก์ชัน fixTiers/ensure: AI ที่มีแถวใน player_rank อยู่แล้วจะถูกตั้งค่าหัวใหม่ "ครั้งเดียว"
    (กันซ้ำด้วยแถว kv cardduel/ail/tfix1/<ชื่อ>) หลังจากนั้นค่าหัวขึ้นลงตามผลการเล่นตามปกติ
    จะปรับอีกรอบ: เปลี่ยน tier แล้วเพิ่มเลข TFIX เป็น tfix2
+   [แก้รอบ 2] รอบแรกการปรับทำงานเฉพาะตอนมี AI แข่ง จึงไม่เห็นผลในกระดาน → ตอนนี้เปิดกระดานคะแนนก็ปรับให้ (window.__ailFix)
+   และเช็กผลหลังอัปเดตก่อนบันทึกว่าปรับแล้ว · ถ้าฐานข้อมูลไม่ให้แก้ผ่านหน้าเกม ให้รัน SQL ตรงใน Supabase:
+   update player_rank set exp=22190000 where name='โตโยโต้'; (องค์การซาร่า 22552500 · สวองพันสวอง 21332500 · มอไซโค่ 7723000 · Legendary Illslick 6411500 · ยังโอมลูกไอโหนก 6991500)
  [2026-12-20] หน้า Login: ย้ายโลโก้เกมขึ้นไปกลางจอด้านบน ไม่ให้บังเรือพื้นหลัง
    แก้ที่ CSS `.pfGateScr .pfLogo` (ค้นหา pfGateScr) · ใช้ top ติดลบ (สูงสุด 24vh หรือ 240px)
    ข้อความ "ยินดีต้อนรับ" และปุ่ม Login/Guest อยู่ที่เดิม
@@ -6532,9 +6535,12 @@ function rkBoard(box){
   list.appendChild(rkEl('div','rkEmpty','กำลังโหลดกระดาน…'));
   var foot=rkEl('div','rkFoot');box.appendChild(foot);
   var first=true;
+  var fixP=null;
   function load(){
+    if(!fixP)fixP=Promise.resolve(window.__ailFix?window.__ailFix():0).catch(function(){return 0});
+    fixP.then(function(){
     var job;try{job=mClient().from('player_rank').select('name,exp,wins,losses').order('exp',{ascending:false}).limit(50)}catch(e){if(first)list.textContent='โหลดกระดานไม่ได้';return}
-    Promise.resolve(job).then(function(r){
+    return Promise.resolve(job).then(function(r){
       if(r.error)throw r.error;
       var rows=r.data||[];
       list.textContent='';first=false;
@@ -6553,6 +6559,7 @@ function rkBoard(box){
       });
       box.style.setProperty('--rh',(box.offsetHeight+30)+'px');
     }).catch(function(){if(first){list.textContent='';list.appendChild(rkEl('div','rkEmpty','โหลดกระดานไม่ได้ (รัน rank.sql แล้วหรือยัง?)'))}});
+    });
   }
   load();
   var iv=setInterval(function(){if(!box.isConnected||$('#statModal').hidden){clearInterval(iv);return}load()},15000);
@@ -6656,17 +6663,25 @@ if(AIL_SIM){
     function fixTiers(have){
       if(tfDone)return Promise.resolve(have);
       var todo=AIL.filter(function(a){return a.tier!=null&&have[a.n]&&rkTier(+have[a.n].exp||0)!==a.tier});
-      tfDone=true;if(!todo.length)return Promise.resolve(have);
+      if(!todo.length){tfDone=true;return Promise.resolve(have)}
       return Promise.all(todo.map(function(a){
-        return P_(KV().insert({path:'cardduel/ail/'+TFIX+'/'+encodeURIComponent(a.n),parent:'cardduel/ail/'+TFIX,data:{t:Date.now(),tier:a.tier},ts:Date.now()})).then(function(r){
-          if(r&&r.error)return 0; /* เคยปรับไปแล้ว */
-          return P_(mClient().from('player_rank').update({exp:aiStartExp(a)}).eq('name',a.n)).then(function(u){return u&&u.error?0:1});
+        var mp='cardduel/ail/'+TFIX+'/'+encodeURIComponent(a.n),ex=aiStartExp(a);
+        return P_(KV().select('path').eq('path',mp).maybeSingle()).then(function(m){
+          if(m&&m.data)return 0; /* เคยปรับไปแล้ว */
+          return P_(mClient().from('player_rank').update({exp:ex}).eq('name',a.n)).then(function(){
+            return P_(mClient().from('player_rank').select('exp').eq('name',a.n).maybeSingle()).then(function(v){
+              if(!(v&&v.data&&rkTier(+v.data.exp||0)===a.tier)){try{console.warn('[AIL] ปรับระดับ '+a.n+' ไม่สำเร็จ (ฐานข้อมูลอาจไม่อนุญาตให้แก้) — รัน SQL ตรง ๆ แทน')}catch(e){}return 0}
+              return P_(KV().insert({path:mp,parent:'cardduel/ail/'+TFIX,data:{t:Date.now(),tier:a.tier},ts:Date.now()})).then(function(){return 1});
+            });
+          });
         }).catch(function(){return 0});
       })).then(function(c){
+        tfDone=true;
         if(!c.some(Boolean))return have;
         return ranks(AIL.map(function(a){return a.n})).then(function(rows){var h2={};rows.forEach(function(r){h2[r.name]=r});return h2});
       });
     }
+    window.__ailFix=function(){return ensure().then(function(){return 1},function(){return 0})}; /* เรียกจากกระดานคะแนนตอนเปิด */
     function ensure(){return ensure0().then(fixTiers)}
     function ensure0(){
       var names=AIL.map(function(a){return a.n});
