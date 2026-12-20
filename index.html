@@ -6722,7 +6722,7 @@ if(AIL_SIM){
     }
     /* ปรับระดับ AI ที่กำหนด tier ไว้ให้ตรงกับ tier (ทำครั้งเดียวต่อชื่อ ต่อเลขเวอร์ชัน TFIX) — AI ที่มีแถวในกระดานอยู่แล้วจะไม่ถูกตั้งค่าเริ่มต้นใหม่เอง
        ถ้าจะเปลี่ยนระดับอีก: แก้ tier ใน AIL แล้วเพิ่มเลข TFIX (เช่น 'tfix2') */
-    var TFIX='tfix1',tfDone=false;
+    var TFIX='tfix1',tfDone=true; /* ปิดไว้: รีเซ็ตแรงค์ทุกคนรวม AI เป็นระดับเริ่มต้นแล้ว ไม่ให้ระบบนี้ดันระดับ AI กลับขึ้นไป */
     function fixTiers(have){
       if(tfDone)return Promise.resolve(have);
       var todo=AIL.filter(function(a){return a.tier!=null&&have[a.n]&&rkTier(+have[a.n].exp||0)!==a.tier});
@@ -8902,7 +8902,11 @@ $('#againBtn').addEventListener('click',function(e){if(NET.role==='host'){e.stop
       if(!res||res.error||!res.data)return;
       res.data.forEach(function(x){
         var l=P.p[x.name];if(!l||!isFinite(+x.exp))return;
-        l.exp=+x.exp;l.wins=+x.wins||0;l.losses=+x.losses||0;l.best=Math.max(l.best,rkTier(l.exp));
+        l.exp=+x.exp;l.wins=+x.wins||0;l.losses=+x.losses||0;
+        var wi=null;try{wi=window.__wkInfo&&window.__wkInfo()}catch(e){}
+        var rv=wi&&wi.base&&wi.base.rv,bp=rv&&wi.base.p&&wi.base.p[x.name];
+        if(rv&&l.rv!==rv&&(!bp||bp.e===0||l.exp!==bp.e)){l.best=rkTier(l.exp);l.badge=-1;l.rv=rv} /* รีเซ็ตเหรียญระดับสูงสุดครั้งเดียว หลังแรงค์ถูกตั้งใหม่ */
+        else l.best=Math.max(l.best,rkTier(l.exp));
       });
       save();redrawAll();
     }).catch(function(){});
@@ -9817,11 +9821,14 @@ function reservedStem(st){
  try{Object.keys(SKX).forEach(function(k){res.push(skStemOfFile(k+'.png'))})}catch(e){}
  return res.indexOf(st)>=0;
 }
-function skinPool(n){return SKN.list.filter(function(f){var st=skStemOfFile(f);return !reservedStem(st)&&!skinOk(n,f)}).sort()}
+/* ภารกิจรายวัน: ให้เฉพาะสกินระดับ Epic / Rare เท่านั้น (ไม่ให้ Legendary, Limited, Manga, Mystical หรือสกินที่ไม่มีระดับ) */
+function dqSkinOk(st){return /(^|_)(epic|rare)\d*(_|$)/.test(st)&&!/manga|mystic|limited|legendary/.test(st)}
+function skinPool(n){return SKN.list.filter(function(f){var st=skStemOfFile(f);return dqSkinOk(st)&&!reservedStem(st)&&!skinOk(n,f)}).sort()}
 /* ของรางวัลที่เป็นสกิน: เลือกไฟล์จริงจากโฟลเดอร์ skin (ตอนแสดง/ตอนรับ) ถ้าไม่มีสกินที่ยังไม่มี → แปลงเป็นเบรี */
 function resolveRw(n,q){
  var rw=q.rw;
  if(rw.t==='frame'&&frameOwned(n,rw.id)&&!rec(n).dq.got[q.id]){q.rw=rw={t:'beri',a:30000}}
+ if(rw.t==='skin'&&rw.f&&!rec(n).dq.got[q.id]&&!dqSkinOk(skStemOfFile(rw.f)))rw.f=''; /* ภารกิจที่ยังไม่รับ แต่เคยสุ่มได้สกินระดับสูง → สุ่มใหม่เฉพาะ Epic/Rare */
  if(rw.t==='skin'&&!rw.f&&SKN.at){
   var pool=skinPool(n);
   if(pool.length)rw.f=pool[rw.s%pool.length];else q.rw=rw={t:'beri',a:40000};
@@ -11848,6 +11855,10 @@ window.addEventListener('resize',lrPlace);lrBadge();lrPlace();
    - เก็บภาพ EXP ต้นสัปดาห์ไว้ที่ kv (cardduel/wkbase/<สัปดาห์>) โดยเครื่องแรกที่เปิดเกมหลังรีเซ็ต · สรุปผลสัปดาห์ที่แล้วที่ cardduel/wkres/<สัปดาห์>
    - รางวัลจะเข้าให้เองเมื่อผู้เล่นล็อกอินอยู่ในเกม */
 delete SEALED.pirate_gold_frame; /* เปิดใช้กรอบ Pirate Gold (เดิมถูกปิดไว้) */
+/* ===== รีเซ็ตแรงค์ทุกคน + เริ่มกระดานสัปดาห์นี้ใหม่ (ครั้งเดียว) =====
+   WK_RS.k = เลขสัปดาห์ที่เริ่มกระดานใหม่ (สัปดาห์ของ 21 ธ.ค. 2026) · WK_RS.id = เลขรอบ (ถ้าจะรีเซ็ตอีก: เปลี่ยน k เป็นสัปดาห์ใหม่ และเพิ่ม id เช่น 'r2')
+   ขั้นตอน: เครื่องแรกที่ซิงก์จะบันทึกภาพ EXP ปัจจุบันของทุกคน (รวม AI) ไว้ที่ cardduel/wkbase/<สัปดาห์>r1 พร้อมตารางรางวัลใหม่ แล้วทุกเครื่องจะตั้ง EXP ของแถวที่ยังเท่าภาพนั้นเป็น 0 (ระดับ Newbie) */
+var WK_RS={k:2972,id:'r1'};
 var WK_W=7*86400000,WK_B0=320340000; /* ขอบสัปดาห์ = อาทิตย์ 23:59 เวลาไทย (16:59 UTC) */
 function wkIdx(t){return Math.floor(((t||Date.now())-WK_B0)/WK_W)}
 function wkEnd(k){return WK_B0+(k+1)*WK_W}
@@ -11859,11 +11870,11 @@ function wkTarget(x){var t=0;WK_LO.forEach(function(lo,i){if(x>=lo)t=i});return 
    การแก้ตารางนี้จึงมีผลกับสัปดาห์ที่เริ่มหลังจากนั้น ไม่กระทบรางวัลของสัปดาห์ที่กำลังเล่น
    ชนิดรางวัล: fr = กรอบการ์ด · sk = สกินการ์ด (เก็บใน m.sk) · beri = เงิน */
 var WK_REW=[
- {a:1,b:1,l:'อันดับ 1',t:'กรอบการ์ด Pirate Gold + 2,500,000 เบรี',fr:'pirate_gold_frame',beri:2500000},
- {a:2,b:2,l:'อันดับ 2',t:'สกินการ์ด nami_legendary + 1,250,000 เบรี',sk:'nami_legendary',beri:1250000},
- {a:3,b:3,l:'อันดับ 3',t:'สกินการ์ด edward_newgate_epic + 600,000 เบรี',sk:'edward_newgate_epic',beri:600000},
- {a:4,b:10,l:'อันดับ 4-10',t:'200,000 เบรี',beri:200000},
- {a:11,b:9999,l:'อันดับ 11 เป็นต้นไป',t:'100,000 เบรี',beri:100000}];
+ {a:1,b:1,l:'อันดับ 1',t:'สกินการ์ด edward_newgate_legendary + 2,500,000 เบรี',sk:'edward_newgate_legendary',beri:2500000},
+ {a:2,b:2,l:'อันดับ 2',t:'สกินการ์ด luffy_nightmare_rare + 1,250,000 เบรี',sk:'luffy_nightmare_rare',beri:1250000},
+ {a:3,b:3,l:'อันดับ 3',t:'สกินการ์ด sanji_epic + 600,000 เบรี',sk:'sanji_epic',beri:600000},
+ {a:4,b:10,l:'อันดับ 4-10',t:'สกินการ์ด nami_epic2 + 300,000 เบรี',sk:'nami_epic2',beri:300000},
+ {a:11,b:9999,l:'อันดับ 11 เป็นต้นไป',t:'150,000 เบรี',beri:150000}];
 function wkRew(r,tb){return (tb||WK_REW).filter(function(x){return r>=x.a&&r<=x.b})[0]}
 var wkMg0=data;data=function(r){var o=wkMg0(r);r=r||{};o.wk={};if(r.wk&&typeof r.wk==='object'&&!Array.isArray(r.wk))Object.keys(r.wk).forEach(function(k){if(r.wk[k])o.wk[k]=1});return o};
 var wkMr0=merge;merge=function(loc,base,rem){var o=wkMr0(loc,base,rem),w={};Object.keys(o.wk||{}).concat(Object.keys((loc&&loc.wk)||{})).forEach(function(k){w[k]=1});o.wk=w;return o};
@@ -11890,9 +11901,13 @@ window.__wkInfo=function(){return WKS};window.__wkTable=wkTable; /* ให้ร
 function wkSync(cb){
  if(WKS.busy)return;WKS.busy=true;var k=wkIdx();
  Promise.all([wkRows('cardduel/wkbase'),wkRows('cardduel/wkres'),wkRank()]).then(function(R){
-  var bases={},res={};R[0].forEach(function(x){bases[x.path.split('/').pop()]=x.data});R[1].forEach(function(x){res[x.path.split('/').pop()]=x.data});
+  var bases={},res={};R[0].forEach(function(x){bases[x.path.split('/').pop()]=x.data});R[0].forEach(function(x){var kk=x.path.split('/').pop(),mm=/^(\d+)(r\d+)$/.exec(kk);if(mm&&mm[2]===WK_RS.id&&+mm[1]===WK_RS.k)bases[WK_RS.k]=x.data});R[1].forEach(function(x){res[x.path.split('/').pop()]=x.data});
   var posts=[];
-  if(!bases[k]){
+  if(k===WK_RS.k&&!bases[k+WK_RS.id]){
+   var rsn={t:Date.now(),rs:1,nl:1,rv:WK_RS.id,rew:WK_REW,p:{}};
+   R[2].forEach(function(p){rsn.p[p.name]={x:0,e:+p.exp||0,g:(+p.wins||0)+(+p.losses||0)}});
+   bases[k]=rsn;bases[k+WK_RS.id]=rsn;posts.push({path:'cardduel/wkbase/'+k+WK_RS.id,parent:'cardduel/wkbase',data:rsn,ts:Date.now()});
+  }else if(!bases[k]){
    var doReset=!!bases[k-1]; /* รีเซ็ตเฉพาะเมื่อมีสัปดาห์ก่อนหน้าที่นับจริงแล้ว (ครั้งแรกที่เปิดระบบจะไม่ลดระดับกลางสัปดาห์) */
    var snap={t:Date.now(),rs:doReset?1:0,rew:WK_REW,p:{}};
    R[2].forEach(function(p){var e=+p.exp||0;snap.p[p.name]={x:doReset?wkTarget(e):e,e:e,g:(+p.wins||0)+(+p.losses||0)}});
@@ -11911,7 +11926,7 @@ function wkSync(cb){
 }
 /* ตั้ง EXP ใหม่ให้ทุกคน (รวม AI) เฉพาะคนที่ EXP ยังเท่ากับตอนปิดสัปดาห์ · อัปเดตแบบมีเงื่อนไข (exp=ค่าเดิม) จึงทำซ้ำได้ปลอดภัย · ทำได้ภายใน 30 นาทีหลังขึ้นสัปดาห์ใหม่ */
 function wkApplyReset(base,rows){
- if(!base||!base.rs||Date.now()-base.t>30*60000)return;
+ if(!base||!base.rs||(!base.nl&&Date.now()-base.t>30*60000))return;
  rows.forEach(function(p){
   var b=base.p&&base.p[p.name];if(!b||b.e===b.x||(+p.exp||0)!==b.e)return;
   fetch('https://cocdzshhiutdifteanpn.supabase.co/rest/v1/player_rank?name=eq.'+encodeURIComponent(p.name)+'&exp=eq.'+b.e,{method:'PATCH',headers:kvHead({'Content-Type':'application/json',Prefer:'return=minimal'}),body:JSON.stringify({exp:b.x})}).catch(function(){});
@@ -11936,13 +11951,36 @@ wkCss.textContent='.wkPanel{position:relative;margin:6px 0 10px;padding:10px 10p
 '.wkPanel .wkR{display:grid;gap:2px;margin:6px 0;font-size:12px;color:#ffffffd0}.wkPanel .wkR b{color:#ffd978}'+
 '.wkPanel .wkL{display:grid;gap:3px;margin-top:6px}.wkPanel .wkRow{display:grid;grid-template-columns:26px 1fr auto;gap:6px;padding:4px 8px;border-radius:8px;background:rgba(255,255,255,.06);font-size:13px}.wkPanel .wkRow.me{outline:1px solid #ffd978}.wkPanel .wkRow em{font-style:normal;color:#9fe3a0;font-variant-numeric:tabular-nums}.wkPanel small{color:#ffffff99}'+
 '.wkPanel .wkR[hidden]{display:none}.wkPanel .wkBtn{font:800 12px var(--f-display);color:#ffe9b0;background:rgba(255,207,90,.14);border:1px solid rgba(255,207,90,.55);border-radius:999px;padding:3px 10px;cursor:pointer}.wkPanel .wkBtn[aria-expanded="true"]{background:rgba(255,207,90,.32);color:#fff}';
+wkCss.textContent+='.wkPanel .wkG{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:8px}'+
+'.wkPanel .wkC{display:flex;flex-direction:column;align-items:center;gap:4px;padding:8px 6px;border-radius:10px;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.14);text-align:center;min-width:0}'+
+'.wkPanel .wkC.top{border-color:#ffd978;background:rgba(255,207,90,.14);box-shadow:0 0 10px rgba(255,207,90,.25)}'+
+'.wkPanel .wkCl{font:800 11px var(--f-display);color:#ffd978;line-height:1.2}'+
+'.wkPanel .wkCi{width:100%;height:92px;display:flex;align-items:center;justify-content:center}'+
+'.wkPanel .wkCi img{max-width:100%;max-height:100%;object-fit:contain;border-radius:6px;filter:drop-shadow(0 2px 4px rgba(0,0,0,.5))}'+
+'.wkPanel .wkCi img.wkBig{width:48px;height:48px}.wkPanel .wkCf{font-size:34px}'+
+'.wkPanel .wkCn{font-size:10px;color:#ffffffb0;word-break:break-all;line-height:1.2}'+
+'.wkPanel .wkCb{display:flex;align-items:center;justify-content:center;gap:4px;font:800 12px var(--f-display);color:#ffe9b0;font-variant-numeric:tabular-nums}'+
+'.wkPanel .wkCb img.wkSm{width:16px;height:16px}';
 document.head.appendChild(wkCss);
 function wkHms(ms){var s=Math.max(0,Math.floor(ms/1000)),d=Math.floor(s/86400),h=Math.floor(s%86400/3600),m=Math.floor(s%3600/60);s%=60;return (d?d+' วัน ':'')+('0'+h).slice(-2)+':'+('0'+m).slice(-2)+':'+('0'+s).slice(-2)}
 function wkPanel(box){
  var p=E('div','wkPanel'),hd=box.querySelector('.rkHd');
  var h=E('div','wkH');h.appendChild(E('span','','🏆 อันดับประจำสัปดาห์'));var rb=E('button','wkBtn','🎁 รางวัล');rb.type='button';rb.setAttribute('aria-expanded','false');h.appendChild(rb);p.appendChild(h);var tm=E('div','wkT','');p.appendChild(tm);
-  var rw=E('div','wkR'),shownRew=null;rw.hidden=true;rb.addEventListener('click',function(){rw.hidden=!rw.hidden;rb.setAttribute('aria-expanded',rw.hidden?'false':'true')});var shownRes=null;
- function drawRew(tb){rw.textContent='';var T=tb||WK_REW;T.forEach(function(x){var r=E('div');r.appendChild(document.createTextNode(x.l+': '));r.appendChild(E('b','',x.t));rw.appendChild(r)});
+  var rw=E('div','wkR'),shownRew=null,shownSk=-1;rw.hidden=true;rb.addEventListener('click',function(){rw.hidden=!rw.hidden;rb.setAttribute('aria-expanded',rw.hidden?'false':'true')});var shownRes=null;
+ function drawRew(tb){rw.textContent='';var T=tb||WK_REW;shownSk=SKN.list.length;
+  var gr=E('div','wkG');
+  T.forEach(function(x){
+   var cd=E('div','wkC'+(x.a===1?' top':''));
+   cd.appendChild(E('div','wkCl',x.l));
+   var im=E('div','wkCi');
+   if(x.sk){var f=SKN.list.filter(function(q){return skStemOfFile(q)===skStemOfFile(x.sk+'.png')})[0]||(x.sk+'.png'),pi=document.createElement('img');pi.alt=x.sk;pi.draggable=false;pi.loading='lazy';pi.src=skUrl(f);pi.onerror=function(){pi.onerror=null;pi.replaceWith(E('span','wkCf','🃏'))};im.appendChild(pi)}
+   else if(x.fr){var fi=document.createElement('img');fi.alt=x.fr;fi.draggable=false;fi.src=frameUrl(x.fr);fi.onerror=function(){fi.onerror=null;fi.replaceWith(E('span','wkCf','🖼'))};im.appendChild(fi)}
+   else{var cb=coinIco();cb.className='wkBig';im.appendChild(cb)}
+   cd.appendChild(im);
+   if(x.sk)cd.appendChild(E('div','wkCn',x.sk));
+   var bw=E('div','wkCb');if(x.beri){var ci=coinIco();ci.className='wkSm';bw.appendChild(ci);bw.appendChild(E('span','',num(x.beri)))}cd.appendChild(bw);
+   gr.appendChild(cd)});
+  rw.appendChild(gr);
   var pr=WKS.res&&WKS.res[wkIdx()-1];shownRes=pr||null;
   if(pr&&pr.list&&pr.list.length){var h2=E('div');h2.style.marginTop='6px';h2.appendChild(E('b','','ผู้ครองอันดับสัปดาห์ที่แล้ว (🤖 = AI)'));rw.appendChild(h2);
    pr.list.slice(0,10).forEach(function(x){var q=wkRew(x.r,pr.rew||T),d=E('div');d.textContent=x.r+'. '+(wkIsAI(x.n)?'🤖 ':'')+x.n+(q?' · '+q.t:'');rw.appendChild(d)})}
@@ -11952,6 +11990,7 @@ function wkPanel(box){
  function paint(){
   tm.textContent='รีเซ็ตใน '+wkHms(wkEnd(wkIdx())-Date.now());
   var cr=(WKS.res&&WKS.res[wkIdx()-1])||null;
+   if(shownSk!==SKN.list.length)drawRew((WKS.base&&WKS.base.rew)||null);
    if(WKS.base&&WKS.base.rew&&(shownRew!==WKS.base||shownRes!==cr)){shownRew=WKS.base;drawRew(WKS.base.rew)}
    if(!WK_SHOW_ROWS){lst.style.display='none';return}
   if(!WKS.base){lst.textContent='';lst.appendChild(E('small','','กำลังโหลดอันดับสัปดาห์…'));return}
@@ -14337,6 +14376,7 @@ window.addEventListener('load',function(){setTimeout(run,6000)});
    ทุกครั้งที่อัปเดตเกม: เพิ่มรายการใหม่ "ไว้บนสุด" ของ OPCU_NEWS ด้านล่าง (v = เลขเวอร์ชันใหม่, d = วันที่, t = ชื่อหัวข้อ, items = รายการที่เพิ่ม/แก้)
    เวอร์ชันบนสุดจะแสดงเป็นเวอร์ชันปัจจุบัน และมีจุดแดงขึ้นที่ไอคอนให้ผู้เล่นที่ยังไม่ได้อ่าน */
 var OPCU_NEWS=[
+ {v:'opcu.v.2.2',d:'21 ธ.ค. 2026',t:'รีเซ็ตแรงค์ & รางวัลประจำสัปดาห์ใหม่',items:['รีเซ็ตแรงค์ทุกคน (รวม AI) กลับเป็นระดับเริ่มต้น Newbie และเริ่มกระดานอันดับประจำสัปดาห์นี้ใหม่','รางวัลประจำสัปดาห์นี้: อันดับ 1 สกิน edward_newgate_legendary + 2,500,000 เบรี · อันดับ 2 สกิน luffy_nightmare_rare + 1,250,000 เบรี · อันดับ 3 สกิน sanji_epic + 600,000 เบรี · อันดับ 4-10 สกิน nami_epic2 + 300,000 เบรี · อันดับ 11 เป็นต้นไป 150,000 เบรี']},
  {v:'opcu.v.2.1',d:'20 ธ.ค. 2026',t:'ตัวละครใหม่: Boa Hancock',items:['พาสซีฟ Empress (กดใช้ไม่ได้): ทุกครั้งที่ Boa Hancock โจมตีปกติใส่ศัตรู เป้าหมายจะรับดาเมจ ×2 ค้างไว้จนกว่าจะถูกทำดาเมจครั้งถัดไป (นับเป็น Debuff ล้างได้)','การ์ดสกิล Boa Hancock (Stonegaze): Debuff Hunter ทำ 50 ใส่ศัตรูทุกตัวที่ติด Debuff · Stonegaze เลือกศัตรู 1 ตัว โดน 50 และถูกแช่แข็งในเทิร์นถัดไป','การ์ดสกิล Boa Hancock (Love Arrow): Lovesick เลือกเพื่อนร่วมทีมที่ติด Debuff 1 ตัว ล้าง Debuff ทุกประเภท แล้วเลือกศัตรู 1 ตัวโดน 50 × จำนวน Debuff ที่ล้าง · Mystic Stealer เลือกเพื่อนร่วมทีม (หรือตัวเอง) แล้วเลือกศัตรู 1 ตัว ลบ Buff ทั้งหมดของศัตรูและนำมาใช้กับตัวที่เลือก จนจบเทิร์นถัดไปของศัตรู','การ์ดสกิล Boa Hancock (Emptiness): ศัตรูทุกตัวโดน 10 × จำนวน Debuff ทั้งหมดที่เกิดขึ้นในเกมนี้ รวมทั้งสองฝั่งตลอดทั้งเกม','ตั้งชื่อการ์ดตัวละครให้มีคำว่า Hancock และชื่อการ์ดสกิลให้มี Stonegaze / Love Arrow / Emptiness ระบบจะใส่ท่าให้อัตโนมัติ']},
  {v:'opcu.v.2.0',d:'20 ธ.ค. 2026',t:'ระบบเพื่อน & ส่งของขวัญ · ปรับรางวัลจบเกม',items:['ปรับรางวัลเมื่อเล่นจบ: ผ่านเทิร์นที่ 30 ไปแล้ว ได้เบรีเพิ่มเทิร์นละ 100 (เช่น จบเทิร์น 40 = +1,000 เบรี)','โบนัส Rank Match: เมื่อเล่น Rank Match จะได้เบรีเพิ่ม 20% ของรางวัลรวม (รวมโบนัสเทิร์นด้วย) · แสดงรายละเอียดโบนัสที่หน้าสรุปผล','เพิ่มไอคอน \"เพื่อน\" ฝั่งขวาต่อจากรางวัลล็อกอิน (ใช้รูป friend_icon.png)','หน้าเพื่อนแสดงโปรไฟล์ผู้เล่นทุกคน เรียงเป็นบรรทัด: จุดสถานะออนไลน์ (เขียว = ออนไลน์) · ชื่อ · ระดับ · ปุ่มส่งของขวัญ','กดปุ่มส่งของขวัญ จะมีป๊อปอัพให้เลื่อนแถบสไลด์เลือกจำนวนเบรี ส่งได้ 0-1,000,000 เบรีต่อวัน (นับรวมทุกคน รีเซ็ตเที่ยงคืนเวลาไทย) และเงินจะถูกหักจากกระเป๋าผู้ส่งทันที','ผู้รับจะมีจุดแดงแจ้งเตือนที่ไอคอนเพื่อน และต้องเข้าไปกด \"รับ\" ในหน้าเพื่อนเอง จึงจะได้เบรี (ของขวัญค้างไว้ได้ ไม่หมดอายุ)']},
  {v:'opcu.v.1.9',d:'19 ธ.ค. 2026',t:'มินิเกมใหม่: Chopper Potion',items:['เพิ่มมินิเกม Chopper Potion: ดูสูตรยา 3-4 วัตถุดิบ แล้วแตะวัตถุดิบบนโต๊ะทำยาให้ตรงสูตร ภายใน 60 วินาที','ปรุงสำเร็จมีแอนิเมชันขวดยาและเพิ่มคะแนน · ปรุงต่อเนื่องได้ Combo · ปรุงเร็วได้โบนัส · เลือกผิด -20 คะแนนและ Combo หลุด','สรุปผลเมื่อหมดเวลา: คะแนนรวม · จำนวนยาที่ปรุงสำเร็จ · Combo สูงสุด','รางวัลทุก 80 คะแนน = 100 เบรี สูงสุด 3,000 เบรี · ครั้งเล่นนับแยกจากเกมอื่น']},
@@ -14922,11 +14962,11 @@ function say(text,kind,delay){ /* AI พิมพ์ทีละข้อคว�
     if(typing){typing.remove();typing=null}
     if(!CUR||g!==G0)return;
     var sig=cfg().c.sig,t=fmt(text);
-    addMsg('ai '+(kind||''),who,t+(Math.random()<.35?' '+sig:''),kind);lastAI=Date.now();
+    addMsg('ai '+(kind||''),who,t+(Math.random()<.15?' '+sig:''),kind);lastAI=Date.now();
   },delay||rnd(700,1600));
 }
-function proactive(pool,kind){ /* ข้อความที่ AI พูดเอง: ห่างกันอย่างน้อย 5 วิ */
-  if(Date.now()-lastAI<5000)return;
+function proactive(pool,kind){ /* ข้อความที่ AI พูดเอง: ห่างกันอย่างน้อย 30 วิ (พิมพ์น้อยลง ไม่สแปม) */
+  if(Date.now()-lastAI<30000)return;
   say(gen(pool),kind||(Math.random()<.5?'buff':'taunt'));
 }
 function classify(t){for(var i=0;i<RX.length;i++)if(RX[i][1].test(t))return RX[i][0];return 'any'}
@@ -14950,8 +14990,8 @@ function reply(t){
   if(provoke(cl))return;
   if(mode>=2&&RAGE[cl]){say(pick(SERIOUS),'taunt',rnd(600,1200));return}
   /* AI ที่ถูกด่าจะสวนเสมอ; อื่น ๆ ตอบ 1 ข้อความ และบางครั้งต่อด้วยบัฟตัวเอง */
-  say(line(pool)+(Math.random()<.6?' '+pick(Math.random()<.5?ARIN[(CH[CUR.n]||{a:'troll'}).a]:INS):''),cl==='praise'||cl==='thanks'?'buff':'taunt',rnd(600,1400));
-  if(Math.random()<.4)setTimeout(function(){if(CUR&&!(typing))say(gen('idle'),Math.random()<.5?'buff':'taunt')},2600);
+  say(line(pool)+(Math.random()<.2?' '+pick(Math.random()<.5?ARIN[(CH[CUR.n]||{a:'troll'}).a]:INS):''),cl==='praise'||cl==='thanks'?'buff':'taunt',rnd(600,1400));
+  if(Math.random()<.08)setTimeout(function(){if(CUR&&!(typing))say(gen('idle'),Math.random()<.5?'buff':'taunt')},2600);
 }
 /* ---------- เปิด/ปิดแชท ---------- */
 function setMin(m){root.classList.toggle('min',m);if(!m){unread=0;badge.classList.remove('on');logEl.scrollTop=logEl.scrollHeight}}
@@ -14976,7 +15016,7 @@ function snap(){
 function begin(){
   CUR={n:G.rm};G0=G;
   try{var e1=document.getElementById('sn-p1');me=(e1&&e1.textContent.trim())||'คุณ'}catch(e){me='คุณ'}
-  rage=0;mode=0;nextIdle=Date.now()+rnd(12000,18000);st={turn:G.turn||1,a:snap(),cd:0,over:false};
+  rage=0;mode=0;nextIdle=Date.now()+rnd(45000,70000);st={turn:G.turn||1,a:snap(),cd:0,over:false};
   logEl.innerHTML='';unread=0;badge.classList.remove('on');nameEl.textContent='· '+G.rm;
   document.body.classList.add('rmChatOn');
   var cc=CH[G.rm];
@@ -14996,16 +15036,16 @@ function tick(){
   if(G.over){end();return}
   var s=snap();
   if(s.p2<st.a.p2){ /* ฝั่งผู้เล่นทำลายการ์ด AI */
-    st.a=s;lastAI=0;say(gen('lost'),'taunt',rnd(900,1700));return;
+    st.a=s;if(Math.random()<.3&&Date.now()-lastAI>20000)say(gen('lost'),'taunt',rnd(900,1700));return;
   }
   if(s.p1<st.a.p1){ /* AI ทำลายการ์ดผู้เล่น */
-    st.a=s;lastAI=0;say(gen('kill'),'taunt',rnd(900,1700));return;
+    st.a=s;if(Math.random()<.3&&Date.now()-lastAI>20000)say(gen('kill'),'taunt',rnd(900,1700));return;
   }
   st.a=s;
-  if(Date.now()>nextIdle){nextIdle=Date.now()+rnd(13000,22000);proactive('idle')}
+  if(Date.now()>nextIdle){nextIdle=Date.now()+rnd(60000,90000);proactive('idle')}
   var t=G.turn||1;
   if(t!==st.turn){st.turn=t;
-    if(Math.random()<.8)proactive('idle');
+    if(Math.random()<.15)proactive('idle');
   }
 }
 setInterval(function(){try{tick()}catch(e){}},700);
