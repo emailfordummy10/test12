@@ -9270,6 +9270,9 @@ var BOXES=[
  {s:'nico_robin_mystical',p:0.001},{s:'edward_newgate_epic',p:0.015},{s:'sanji_epic',p:0.015},{s:'scrap_gold_2',p:0.035},{s:'scrap_gold_1',p:0.05},{s:'scrap_silver_2',p:0.065},{s:'scrap_silver_1',p:0.08}]},
 {id:'mihawk',name:'Mihawk Mystic Box',img:'mihawk_box.png',price:5000,sale:true,until:Date.UTC(2026,11,22,16,59,59,999),tiers:[
  {s:'dracule_mihawk_mystical',p:0.0005},{s:'nami_rare2',p:0.015},{s:'franky_epic',p:0.02},{s:'scrap_gold_2',p:0.035},{s:'scrap_gold_1',p:0.05},{s:'scrap_silver_2',p:0.065},{s:'scrap_silver_1',p:0.08}]},
+{id:'sabo',name:'Sabo Manga Box',img:'sabo_box.png',price:3000,sale:true,until:Date.UTC(2026,11,23,16,59,59,999),pity:{n:500,s:'sabo_manga_fire'},tiers:[
+ {s:'sabo_manga_fire',p:0.0005},{s:'sabo_manga_foil',p:0.005},{s:'sabo_manga_gold',p:0.01},{s:'sabo_epic',p:0.02},
+ {s:'scrap_gold_2',p:0.035},{s:'scrap_gold_1',p:0.05},{s:'scrap_silver_2',p:0.065},{s:'scrap_silver_1',p:0.08}]},
 {id:'allskin',name:'OP - All skin Box',img:'opu_all_skin_box.png',price:1000,sale:true,dupTxt:'ถ้าได้สกินที่มีอยู่แล้ว แปลงเป็นเบรี: Epic 3,000 · Rare 5,000 · Legendary 100,000 · Limited 100,000 · Mystical 500,000',until:Date.UTC(2026,11,30,16,59,59,999),tiers:[
  {s:'grp_mystical',p:0.0001},{s:'grp_limited',p:0.0005},{s:'grp_legendary',p:0.001},{s:'grp_rare',p:0.005},{s:'grp_epic',p:0.01},
  {s:'scrap_gold_2',p:0.035},{s:'scrap_gold_1',p:0.05},{s:'scrap_silver_2',p:0.065},{s:'scrap_silver_1',p:0.08}]},
@@ -9303,6 +9306,10 @@ var SKX={
  grp_legendary:{n:'สกินระดับ Legendary (สุ่ม 1 ใบ)',c:'#ffd700',t:'ตำนาน',g:'legendary'},
  grp_rare:{n:'สกินระดับ Rare (สุ่ม 1 ใบ)',c:'#4b8bff',t:'หายาก',g:'rare'},
  grp_epic:{n:'สกินระดับ Epic (สุ่ม 1 ใบ)',c:'#c04bff',t:'Epic',g:'epic'},
+ sabo_manga_fire:{n:'Sabo Manga Fire',c:'#ff4dd8',t:'Mystic',rb:1},
+ sabo_manga_foil:{n:'Sabo Manga Foil',c:'#ff3d6e',t:'ลิมิเต็ด'},
+ sabo_manga_gold:{n:'Sabo Manga Gold',c:'#ffd700',t:'ตำนาน'},
+ sabo_epic:{n:'Sabo Epic',c:'#c04bff',t:'Epic'},
  scrap_gold_2:{n:'Golden Scraps x2',c:'#ffd34d',t:'Scraps',sc:'gold',q:2},
  scrap_gold_1:{n:'Golden Scraps x1',c:'#ffd34d',t:'Scraps',sc:'gold',q:1},
  scrap_silver_2:{n:'Silver Scraps x2',c:'#cfd8e3',t:'Scraps',sc:'silver',q:2},
@@ -9387,6 +9394,7 @@ var xSettle0=settle;settle=function(n){
    การันตีได้ครั้งเดียว: หลังกล่องที่ 50 ระบบนี้จบ ไม่นับใหม่ (สุ่มได้เองก่อนครบไม่รีเซ็ต) · ตัวนับเก็บใน rec(ชื่อ).pt และซิงก์ขึ้นเซิร์ฟเวอร์
    ปิดระบบ: ลบบรรทัดของชื่อนั้นออกจาก PITY (หรือลบทั้งก้อนนี้) */
 var PITY={Jek:{mihawk:{n:50,s:'dracule_mihawk_mystical'}}};
+function pyCfg(n,box){var c=n&&PITY[n]&&PITY[n][box.id];if(c)return c;if(box.pity)return {n:box.pity.n,s:box.pity.s,g:1};return null} /* g:1 = การันตีระดับกล่อง (ทุกคน): ได้สกินนั้นก่อนครบ = จบระบบ ตัวนับหาย */
 function ptMap(m){if(!m.pt||typeof m.pt!=='object'||Array.isArray(m.pt))m.pt={};return m.pt}
 var pyData0=data;data=function(r){var o=pyData0(r);r=r||{};var d={};
  if(r.pt&&typeof r.pt==='object')Object.keys(r.pt).forEach(function(k){var x=r.pt[k];if(x&&+x.c>=0)d[k]={c:Math.floor(+x.c)||0,t:+x.t||0,d:x.d?1:0}});
@@ -9395,19 +9403,22 @@ var pyMerge0=merge;merge=function(loc,base,rem){var o=pyMerge0(loc,base,rem),d={
  [(rem&&rem.pt)||{},(loc&&loc.pt)||{},o.pt||{}].forEach(function(src){Object.keys(src).forEach(function(k){var x=src[k];if(x&&(!d[k]||(+x.t||0)>=d[k].t))d[k]={c:Math.floor(+x.c)||0,t:+x.t||0,d:x.d?1:0}})});
  o.pt=d;return o};
 var pyRoll0=rollFor;rollFor=function(n,box,mult){
- var cfg=PITY[n]&&PITY[n][box.id];if(!cfg)return pyRoll0(n,box,mult);
+ var cfg=pyCfg(n,box);if(!cfg)return pyRoll0(n,box,mult);
  var m=rec(n),pm=ptMap(m);if(pm[box.id]&&pm[box.id].d)return pyRoll0(n,box,mult); /* ใช้การันตีไปแล้ว = จบ ไม่นับใหม่ */
+ if(cfg.g&&skMapOf(m)[cfg.s]){pm[box.id]={c:(pm[box.id]&&pm[box.id].c)||0,t:Date.now(),d:1};return pyRoll0(n,box,mult)} /* มีสกินนี้อยู่แล้ว = จบการันตี */
  var c=((pm[box.id]&&pm[box.id].c)||0)+1,force=c>=cfg.n,p;
  if(force)p=skMapOf(m)[cfg.s]?{a:100000,bx:box.id,dup:1,dk:cfg.s}:{sk:cfg.s,bx:box.id};
  else p=pyRoll0(n,box,mult);
- pm[box.id]={c:c,t:Date.now(),d:force?1:0};
+ var done=force||(cfg.g&&p.sk===cfg.s); /* สุ่มได้เองก่อนครบ = จบการันตี ตัวนับหาย */
+ pm[box.id]={c:c,t:Date.now(),d:done?1:0};
  p.pt={c:c,n:cfg.n,g:force?1:0};
  if(force)note(n,'การันตี '+box.name+' กล่องที่ '+c+' · ได้รางวัลสูงสุด');
  return p};
 function pityTxt(n,box,prize){
- var cfg=n&&PITY[n]&&PITY[n][box.id];if(!cfg)return '';
+ var cfg=n&&pyCfg(n,box);if(!cfg)return '';
+ if(cfg.g&&prize&&prize.sk===cfg.s&&!(prize.pt&&prize.pt.g))return ''; /* ได้เองก่อนครบ: ไม่แสดงตัวนับ */
  if(prize&&prize.pt)return prize.pt.g?'🎯 การันตีรางวัลสูงสุด! (กล่องที่ '+prize.pt.c+'/'+cfg.n+')':'🎯 การันตี: เปิดแล้ว '+prize.pt.c+'/'+cfg.n+' · อีก '+(cfg.n-prize.pt.c)+' กล่องรับรางวัลสูงสุดแน่นอน';
- var pr=ptMap(rec(n))[box.id]||{};if(pr.d)return '';var c=pr.c||0;
+ var pr=ptMap(rec(n))[box.id]||{};if(pr.d)return '';if(cfg.g&&skMapOf(rec(n))[cfg.s])return '';var c=pr.c||0;
  return '🎯 การันตี: เปิดแล้ว '+c+'/'+cfg.n+' · กล่องที่ '+cfg.n+' ได้รางวัลสูงสุดแน่นอน';
 }
 function pityEl(n,box,prize){var t=pityTxt(n,box,prize);if(!t)return null;var e=E('span','pityTx',t);e.style.cssText='color:#ffd978;font-weight:700;font-size:13px;text-align:center';return e}
