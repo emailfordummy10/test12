@@ -9171,6 +9171,36 @@ var xSettle0=settle;settle=function(n){
  if(p.sk){try{window.dispatchEvent(new Event('cd-skins'))}catch(e){}}
 };
 
+/* ===== การันตีชั่วคราว (Pity) =====
+   Jek เปิดกล่อง Mihawk Mystic Box ครบ 50 กล่อง (นับจากตอนนี้) = ได้ Dracule Mihawk Mystical แน่นอนในกล่องที่ 50
+   การันตีได้ครั้งเดียว: หลังกล่องที่ 50 ระบบนี้จบ ไม่นับใหม่ (สุ่มได้เองก่อนครบไม่รีเซ็ต) · ตัวนับเก็บใน rec(ชื่อ).pt และซิงก์ขึ้นเซิร์ฟเวอร์
+   ปิดระบบ: ลบบรรทัดของชื่อนั้นออกจาก PITY (หรือลบทั้งก้อนนี้) */
+var PITY={Jek:{mihawk:{n:50,s:'dracule_mihawk_mystical'}}};
+function ptMap(m){if(!m.pt||typeof m.pt!=='object'||Array.isArray(m.pt))m.pt={};return m.pt}
+var pyData0=data;data=function(r){var o=pyData0(r);r=r||{};var d={};
+ if(r.pt&&typeof r.pt==='object')Object.keys(r.pt).forEach(function(k){var x=r.pt[k];if(x&&+x.c>=0)d[k]={c:Math.floor(+x.c)||0,t:+x.t||0,d:x.d?1:0}});
+ o.pt=d;return o};
+var pyMerge0=merge;merge=function(loc,base,rem){var o=pyMerge0(loc,base,rem),d={};
+ [(rem&&rem.pt)||{},(loc&&loc.pt)||{},o.pt||{}].forEach(function(src){Object.keys(src).forEach(function(k){var x=src[k];if(x&&(!d[k]||(+x.t||0)>=d[k].t))d[k]={c:Math.floor(+x.c)||0,t:+x.t||0,d:x.d?1:0}})});
+ o.pt=d;return o};
+var pyRoll0=rollFor;rollFor=function(n,box,mult){
+ var cfg=PITY[n]&&PITY[n][box.id];if(!cfg)return pyRoll0(n,box,mult);
+ var m=rec(n),pm=ptMap(m);if(pm[box.id]&&pm[box.id].d)return pyRoll0(n,box,mult); /* ใช้การันตีไปแล้ว = จบ ไม่นับใหม่ */
+ var c=((pm[box.id]&&pm[box.id].c)||0)+1,force=c>=cfg.n,p;
+ if(force)p=skMapOf(m)[cfg.s]?{a:100000,bx:box.id,dup:1,dk:cfg.s}:{sk:cfg.s,bx:box.id};
+ else p=pyRoll0(n,box,mult);
+ pm[box.id]={c:c,t:Date.now(),d:force?1:0};
+ p.pt={c:c,n:cfg.n,g:force?1:0};
+ if(force)note(n,'การันตี '+box.name+' กล่องที่ '+c+' · ได้รางวัลสูงสุด');
+ return p};
+function pityTxt(n,box,prize){
+ var cfg=n&&PITY[n]&&PITY[n][box.id];if(!cfg)return '';
+ if(prize&&prize.pt)return prize.pt.g?'🎯 การันตีรางวัลสูงสุด! (กล่องที่ '+prize.pt.c+'/'+cfg.n+')':'🎯 การันตี: เปิดแล้ว '+prize.pt.c+'/'+cfg.n+' · อีก '+(cfg.n-prize.pt.c)+' กล่องรับรางวัลสูงสุดแน่นอน';
+ var pr=ptMap(rec(n))[box.id]||{};if(pr.d)return '';var c=pr.c||0;
+ return '🎯 การันตี: เปิดแล้ว '+c+'/'+cfg.n+' · กล่องที่ '+cfg.n+' ได้รางวัลสูงสุดแน่นอน';
+}
+function pityEl(n,box,prize){var t=pityTxt(n,box,prize);if(!t)return null;var e=E('span','pityTx',t);e.style.cssText='color:#ffd978;font-weight:700;font-size:13px;text-align:center';return e}
+
 /* ---- ดูของรางวัล / เปิดกล่อง ---- */
 function prizeRows(prizes){
  var g=E('div','rlList');
@@ -9198,7 +9228,7 @@ function openBox(n,box){
  m.pend=prize;store();spinning=true;acx();
  var WIN=45,STEP=126,ov=E('div','rlBg'),win=E('div','rlWin'),strip=E('div','rlStrip'),txt=E('b','','กำลังสุ่ม…');
  for(var i=0;i<52;i++)strip.appendChild(cellX(i===WIN?prize:rollRaw(box)));
- win.appendChild(strip);ov.appendChild(win);ov.appendChild(txt);var skipped=false,skb=btn('qsBtn','ข้าม',function(){skipped=true;skb.disabled=true});ov.appendChild(skb);document.body.appendChild(ov);
+ win.appendChild(strip);ov.appendChild(win);ov.appendChild(txt);var pyE=pityEl(n,box,prize);if(pyE)ov.appendChild(pyE);var skipped=false,skb=btn('qsBtn','ข้าม',function(){skipped=true;skb.disabled=true});ov.appendChild(skb);document.body.appendChild(ov);
  var mid=win.clientWidth/2,end=WIN*STEP+STEP/2+(Math.random()*90-45)-mid,T=7500,t0=performance.now(),lastI=-1,lastBeat=0;
  (function frame(now){
   var k=skipped?1:Math.max(0,Math.min(1,(now-t0)/T)),x=end*(1-Math.pow(1-k,4));
@@ -9289,7 +9319,8 @@ function shopPop(n,it){
   if(it.until){ov.appendChild(E('span','cdEnd','ขายถึง '+cdThai(it.until)))}
   ov.appendChild(E('span','sub','ของในกล่องนี้'));
   ov.appendChild(prizeRows(it.prizes));
-  ov.appendChild(E('span','sub',(it.box&&it.box.dupTxt)||'ถ้าได้สกินที่มีอยู่แล้ว: โอกาสดรอป 1.5% ลงไปได้ 100,000 เบรี · สูงกว่านั้นได้ 50,000 เบรี'));
+  if(it.box){var pyS=pityEl(n,it.box);if(pyS)ov.appendChild(pyS)}
+ov.appendChild(E('span','sub',(it.box&&it.box.dupTxt)||'ถ้าได้สกินที่มีอยู่แล้ว: โอกาสดรอป 1.5% ลงไปได้ 100,000 เบรี · สูงกว่านั้นได้ 50,000 เบรี'));
   var inp=document.createElement('input');inp.type='number';inp.inputMode='numeric';inp.min='1';inp.max='99';inp.step='1';inp.value='1';inp.className='shIn';inp.setAttribute('aria-label','จำนวนที่ซื้อ');
   function getQ(){var v=Math.floor(+inp.value);return isFinite(v)&&v>=1?Math.min(99,v):0}
   var buy=btn('qsBtn go','',function(){
@@ -9344,7 +9375,8 @@ function invPop(n,it){
  ov.appendChild(E('span','sub','มี '+own+' กล่อง'));
  ov.appendChild(E('span','sub','ของในกล่องนี้'));
  ov.appendChild(prizeRows(it.prizes));
- ov.appendChild(E('span','sub',(it.box&&it.box.dupTxt)||'ถ้าได้สกินที่มีอยู่แล้ว: โอกาสดรอป 1.5% ลงไปได้ 100,000 เบรี · สูงกว่านั้นได้ 50,000 เบรี'));
+ if(it.box){var pyS=pityEl(n,it.box);if(pyS)ov.appendChild(pyS)}
+ov.appendChild(E('span','sub',(it.box&&it.box.dupTxt)||'ถ้าได้สกินที่มีอยู่แล้ว: โอกาสดรอป 1.5% ลงไปได้ 100,000 เบรี · สูงกว่านั้นได้ 50,000 เบรี'));
  if(own>0)ov.appendChild(btn('qsBtn go','เปิดกล่อง',function(){ov.remove();it.open(n)}));
  ov.appendChild(btn('qsBtn','กลับ',function(){ov.remove()}));
  document.body.appendChild(ov);
@@ -10216,6 +10248,9 @@ var dvMerge0=merge;merge=function(loc,base,rem){
  o.dov=d;return o;
 };
 var dvSkin0=skinOk;skinOk=function(n,f){var o=n?dvOv(n,'k:'+skStemOfFile(f)):-1;if(o===1)return true;if(o===0)return false;return dvSkin0(n,f)};
+/* Dev ปลดล็อกแล้ว = ไม่แสดงข้อความล็อก (กดรับก่อน / ถูกล็อก) */
+var dvNc0=needsClaim;needsClaim=function(n,st){if(n&&dvOv(n,'k:'+st)===1)return false;return dvNc0(n,st)};
+var dvLk0=lkIs;lkIs=function(n,st){if(n&&dvOv(n,'k:'+st)===1)return false;return dvLk0(n,st)};
 var dvFr0=frameOk;frameOk=function(n,id){var o=n?dvOv(n,'f:'+id):-1;if(o===1)return true;if(o===0)return false;return dvFr0(n,id)};
 var dvHas0=has;has=function(r,id){
  var n=dvNameOf(r),o=n?dvOv(n,'f:'+id):-1;
@@ -10314,7 +10349,7 @@ var dvSkMod0=drawSkinModal;drawSkinModal=function(){
  list.forEach(function(k,i){
   var b=btns[i+1];if(!b)return;
   var nb=b.cloneNode(true),s=nb.querySelector('small');
-  if(s)s.textContent=(dvSkinOn(invName,k.file)?'🔓 ปลดล็อก':'🔒 ล็อก')+' · แตะเพื่อจัดการ';
+  if(s)s.textContent=(dvSkinOn(invName,k.file)?'🔓 ปลดล็อกแล้ว · แตะเพื่อล็อกได้เลย':'🔒 ล็อกอยู่ · แตะเพื่อปลดล็อกได้เลย');
   nb.addEventListener('click',function(){dvSkinDlg(k.file)});
   b.parentNode.replaceChild(nb,b);
  });
@@ -10325,7 +10360,7 @@ var dvSlot0=slot;slot=function(id,mode,name){
  if(!DEVM||id==='default')return cell;
  var b=cell.querySelector('.pfItem');if(!b)return cell;
  var nb=b.cloneNode(true),s=nb.querySelector('small');nb.disabled=false;
- if(s)s.textContent=(dvFrameOn(invName,id)?'🔓 ปลดล็อก':'🔒 ล็อก')+' · แตะเพื่อจัดการ';
+ if(s)s.textContent=(dvFrameOn(invName,id)?'🔓 ปลดล็อกแล้ว · แตะเพื่อล็อกได้เลย':'🔒 ล็อกอยู่ · แตะเพื่อปลดล็อกได้เลย');
  nb.addEventListener('click',function(){dvFrameDlg(id,name)});
  b.parentNode.replaceChild(nb,b);return cell;
 };
@@ -10552,7 +10587,7 @@ function openZoroGame(n){
  function begin(){
   if(!online())return;
   Q=load();var m=rec(n),j=mgInfo(n);if(j.tries<1){toast('ครั้งเล่นหมด','รอเติมครั้งเล่นก่อน');return}
-  m.mg=Math.max(m.mg||0,Date.now())+MG_REGEN;store();
+  m.mg=Math.max(m.mg||0,Date.now())+MG_REGEN;store();dcDrop(n,'mini');
   clearPanel();reset();state='ready';hud.style.display='flex';
   var cd=E('div','mgCd','3');pg.appendChild(cd);var t0=performance.now(),last=3;
   (function f(now){
@@ -10706,7 +10741,7 @@ function openBrookGame(n){
  function begin(){
   if(!online())return;
   Q=load();var m=rec(n),j=mgInfo(n,K);if(j.tries<1){toast('ครั้งเล่นหมด','รอเติมครั้งเล่นก่อน');return}
-  m[K]=Math.max(m[K]||0,Date.now())+MG_REGEN;store();
+  m[K]=Math.max(m[K]||0,Date.now())+MG_REGEN;store();dcDrop(n,'mini');
   clearPanel();reset();state='ready';hud.style.display='flex';
   var cd=E('div','mgCd','3');pg.appendChild(cd);var t0=performance.now(),last=3;
   (function f(now){
@@ -11042,7 +11077,7 @@ function openChopperGame(n){
  function begin(){
   if(!online())return;
   Q=load();var m=rec(n),j=mgInfo(n,K);if(j.tries<1){toast('ครั้งเล่นหมด','รอเติมครั้งเล่นก่อน');return}
-  m[K]=Math.max(m[K]||0,Date.now())+MG_REGEN;store();
+  m[K]=Math.max(m[K]||0,Date.now())+MG_REGEN;store();dcDrop(n,'mini');
   clearPanel();reset();state='ready';hud.style.display='flex';bar.style.display='block';talk('เตรียมตัวให้พร้อม!');
   var cd=E('div','mgCd','3');pg.appendChild(cd);var t0=performance.now(),last=3;
   (function f(now){
@@ -11406,7 +11441,7 @@ function openFishGame(n){
  function doCast(power){
   if(!online()){S.pull=0;S.trail=[];return}
   Q=load();var m=rec(n),j=mgInfo(n,K);if(j.tries<1){toast('ครั้งเล่นหมด','รอเติมครั้งเล่นก่อน');S.pull=0;S.trail=[];return}
-  m[K]=Math.max(m[K]||0,Date.now())+MG_REGEN;store();cost=true;
+  m[K]=Math.max(m[K]||0,Date.now())+MG_REGEN;store();dcDrop(n,'mini');cost=true;
   bonus=0.10*power;fishIdx=fishPick(bonus);phase='wait';ctl.textContent='';
   var now=performance.now();S.power=power;S.m='cast';S.t0=now;S.pull0=S.pull;S.landed=false;S.trail=[];S.rt=0;
   S.st=tipAt(now+400);S.sc=lerp(1.1,.8,power);
@@ -11942,6 +11977,95 @@ var pmBag0=bag;bag=function(n,wrap){
  });
  grid.appendChild(c);
 };
+/* ===== ไอเทม Double Coin (doublecoin.png) =====
+   ดรอป: มินิเกมทุกรอบที่เล่น 10% · Rank Match จบ 1 เกม 20% · ถ้าดรอปได้ครั้งละ 2 ชิ้น
+   ได้แล้วต้องไปกดรับที่ 📒 บันทึกการใช้จ่ายและรางวัล → ไปกดเปิดใช้งานที่คลัง
+   เปิดใช้งานแล้ว Rank Match เกมถัดไป: เงินที่ได้หลังคำนวณจบเกม (รวมโบนัสแล้ว) × 2 · ใช้ไป 1 ชิ้นต่อ 1 เกม
+   สถานะเปิดใช้งานแสดงที่มุมซ้ายบน ใต้ปุ่มโปรไฟล์ · เก็บ: m.dcp = รอกดรับ · m.dch = อยู่ในคลัง · m.dcA = เปิดใช้งาน */
+var DC_CFG={mini:0.10,rank:0.20,qty:2,mult:2};
+function dcN(m,k){return Math.max(0,Math.floor(+(m&&m[k]))||0)}
+var dcData0=data;data=function(r){var o=dcData0(r);r=r||{};o.dcp=Math.max(0,Math.floor(+r.dcp)||0);o.dch=Math.max(0,Math.floor(+r.dch)||0);return o};
+var dcMerge0=merge;merge=function(loc,base,rem){var o=dcMerge0(loc,base,rem);['dcp','dch'].forEach(function(k){o[k]=Math.max(0,(o[k]||0)+((loc&&loc[k])||0)-((base&&base[k])||0))});return o};
+function dcDrop(n,kind){
+ try{
+  if(!n||n==='Guest')return;
+  if(Math.random()>=(kind==='rank'?DC_CFG.rank:DC_CFG.mini))return;
+  var m=rec(n);m.dcp=dcN(m,'dcp')+DC_CFG.qty;
+  note(n,'ได้รับ Double Coin x'+DC_CFG.qty+' ('+(kind==='rank'?'Rank Match':'มินิเกม')+') · รอกดรับที่ 📒');store();
+  try{toast('🪙 ได้ Double Coin x'+DC_CFG.qty,'ไปกดรับที่ 📒 บันทึกการใช้จ่ายและรางวัล')}catch(e){}
+  try{csDot()}catch(e){}
+ }catch(e){}
+}
+function dcUse(n,kind){
+ try{
+  if(kind!=='ai'||!n)return 0;var m=rec(n);
+  if(m.dcA&&dcN(m,'dch')>0){m.dch=dcN(m,'dch')-1;m.dcA=0;note(n,'ใช้ Double Coin · เงิน Rank Match x'+DC_CFG.mult);store();dcStat();return DC_CFG.mult}
+  if(m.dcA){m.dcA=0;store()}
+ }catch(e){}
+ return 0;
+}
+function dcClaim(n){
+ if(!online())return;Q=load();var m=rec(n),p=dcN(m,'dcp');
+ if(p<1){drawLedger();return}
+ m.dch=dcN(m,'dch')+p;m.dcp=0;note(n,'กดรับ Double Coin x'+p);store();
+ toast('🪙 รับ Double Coin แล้ว','x'+p+' · ไปกดเปิดใช้งานได้ที่คลัง');
+ drawLedger();csDot();try{drawInv()}catch(e){}try{drawBagPage()}catch(e){}
+}
+var dcLedger0=drawLedger;drawLedger=function(){
+ dcLedger0();var n=me();if(!n)return;var m=rec(n),p=dcN(m,'dcp');if(p<1)return;
+ var bx=LG.bx,sec=E('div');
+ sec.style.cssText='margin:0 0 14px;padding:0 0 10px;border-bottom:1px dashed var(--line)';
+ sec.appendChild(E('b','','🪙 Double Coin ที่รอกดรับ ('+p+')'));
+ sec.appendChild(E('p','pfNote','ไอเทมที่ได้จากมินิเกม/Rank Match ต้องกดรับที่นี่ก่อน จึงจะนำไปใช้งานจากคลังได้'));
+ var row=E('div','qsRow');row.style.cssText='display:flex;align-items:center;gap:10px';
+ var im=mgImg('doublecoin.png','shImg','🪙');im.style.cssText='width:44px;height:44px;object-fit:contain;flex:none';row.appendChild(im);
+ var nm=E('div','qsTask','Double Coin x'+p);nm.style.flex='1';row.appendChild(nm);
+ var b=E('button','qsBtn go','รับ');b.type='button';b.addEventListener('click',function(){dcClaim(n)});row.appendChild(b);
+ sec.appendChild(row);
+ bx.insertBefore(sec,bx.children[1]||null);
+};
+var dcDot0=csDot;csDot=function(){
+ dcDot0();
+ try{var n=me(),b=document.getElementById('lgBtn');
+  if(b&&n&&dcN(rec(n),'dcp')>0&&!b.querySelector('.lgDotP')){var d=document.createElement('i');d.className='lgDotP';b.appendChild(d)}}catch(e){}
+};
+var dcBag0=bag;bag=function(n,wrap){
+ dcBag0(n,wrap);
+ var m=rec(n),k=dcN(m,'dch');if(k<1)return;
+ Array.prototype.slice.call(wrap.querySelectorAll('p.pfNote')).forEach(function(p){if(/^คลังยังว่าง/.test(p.textContent.trim()))p.remove()});
+ var grid=wrap.querySelector('.bagGrid');
+ if(!grid){grid=E('div','shGrid2 bagGrid');var det=wrap.querySelector('details.pfDet');if(det)wrap.insertBefore(grid,det);else wrap.appendChild(grid)}
+ var c=document.createElement('button');c.type='button';c.className='shCell';c.setAttribute('aria-label','Double Coin · มี '+k+' ชิ้น');
+ c.appendChild(mgImg('doublecoin.png','shImg','🪙'));
+ c.appendChild(E('b','','Double Coin'));c.appendChild(E('span','own','มี '+k+' ชิ้น'+(m.dcA?' · เปิดใช้งานอยู่':'')));
+ c.addEventListener('click',function(){
+  var ov=E('div','rlBg shPop'),mm=rec(n);
+  ov.appendChild(E('b','','Double Coin'));ov.appendChild(mgImg('doublecoin.png','shImg','🪙'));
+  ov.appendChild(E('span','sub','มี '+dcN(mm,'dch')+' ชิ้น'));
+  ov.appendChild(E('span','sub','เปิดใช้งานแล้ว เงินที่ได้หลังจบเกม Rank Match (หลังคำนวณโบนัสทั้งหมด) จะคูณ 2 · ใช้ 1 ชิ้นต่อ 1 เกม · ไม่มีผลกับมินิเกมและเกมออนไลน์'));
+  ov.appendChild(E('span','sub',mm.dcA?'เปิดใช้งานอยู่ · เกม Rank Match ถัดไปจะได้เงิน x'+DC_CFG.mult:'ยังไม่ได้เปิดใช้งาน'));
+  var t=btn('qsBtn go',mm.dcA?'ยกเลิกการใช้งาน':'เปิดใช้งานสำหรับ Rank Match เกมถัดไป',function(){
+   Q=load();var x=rec(n);if(!x.dcA&&dcN(x,'dch')<1)return;
+   x.dcA=x.dcA?0:1;store();ov.remove();dcStat();try{drawInv()}catch(e){}try{drawBagPage()}catch(e){}
+  });
+  ov.appendChild(t);ov.appendChild(btn('qsBtn','กลับ',function(){ov.remove()}));document.body.appendChild(ov);
+ });
+ grid.appendChild(c);
+};
+var dcEl=null;
+function dcStat(){
+ try{
+  var n=me(),m=n?rec(n):null,on=!!(m&&m.dcA&&dcN(m,'dch')>0);
+  if(!dcEl){dcEl=document.createElement('div');dcEl.id='dcStat';
+   dcEl.style.cssText='position:fixed;z-index:60;display:none;padding:2px 9px;border-radius:999px;border:1px solid rgba(232,163,58,.6);background:rgba(20,28,34,.92);color:#ffd978;font:700 11px var(--f-display,inherit);white-space:nowrap;pointer-events:none';
+   document.body.appendChild(dcEl)}
+  var pb=document.getElementById('pfBtn'),r=pb&&pb.getBoundingClientRect(),cs=pb&&getComputedStyle(pb);
+  if(!on||!r||r.width<2||pb.hidden||cs.display==='none'||cs.visibility==='hidden'){dcEl.style.display='none';return}
+  dcEl.textContent='🪙 Double Coin ×'+DC_CFG.mult+' · Rank Match เกมถัดไป';
+  dcEl.style.display='block';dcEl.style.left=Math.max(4,r.left)+'px';dcEl.style.top=(r.bottom+3)+'px';
+ }catch(e){}
+}
+setInterval(dcStat,800);window.addEventListener('resize',dcStat);
 var aiCss=document.createElement('style');
 aiCss.textContent='#statModal .rkWar .rkRow{cursor:pointer}#statModal .rkWar .rkRow:active{filter:brightness(1.2)}';
 document.head.appendChild(aiCss);
@@ -12158,10 +12282,11 @@ setInterval(tick,300);tick();
     if(noWallet(n)){setTimeout(function(){toast('Guest ไม่สะสมเหรียญ','เข้าด้วยโปรไฟล์เพื่อเก็บเหรียญ')},kind==='net'?1800:600);return}
     var r=perfOf(me,w),base=reward(kind,r,tierShare(n));
     /* โบนัส: ผ่านเทิร์น 30 ไปแล้ว ได้เพิ่มเทิร์นละ 100 เบรี · Rank Match (เล่นกับ AI) ได้เพิ่ม 20% ของยอดรวม */
-    var tb=Math.max(0,(r.turns||0)-30)*100,sub=base+tb,rb=kind==='ai'?Math.floor(sub*0.2):0,amt=sub+rb;
-    var ex=(tb?' · โบนัสเทิร์น +'+fmt(tb):'')+(rb?' · Rank Match +20% (+'+fmt(rb)+')':'');
+    var tb=Math.max(0,(r.turns||0)-30)*100,sub=base+tb,rb=kind==='ai'?Math.floor(sub*0.2):0,amt=sub+rb,dm=(typeof dcUse==='function')?dcUse(n,kind):0;if(dm>1)amt*=dm; /* Double Coin: คูณหลังคำนวณเงินทั้งหมดแล้ว */
+    var ex=(tb?' · โบนัสเทิร์น +'+fmt(tb):'')+(rb?' · Rank Match +20% (+'+fmt(rb)+')':'')+(dm>1?' · Double Coin x'+dm:'');
     var info=(r.won?'ชนะ':'แพ้')+' · '+(kind==='net'?'ออนไลน์':'เล่นกับ AI')+' · เทิร์น '+r.turns+ex;
     add(n,amt,info);endLine(amt,r,ex);
+    try{if(kind==='ai'&&typeof dcDrop==='function')dcDrop(n,'rank')}catch(e){}
     setTimeout(function(){toast('ได้รับ +'+fmt(amt)+' เหรียญ',info)},kind==='net'?1800:700);
   }
 
