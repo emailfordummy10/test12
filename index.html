@@ -10981,7 +10981,7 @@ function openSlotGame(n){
   function ready(){try{return !!(fr.contentWindow&&fr.contentWindow.__slotReady)}catch(e){return false}}
   function linked(){try{return !!fr.contentWindow.__slotWallet()}catch(e){return false}}
   function fail(why){
-    if(!alive||msg)return;clearInterval(poll);
+    if(!alive||msg)return;
     msg=E('div','slMsg');msg.appendChild(E('div','','โหลดเกมสล็อตไม่สำเร็จ'));
     msg.appendChild(E('div','sub',why));
     msg.appendChild(btn('qsBtn go','ลองใหม่',load2));msg.appendChild(btn('qsBtn','กลับ',close));
@@ -10993,12 +10993,12 @@ function openSlotGame(n){
     fr.src=SL_FILE;
     poll=setInterval(function(){
       if(!alive){clearInterval(poll);return}
-      if(ready()){clearInterval(poll);if(!linked())fail('เชื่อมกระเป๋าเบรี/ตั๋วกับเกมไม่สำเร็จ ต้องเปิดเว็บผ่านเซิร์ฟเวอร์เดียวกับไฟล์ '+SL_FILE);return}
-      if(Date.now()-t0>30000)fail('ไม่พบไฟล์ '+SL_FILE+' หรืออินเทอร์เน็ตช้าเกินไป · ตรวจว่าอัปโหลดไว้โฟลเดอร์เดียวกับ index.html แล้ว');
+      if(ready()){clearInterval(poll);if(msg){msg.remove();msg=null}if(!linked())fail('เชื่อมกระเป๋าเบรี/ตั๋วกับเกมไม่สำเร็จ ต้องเปิดเว็บผ่านเซิร์ฟเวอร์เดียวกับไฟล์ '+SL_FILE);return}
+      if(!msg&&Date.now()-t0>30000)fail('ไม่พบไฟล์ '+SL_FILE+' หรืออินเทอร์เน็ตช้าเกินไป · ตรวจว่าอัปโหลดไว้โฟลเดอร์เดียวกับ index.html แล้ว');
     },300);
   }
-  fr.addEventListener('load',function(){setTimeout(function(){if(alive&&!msg&&!ready())fail('ไม่พบไฟล์ '+SL_FILE+' · ตรวจว่าอัปโหลดไว้โฟลเดอร์เดียวกับ index.html แล้ว')},500)});
-  pg.appendChild(fr);document.body.appendChild(pg);
+  fr.addEventListener('load',function(){var u='';try{u=fr.contentDocument.URL}catch(e){}if(!fr.getAttribute('src')||u==='about:blank')return;setTimeout(function(){if(alive&&!msg&&!ready())fail('ไม่พบไฟล์ '+SL_FILE+' · ตรวจว่าอัปโหลดไว้โฟลเดอร์เดียวกับ index.html แล้ว')},500)});
+  fr.setAttribute('src',SL_FILE);pg.appendChild(fr);document.body.appendChild(pg);
   load2();
 }
 /* ตั๋วสล็อตในคลัง */
