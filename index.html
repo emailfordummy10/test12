@@ -7830,6 +7830,7 @@ $('#againBtn').addEventListener('click',function(e){if(NET.role==='host'){e.stop
   '.pfNote{font-size:12px;color:var(--muted);margin:0}',
   '.pfGrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}',
   '.pfItem{appearance:none;background:#0c1216;border:2px solid var(--line);border-radius:12px;padding:8px 6px;color:inherit;font:inherit;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:5px;min-width:0;text-align:center}',
+  '.pfGrid{grid-auto-rows:1fr}.pfGrid>.pfItem{justify-content:center}',
   '.pfItem.sel{border-color:var(--ok);box-shadow:0 0 10px #74d39b55}',
   '.pfItem.lock{cursor:default;opacity:.55}',
   '.pfItem .pv{width:100%;aspect-ratio:1;display:flex;align-items:center;justify-content:center;border-radius:10px;overflow:hidden}',
@@ -8382,7 +8383,7 @@ $('#againBtn').addEventListener('click',function(e){if(NET.role==='host'){e.stop
   function item(cls,pvNode,name,sub,onClick,label){
     var b=E('button','pfItem '+cls);b.type='button';
     var pv=E('div','pv');pv.appendChild(pvNode);b.appendChild(pv);
-    b.appendChild(E('b','',name));if(sub)b.appendChild(E('small','',sub));
+    if(name!=='')b.appendChild(E('b','',name));if(sub)b.appendChild(E('small','',sub));
     if(onClick)b.addEventListener('click',onClick);else b.disabled=true;
     if(label)b.setAttribute('aria-label',label);
     return b;
@@ -8397,7 +8398,7 @@ $('#againBtn').addEventListener('click',function(e){if(NET.role==='host'){e.stop
       var im=document.createElement('img');im.alt=name;im.loading='lazy';im.decoding='async';
       im.onerror=function(){im.onerror=null;im.src=DEF_AV};im.src=src;
       var on=r.avatar===id;
-      g.appendChild(item(on?'sel':'',im,name,on?'✓ ใช้งานอยู่':'แตะเพื่อใช้',function(){equip('avatars',id)},name+(on?' · ใช้งานอยู่':'')));
+      g.appendChild(item(on?'sel':'',im,'',on?'✓ ใช้งานอยู่':'แตะเพื่อใช้',function(){equip('avatars',id)},name+(on?' · ใช้งานอยู่':'')));
     }
     add('default',d0.n,d0.src);
     r.own.avatars.forEach(function(id){if(id!=='default'&&CAT.avatars[id])add(id,CAT.avatars[id].n,CAT.avatars[id].src)});
