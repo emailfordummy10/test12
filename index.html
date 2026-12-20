@@ -12,6 +12,10 @@
 =====================================================================
  CHANGELOG (บันทึกการแก้ไข — เขียนต่อบนสุดทุกครั้งที่อัปเดต)
 =====================================================================
+ [2026-12-21] AI ใหม่ 10 ตัว (แทนแถวชื่อตัวละครเดิมอันดับ 2-11 ที่ไม่ได้เล่น): Iamyourfather · P9D · สั่งให้กุเขียนจังเกมเนี่ย · ราชานมดิบ · RicardoMilos · อยากเป็นราชาโจรสลัด · สาดไปน้ำปลาพริก · AnutinHuaKuy · JoeyGhana · youngxaou
+   เพิ่มใน AIL (ค่าการเล่น) · AI_PROF (รูป/กรอบ/สกิน) · CH (บุคลิกแชท) · เพิ่ม AIL_SLOTS 240→340 ให้พอกับ AI 25 ตัว (เล่นวันละ 20-30 เกมตาม capOf)
+   ต้องรัน SQL เปลี่ยนชื่อแถวเดิมในตาราง player_rank (ดูในแชท) ไม่งั้นแถวเดิมจะค้างในกระดานและ AI ชุดใหม่จะถูกสร้างเป็นแถวใหม่ที่ EXP 0
+   [ยังไม่แก้/ต้องเช็ก] ถ้ามี ai_server.sql รันลีก AI ฝั่งเซิร์ฟเวอร์อยู่ (kv cardduel/ail/server) เกมจะไม่รันลีกในเครื่อง · รายชื่อ AI ฝั่งเซิร์ฟเวอร์ต้องเพิ่มชื่อใหม่ด้วย
  [2026-12-21] รีเซ็ตแรงค์ทุกคน · รางวัลสัปดาห์ใหม่ · ภารกิจหลักใหม่ (ทำรวมในรอบเดียว)
    1) รางวัลประจำสัปดาห์: ตาราง WK_REW (อันดับ1 edward_newgate_legendary+2.5M · 2 luffy_nightmare_rare+1.25M · 3 sanji_epic+600k · 4-10 nami_epic2+300k · 11+ 150k)
       ต้องอัปโหลดภาพ edward_newgate_legendary.png / nami_epic2.png ไปที่โฟลเดอร์ skin ใน bucket card-assets
@@ -6658,9 +6662,20 @@ var AIL=[
  {n:'joker555',pw:9,tier:4,st:{s:.98,nz:.3,thr:2,wO:1.15,wC:1.2,wN:1,smart:1}},
  {n:'สวองพันสวอง',pw:10,tier:7,st:{s:.985,nz:0,thr:1,wO:1.15,wC:1.2,wN:1.1,smart:1,elite:1}},
  {n:'เปิดกล่องจนหลอน',pw:5,tier:1,st:{s:.85,nz:1.2,thr:5,wO:1,wC:1,wN:1,smart:1}},
- {n:'คนอีสานอธิบายที',pw:9,tier:6,st:{s:.98,nz:.3,thr:2,wO:1.2,wC:1.1,wN:1,smart:1}}
+ {n:'คนอีสานอธิบายที',pw:9,tier:6,st:{s:.98,nz:.3,thr:2,wO:1.2,wC:1.1,wN:1,smart:1}},
+ /* ---- เพิ่ม 21 ธ.ค. 2026: AI 10 ตัวใหม่ (แทนแถวชื่อตัวละครเดิมในกระดาน) · เริ่มที่ Newbie · เล่นวันละ 20-30 เกมตาม capOf ---- */
+ {n:'Iamyourfather',pw:9,st:{s:.98,nz:.3,thr:2,wO:1.1,wC:1.15,wN:1.1,smart:1}},
+ {n:'P9D',pw:8,st:{s:.95,nz:.6,thr:3,wO:1.2,wC:1,wN:.9,smart:1}},
+ {n:'สั่งให้กุเขียนจังเกมเนี่ย',pw:7,st:{s:.93,nz:.7,thr:4,wO:.9,wC:1.1,wN:1.3,smart:1}},
+ {n:'ราชานมดิบ',pw:8,st:{s:.95,nz:.5,thr:3,wO:1,wC:1.3,wN:1,smart:1}},
+ {n:'RicardoMilos',pw:9,st:{s:.97,nz:.4,thr:2,wO:1.3,wC:.9,wN:1,smart:1}},
+ {n:'อยากเป็นราชาโจรสลัด',pw:6,st:{s:.88,nz:1,thr:5,wO:1,wC:1,wN:1.2,smart:1}},
+ {n:'สาดไปน้ำปลาพริก',pw:7,st:{s:.92,nz:.8,thr:4,wO:.95,wC:1.2,wN:1.2,smart:1}},
+ {n:'AnutinHuaKuy',pw:8,st:{s:.94,nz:.6,thr:3,wO:1.1,wC:1.1,wN:.8,smart:1}},
+ {n:'JoeyGhana',pw:9,st:{s:.97,nz:.4,thr:2,wO:1,wC:1.2,wN:1.2,smart:1}},
+ {n:'youngxaou',pw:6,st:{s:.9,nz:.9,thr:5,wO:1.2,wC:.8,wN:1,smart:1}}
 ];
-var AIL_CAP=30,AIL_SLOTS=240,AIL_DAY=86400000,AIL_TZ=25200000,AIL_STALE=6*3600000;
+var AIL_CAP=30,AIL_SLOTS=340,AIL_DAY=86400000,AIL_TZ=25200000,AIL_STALE=6*3600000;
 window.__ailIs=function(n){return AIL.some(function(a){return a.n===n})};
 /* โควตาเกมต่อวันของ AI แต่ละตัว: 20-30 เกม สุ่มคงที่ตามชื่อ+วัน (ทุกเครื่องได้เลขเดียวกัน) */
 function capOf(n){var h=2166136261,i;for(i=0;i<n.length;i++){h^=n.charCodeAt(i);h=Math.imul(h,16777619)}var k=Math.floor((Date.now()+AIL_TZ)/AIL_DAY),a=(h^Math.imul(k,2654435761))|0;a=a+0x6D2B79F5|0;var t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return 20+Math.floor(((t^t>>>14)>>>0)/4294967296*11)}
@@ -12166,7 +12181,17 @@ var AI_PROF={
  'joker555':{pw:9,av:'sanji profile',frame:'sanji_frame',fch:'sanji',hl:'sanji',skins:['sanji_legendary','zoro_epic']},
  'สวองพันสวอง':{pw:10,av:'nikka profile',frame:'pirate_gold_frame',fch:'luffy',hl:'luffy',skins:['luffy_nikka_legendary','god_enel_manga']},
  'เปิดกล่องจนหลอน':{pw:5,av:'robin',frame:'marine_frame',fch:'chopper',hl:'chopper',skins:['chopper_epic','jinbe_epic']},
- 'คนอีสานอธิบายที':{pw:9,av:'hancock profile',frame:'pirate_gold_frame',fch:'god_enel',hl:'god_enel',skins:['god_enel_manga','garp_manga']}
+ 'คนอีสานอธิบายที':{pw:9,av:'hancock profile',frame:'pirate_gold_frame',fch:'god_enel',hl:'god_enel',skins:['god_enel_manga','garp_manga']},
+ 'Iamyourfather':{pw:9,av:'katakuri profile',frame:'shank_frame',fch:'god_enel',hl:'god_enel',skins:['god_enel_manga','edward_newgate_epic']},
+ 'P9D':{pw:8,av:'luffy profile',frame:'zoro_frame',fch:'zoro',hl:'zoro',skins:['zoro_legendary','zoro_epic']},
+ 'สั่งให้กุเขียนจังเกมเนี่ย':{pw:7,av:'robin profile',frame:'marine_frame',fch:'jinbe',hl:'jinbe',skins:['jinbe_epic','chopper_epic']},
+ 'ราชานมดิบ':{pw:8,av:'nami profile',frame:'luffy_frame',fch:'nami',hl:'nami',skins:['nami_legendary','garp_manga']},
+ 'RicardoMilos':{pw:9,av:'sanji profile',frame:'sanji_frame',fch:'sanji',hl:'sanji',skins:['sanji_legendary','zoro_epic']},
+ 'อยากเป็นราชาโจรสลัด':{pw:6,av:'luffy profile',frame:'luffy_frame',fch:'luffy',hl:'luffy',skins:['luffy_epic','nami_legendary']},
+ 'สาดไปน้ำปลาพริก':{pw:7,av:'hancock profile',frame:'sanji_frame',fch:'chopper',hl:'chopper',skins:['chopper_epic','jinbe_epic']},
+ 'AnutinHuaKuy':{pw:8,av:'katakuri profile',frame:'marine_frame',fch:'garp',hl:'garp',skins:['garp_manga','zoro_epic']},
+ 'JoeyGhana':{pw:9,av:'nikka profile',frame:'pirate_gold_frame',fch:'luffy',hl:'luffy',skins:['luffy_nikka_legendary','zoro_legendary']},
+ 'youngxaou':{pw:6,av:'robin',frame:'marine_frame',fch:'eustass_kid',hl:'eustass_kid',skins:['eustass_kid_manga','chopper_epic']}
 };
 function aiStemOf(sk){var all=skCharStems(),best='';all.forEach(function(k){if(sk.indexOf(k+'_')===0&&k.length>best.length)best=k});return best}
 function aiSkinFile(stem){var f=SKN.list.filter(function(x){return skStemOfFile(x)===stem})[0];return f||''}
@@ -15014,7 +15039,17 @@ var CH={
  'Ffry7471':{a:'smug',sig:'🍟',open:'ทอดแล้วกรอบ แพ้แล้วกร่อย ลองดูไหม?'},
  'เปิดกล่องจนหลอน':{a:'lucky',sig:'📦',open:'เมื่อคืนฝันเห็นกล่อง ตื่นมาเจอ {me} หลอนจริง'},
  'อนุทินเล่นเกมหรอ':{a:'lucky',sig:'❓',open:'เล่นเกมหรอ? ใช่ และกูจะชนะด้วย'},
- 'คนอีสานอธิบายที':{a:'isan',sig:'🌾',open:'มาแล้วบ่ {me} ฟังเด้อ เดี๋ยวกูอธิบายให้ว่าแพ้เพราะหยัง'}
+ 'คนอีสานอธิบายที':{a:'isan',sig:'🌾',open:'มาแล้วบ่ {me} ฟังเด้อ เดี๋ยวกูอธิบายให้ว่าแพ้เพราะหยัง'},
+ 'Iamyourfather':{a:'smug',sig:'🖤',open:'I am your father… และเกมนี้กูก็เป็นเจ้าของ {me}'},
+ 'P9D':{a:'troll',sig:'🔥',open:'P9D มาแล้ว ไม่ต้องถามว่าอ่านว่าอะไร {me} แค่เตรียมแพ้'},
+ 'สั่งให้กุเขียนจังเกมเนี่ย':{a:'troll',sig:'📝',open:'ใครสั่งให้กูเขียนจังเกมเนี่ย? ช่างเถอะ เขียนชัยชนะแทนก็ได้'},
+ 'ราชานมดิบ':{a:'smug',sig:'🥛',open:'ราชานมดิบมาแล้ว ดื่มก่อนสู้ แพ้ก่อนกลับนะ {me}'},
+ 'RicardoMilos':{a:'king',sig:'💃',open:'Ricardo Milos พร้อมเต้น เกมนี้กูคุมจังหวะเอง {me}'},
+ 'อยากเป็นราชาโจรสลัด':{a:'lucky',sig:'🏴‍☠️',open:'กูจะเป็นราชาโจรสลัด! เริ่มจากชนะ {me} ก่อนเลย'},
+ 'สาดไปน้ำปลาพริก':{a:'troll',sig:'🌶️',open:'น้ำปลาพริกมาแล้ว เผ็ดทุกการ์ด ระวังแสบ {me}'},
+ 'AnutinHuaKuy':{a:'smug',sig:'🎯',open:'ลงสนามแล้ว {me} เตรียมใจให้พร้อมนะ'},
+ 'JoeyGhana':{a:'troll',sig:'⚰️',open:'ระวังโดนหามโลงนะ {me} จังหวะนี้กูเต้นนำ'},
+ 'youngxaou':{a:'lucky',sig:'🌟',open:'youngxaou มาแล้ว ไม่ใช่เด็กธรรมดานะ {me}'}
 };
 /* ---------- คำตอบเมื่อผู้เล่นพิมพ์ ---------- */
 var RP={
