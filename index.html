@@ -1117,8 +1117,7 @@ body[data-drag="char"] .slot.target .cardbox{--g:rgba(255,90,90,.55)}
 </div>
 
 <div class="modal" id="statModal" hidden>
-  <div class="box" role="dialog" aria-modal="true" aria-labelledby="statTitle">
-    <h2 id="statTitle" style="font-size:20px">สถิติการชนะ</h2>
+  <div class="box" role="dialog" aria-modal="true" aria-label="สถิติการชนะ">
     <div id="statBody"></div>
     <button class="btn" id="statReset" type="button" style="margin-top:10px;display:none">ล้างสถิติทั้งหมด</button>
     <button class="link" id="statClose" type="button">ปิด</button>
@@ -6572,26 +6571,28 @@ $('#rkClose').addEventListener('click',function(){$('#rankModal').hidden=true});
    - ทำงานเฉพาะตอนมีคนเปิดหน้าเกมอยู่ (ไม่มีเซิร์ฟเวอร์) */
 var AIL_SIM=/[?&]aisim=1/.test(location.search);
 var AIL=[
- {n:'โตโยโต้',pw:10,tier:7,st:{s:1,nz:0,thr:1,wO:1,wC:1.15,wN:1,smart:1,elite:1}},
- {n:'มอไซโค่',pw:10,tier:5,st:{s:1,nz:0,thr:1,wO:1.25,wC:1,wN:.9,smart:1,elite:1}},
+ {n:'โตโยโต้',pw:10,tier:7,st:{s:.985,nz:0,thr:1,wO:1,wC:1.15,wN:1,smart:1,elite:1}},
+ {n:'มอไซโค่',pw:10,tier:5,st:{s:.985,nz:0,thr:1,wO:1.25,wC:1,wN:.9,smart:1,elite:1}},
  {n:'wondering007',pw:8,st:{s:.95,nz:.6,thr:3,wO:.9,wC:1.3,wN:1.4,smart:1}},
  {n:'ลาบที่เเปลว่าหน้า',pw:8,st:{s:.93,nz:.7,thr:4,wO:.9,wC:1,wN:1.5,smart:1}},
- {n:'องค์การซาร่า',pw:10.5,tier:7,st:{s:1,nz:0,thr:1,wO:1.1,wC:1.1,wN:1.1,smart:1,elite:1}},
+ {n:'องค์การซาร่า',pw:10.5,tier:7,st:{s:.985,nz:0,thr:1,wO:1.1,wC:1.1,wN:1.1,smart:1,elite:1}},
  {n:'เเมนยู5พัล',pw:8,st:{s:.95,nz:.6,thr:4,wO:1.35,wC:.8,wN:.6,smart:1}},
  {n:'จีเอ็มมันสั่งให้เล่น',pw:8,st:{s:.9,nz:.9,thr:5,wO:.9,wC:1,wN:1.3,smart:1}},
  {n:'เงินกุทับพ่อมึงตาย',pw:8,st:{s:.95,nz:.5,thr:4,wO:.95,wC:1.2,wN:1.3,smart:1}},
- {n:'Legendary Illslick',pw:10,tier:5,st:{s:1,nz:0,thr:1,wO:1.15,wC:1.25,wN:.9,smart:1,elite:1}},
+ {n:'Legendary Illslick',pw:10,tier:5,st:{s:.985,nz:0,thr:1,wO:1.15,wC:1.25,wN:.9,smart:1,elite:1}},
  {n:'Ffry7471',pw:8,st:{s:.9,nz:.9,thr:3,wO:1.2,wC:1.2,wN:.6,smart:1}},
  /* ---- เพิ่มใหม่: tier = ระดับเริ่มต้น (ดัชนีใน RANKS: 1 Pirate · 3 Supernova · 4 S.W.O.R.D · 5 7 Warlord · 6 4 Emperor · 7 King of Pirate) ---- */
  {n:'ยังโอมลูกไอโหนก',pw:9,tier:5,st:{s:.98,nz:.3,thr:2,wO:1.1,wC:1.15,wN:1.1,smart:1}},
  {n:'อนุทินเล่นเกมหรอ',pw:8,tier:3,st:{s:.95,nz:.6,thr:3,wO:1.1,wC:1.1,wN:1,smart:1}},
  {n:'joker555',pw:9,tier:4,st:{s:.98,nz:.3,thr:2,wO:1.15,wC:1.2,wN:1,smart:1}},
- {n:'สวองพันสวอง',pw:10,tier:7,st:{s:1,nz:0,thr:1,wO:1.15,wC:1.2,wN:1.1,smart:1,elite:1}},
+ {n:'สวองพันสวอง',pw:10,tier:7,st:{s:.985,nz:0,thr:1,wO:1.15,wC:1.2,wN:1.1,smart:1,elite:1}},
  {n:'เปิดกล่องจนหลอน',pw:5,tier:1,st:{s:.85,nz:1.2,thr:5,wO:1,wC:1,wN:1,smart:1}},
  {n:'คนอีสานอธิบายที',pw:9,tier:6,st:{s:.98,nz:.3,thr:2,wO:1.2,wC:1.1,wN:1,smart:1}}
 ];
-var AIL_CAP=20,AIL_SLOTS=96,AIL_DAY=86400000,AIL_TZ=25200000,AIL_STALE=6*3600000;
+var AIL_CAP=30,AIL_SLOTS=240,AIL_DAY=86400000,AIL_TZ=25200000,AIL_STALE=6*3600000;
 window.__ailIs=function(n){return AIL.some(function(a){return a.n===n})};
+/* โควตาเกมต่อวันของ AI แต่ละตัว: 20-30 เกม สุ่มคงที่ตามชื่อ+วัน (ทุกเครื่องได้เลขเดียวกัน) */
+function capOf(n){var h=2166136261,i;for(i=0;i<n.length;i++){h^=n.charCodeAt(i);h=Math.imul(h,16777619)}var k=Math.floor((Date.now()+AIL_TZ)/AIL_DAY),a=(h^Math.imul(k,2654435761))|0;a=a+0x6D2B79F5|0;var t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return 20+Math.floor(((t^t>>>14)>>>0)/4294967296*11)}
 function ailByName(n){return AIL.filter(function(a){return a.n===n})[0]}
 
 if(AIL_SIM){
@@ -6714,8 +6715,8 @@ if(AIL_SIM){
       });
     }
     function pick(cnt,rk){
-      var el=AIL.filter(function(a){return (cnt[a.n]||0)<AIL_CAP});if(el.length<2)return null;
-      var tot=0,ws=el.map(function(a){var w=AIL_CAP-(cnt[a.n]||0);tot+=w;return w}),x=Math.random()*tot,ia=0;
+      var el=AIL.filter(function(a){return (cnt[a.n]||0)<capOf(a.n)});if(el.length<2)return null;
+      var tot=0,ws=el.map(function(a){var w=capOf(a.n)-(cnt[a.n]||0);tot+=w;return w}),x=Math.random()*tot,ia=0;
       for(var i=0;i<el.length;i++){x-=ws[i];if(x<=0){ia=i;break}}
       var A=el[ia],ea=+(rk[A.n]&&rk[A.n].exp)||0;
       var oth=el.filter(function(a){return a!==A}).sort(function(p,q){return Math.abs((+(rk[p.n]&&rk[p.n].exp)||0)-ea)-Math.abs((+(rk[q.n]&&rk[q.n].exp)||0)-ea)});
@@ -6753,15 +6754,89 @@ if(AIL_SIM){
           if(!ready){if(Date.now()-t0>120000){kill();return rej(new Error('load'))}return setTimeout(wait,500)}
           var id=++seq;
           waiter={id:id,ok:ok,rej:rej,t:setTimeout(function(){waiter=null;kill();rej(new Error('timeout'))},240000)};
-          try{fr.contentWindow.postMessage({ail:'run',id:id,sa:A.st,sb:B.st},'*')}catch(e){kill();rej(e)}
+          try{fr.contentWindow.postMessage({ail:'run',id:id,sa:rvSt(A),sb:rvSt(B)},'*')}catch(e){kill();rej(e)}
         })();
       });
     }
     /* ---- ตัวจัดตาราง ---- */
     var played=0,busy=false,nextAt=Date.now()+15000,fails=0,curPath='';
     function idle(){return !off()&&!document.hidden&&!NET.role&&!(G&&!G.over)&&!document.getElementById('ldScr')&&window.supabase&&deck.chars.filter(isOn).length>=2}
+
+    /* ================= Rival AI: คู่แข่งอันดับสัปดาห์ที่ "ศึกษาสไตล์ผู้เล่น" และพัฒนาเรื่อย ๆ =================
+       - RIV = AI 4 ตัวที่ไม่อยากให้ผู้เล่นได้อันดับดีกว่า: ถ้า gain สัปดาห์นี้ต่ำกว่าผู้เล่น จะลงเล่นเกมจริงในเฟรมซ่อนกับ "ภาพเงาของผู้เล่น" (Ghost)
+         แล้วบันทึกผลผ่าน rank_apply เดิม (ชนะ/แพ้จริง ไม่ได้บวก EXP ปลอม) · จำกัด RV_CAP เกม/วัน/ตัว
+       - เรียนรู้จากเกมที่ผู้เล่นเล่นกับ AI: สัดส่วนตีปกติ(o) / สกิลตัวละคร(c) / การ์ดกลาง(n) + อัตราชนะ
+       - ระดับ AI (1-10) โตตามประสบการณ์ xp: ยิ่งเล่นเยอะ s สูงขึ้น · nz/thr ต่ำลง · ระดับสูงเปิดโหมด elite · ปรับเสริมสไตล์ให้ใกล้ผู้เล่นขึ้นเรื่อย ๆ
+       - Ghost ฝีมือ/สไตล์สอดคล้องกับผู้เล่น จึงฝึกกับระดับที่สมกับผู้เล่นพอดี · ข้อมูลเก็บในเครื่อง (localStorage cardduel.rival.v1) แยกตามชื่อผู้เล่น */
+    var RIV=[2,3,5,9].map(function(i){return AIL[i]}).filter(Boolean),RV_KEY='cardduel.rival.v1',RV_CAP=14,rvTmp={o:0,c:0,n:0};
+    function rvName(){try{return String(prof||'').trim().slice(0,14)}catch(e){return ''}}
+    function rvLoad(){try{return JSON.parse(localStorage.getItem(RV_KEY))||{}}catch(e){return {}}}
+    function rvSave(o){try{localStorage.setItem(RV_KEY,JSON.stringify(o))}catch(e){}}
+    function rvGet(db,n){var p=db[n];if(!p||typeof p!=='object')p=db[n]={};['g','w','o','c','n','xp','sp','sw'].forEach(function(f){p[f]=+p[f]||0});return p}
+    function rvLvl(p){return 1-Math.exp(-p.xp/70)}
+    function rvLv(p){return Math.min(10,Math.floor(rvLvl(p)*10)+1)}
+    function rvCl(x,a,b){return Math.max(a,Math.min(b,x))}
+    function rvShares(p){var t=p.o+p.c+p.n;return t?{o:p.o/t,c:p.c/t,n:p.n/t,t:t}:{o:.34,c:.33,n:.33,t:0}}
+    function rvStyle(base,p){
+      var lv=rvLvl(p),sh=rvShares(p),k=Math.min(1,sh.t/60)*(0.4+0.6*lv),wr=p.g?p.w/p.g:.5;
+      function mix(b,s){return rvCl(b*(1-k)+b*(1+(s-1/3)*2.1)*k,.6,1.7)}
+      var st={s:Math.min(.99,0.86+0.14*lv+Math.max(0,wr-.5)*0.1),nz:Math.max(0.04,0.95*(1-lv)+0.04),thr:Math.max(1,4-3*lv),
+        wO:mix(base.wO,sh.o),wC:mix(base.wC,sh.c),wN:mix(base.wN,sh.n),smart:1};
+      if(lv>=.7)st.elite=1;return st;
+    }
+    function rvGhost(p){
+      var sh=rvShares(p),wr=p.g>=3?p.w/p.g:.5;
+      return {s:rvCl(0.8+0.18*wr,.8,.98),nz:rvCl(0.9-0.7*wr,.15,.9),thr:rvCl(4-2.5*wr,1.2,4),
+        wO:rvCl(1+(sh.o-1/3)*2.1,.6,1.7),wC:rvCl(1+(sh.c-1/3)*2.1,.6,1.7),wN:rvCl(1+(sh.n-1/3)*2.1,.6,1.7),smart:wr>.35?1:0};
+    }
+    function rvSt(a){
+      if(!a||RIV.indexOf(a)<0)return a&&a.st;
+      var un=rvName(),db=rvLoad();if(!un||!db[un])return a.st;
+      return rvStyle(a.st,rvGet(db,un));
+    }
+    function rvXp(un,amt,fn){
+      var db=rvLoad(),p=rvGet(db,un),b=rvLv(p);if(fn)fn(p);p.xp+=amt;rvSave(db);
+      var a=rvLv(p);if(a>b&&p.g>0){try{toast('🤖 คู่แข่ง AI พัฒนาขึ้น','เรียนรู้สไตล์ของคุณแล้ว · ระดับ '+a+'/10')}catch(e){}}
+    }
+    function rvEnd(won){var un=rvName();if(!un)return;var t=rvTmp;rvTmp={o:0,c:0,n:0};
+      rvXp(un,1.5+(won?1:0),function(p){p.g++;if(won)p.w++;p.o+=t.o;p.c+=t.c;p.n+=t.n})}
+    function rvTick(){
+      var un=rvName();if(!un||!window.__wkInfo||!window.__wkTable)return false;
+      var W=window.__wkInfo();if(!W||!W.base||!W.rows)return false;
+      var tb;try{tb=window.__wkTable(W.rows,W.base)}catch(e){return false}
+      var mine=tb.filter(function(x){return x.n===un})[0];if(!mine||mine.g<=0)return false;
+      var db=rvLoad(),p=rvGet(db,un),k=ailDay();if(!p.cd||p.cd.k!==k)p.cd={k:k,n:{}};
+      var want=mine.g*(1.04+0.14*rvLvl(p))+500;
+      var cand=RIV.map(function(a){var e=tb.filter(function(x){return x.n===a.n})[0];return {a:a,g:e?e.g:0}})
+        .filter(function(c){return c.g<want&&(p.cd.n[c.a.n]||0)<RV_CAP}).sort(function(x,y){return x.g-y.g});
+      if(!cand.length)return false;
+      var A=cand[0].a;p.cd.n[A.n]=(p.cd.n[A.n]||0)+1;rvSave(db);
+      var Ag={n:A.n,st:rvStyle(A.st,p)},Bg={n:'ghost',st:rvGhost(p)};
+      busy=true;
+      ensure().then(function(){return play(Ag,Bg)}).then(function(res){
+        var won=res.w==='p1';
+        return rankOne(A.n,won,res.cards).then(function(){rvXp(un,.6+(won?0:.6),function(q){q.sp++;if(won)q.sw++})});
+      }).then(function(){fails=0;nextAt=Date.now()+6000;busy=false;if(++played%8===0)kill()},function(err){
+        fails++;nextAt=Date.now()+Math.min(600000,30000*Math.pow(2,fails-1));busy=false;
+        if(fr&&String(err&&err.message)!=='abort')kill();
+      });
+      return true;
+    }
+    /* เก็บสไตล์การเล่นของผู้เล่น (เฉพาะเกมที่ผู้เล่นเล่นกับ AI) */
+    var at0=attack;attack=function(side,from,to,mv,to2){
+      try{if(side==='p1'&&G&&G.ai&&!G.aiv&&!G.test&&!NET.role){
+        var a=G.fields.p1[from],kd='o';
+        if(a&&a.charge&&!a.charge.own)kd='n';else if(mv&&mv.n&&mv.n!=='โจมตีปกติ')kd='c';
+        rvTmp[kd]++;
+      }}catch(e){}
+      return at0.apply(this,arguments);
+    };
+    var srvUp=false,srvAt=0;
+    function srvOn(){var n=Date.now();if(n-srvAt>60000){srvAt=n;P_(KV().select('data').eq('path','cardduel/ail/server').maybeSingle()).then(function(r){var d=r&&r.data&&r.data.data;srvUp=!!(d&&Date.now()-(+d.ts||0)<20*60000)}).catch(function(){srvUp=false})}return srvUp}
     function tick(){
       if(busy||Date.now()<nextAt||!idle())return;
+      if(rvTick())return;
+      if(srvOn()){nextAt=Date.now()+30000;return} /* เซิร์ฟเวอร์ (ai_server.sql) กำลังรันลีก AI อยู่ → ไม่รันซ้ำในเครื่อง */
       busy=true;var k=ailDay(),now=Date.now(),A=null,B=null,j=-1,path='';
       ensure().then(function(rk){
         return claims(k).then(function(rows){
@@ -6776,7 +6851,7 @@ if(AIL_SIM){
             return claims(k).then(function(rs2){ /* กันแข่งกันจองจนเกินโควตา */
               var c={},over=false;
               rs2.map(function(x){return {j:+x.path.split('/').pop(),d:x.data||{}}}).sort(function(p,q){return p.j-q.j}).forEach(function(x){
-                [x.d.a,x.d.b].forEach(function(n){if(!n)return;c[n]=(c[n]||0)+1;if(x.j===j&&c[n]>AIL_CAP)over=true});
+                [x.d.a,x.d.b].forEach(function(n){if(!n)return;c[n]=(c[n]||0)+1;if(x.j===j&&c[n]>capOf(n))over=true});
               });
               if(over){return P_(KV().delete().eq('path',path)).then(function(){nextAt=now+3000;return null})}
               curPath=path;return true;
@@ -6806,8 +6881,9 @@ if(AIL_SIM){
     window.__ailPick=function(cb){
       var done=false,fin=function(a){if(done)return;done=true;cb(a)};
       var rnd=function(cnt){
-        var el=AIL.filter(function(a){return (cnt[a.n]||0)<AIL_CAP}),cap=!el.length;if(cap)el=AIL;
-        var a=el[Math.floor(Math.random()*el.length)];return {n:a.n,st:a.st,pw:a.pw,capped:cap};
+        var el=AIL.filter(function(a){return (cnt[a.n]||0)<capOf(a.n)}),cap=!el.length;if(cap)el=AIL;
+        var rv=el.filter(function(x){return RIV.indexOf(x)>=0});if(rv.length&&Math.random()<.4)el=rv; /* คู่แข่งอันดับสัปดาห์ถูกจับคู่กับผู้เล่นบ่อยขึ้น */
+        var a=el[Math.floor(Math.random()*el.length)];return {n:a.n,st:rvSt(a),pw:a.pw,capped:cap};
       };
       setTimeout(function(){fin(rnd({}))},2500);
       try{
@@ -6845,6 +6921,7 @@ if(AIL_SIM){
     var rr1=recordResult;recordResult=function(w){
       var r=rr1.apply(this,arguments);
       try{if(G&&G.rm&&!G.rmDone&&w&&!G.test&&!G.aiv&&!NET.role){G.rmDone=1;rmFinish(w)}}catch(e){}
+      try{if(G&&G.ai&&w&&!G.rvDone&&!G.test&&!G.aiv&&!NET.role){G.rvDone=1;rvEnd(w==='p1')}}catch(e){}
       return r;
     };
     $('#againBtn').addEventListener('click',function(e){
@@ -11693,7 +11770,7 @@ function lrPlace(){
 setInterval(function(){lrBadge();lrPlace();if(!LRM.bg.hidden){try{var s=lrSt(me());if((s.can?1:0)!==(LRM._can||0)){LRM._can=s.can?1:0;drawLogin()}}catch(e){}}},1000);
 window.addEventListener('resize',lrPlace);lrBadge();lrPlace();
 /* ===== แร้งประจำสัปดาห์: รีเซ็ตทุกวันอาทิตย์ 23:59 (เวลาไทย) + รางวัลตามอันดับ ===== 
-   - อันดับสัปดาห์ = EXP ที่ได้เพิ่มในสัปดาห์นั้น (ไม่แตะ EXP/ระดับเหรียญตราสะสมเดิม) · นับเฉพาะผู้เล่นจริงที่เล่นแร้งอย่างน้อย 1 เกม (AI ไม่ได้รางวัล)
+   - อันดับสัปดาห์ = EXP ที่ได้เพิ่มในสัปดาห์นั้น (ไม่แตะ EXP/ระดับเหรียญตราสะสมเดิม) · นับเฉพาะผู้เล่นจริงที่เล่นแร้งอย่างน้อย 1 เกม (AI ลงแข่งและถือครองอันดับร่วมด้วย)
    - เก็บภาพ EXP ต้นสัปดาห์ไว้ที่ kv (cardduel/wkbase/<สัปดาห์>) โดยเครื่องแรกที่เปิดเกมหลังรีเซ็ต · สรุปผลสัปดาห์ที่แล้วที่ cardduel/wkres/<สัปดาห์>
    - รางวัลจะเข้าให้เองเมื่อผู้เล่นล็อกอินอยู่ในเกม */
 delete SEALED.pirate_gold_frame; /* เปิดใช้กรอบ Pirate Gold (เดิมถูกปิดไว้) */
@@ -11708,9 +11785,9 @@ function wkTarget(x){var t=0;WK_LO.forEach(function(lo,i){if(x>=lo)t=i});return 
    การแก้ตารางนี้จึงมีผลกับสัปดาห์ที่เริ่มหลังจากนั้น ไม่กระทบรางวัลของสัปดาห์ที่กำลังเล่น
    ชนิดรางวัล: fr = กรอบการ์ด · sk = สกินการ์ด (เก็บใน m.sk) · beri = เงิน */
 var WK_REW=[
- {a:1,b:1,l:'อันดับ 1',t:'กรอบการ์ด Pirate Gold',fr:'pirate_gold_frame'},
- {a:2,b:2,l:'อันดับ 2',t:'สกินการ์ด nami_legendary',sk:'nami_legendary'},
- {a:3,b:3,l:'อันดับ 3',t:'สกินการ์ด edward_newgate_epic',sk:'edward_newgate_epic'},
+ {a:1,b:1,l:'อันดับ 1',t:'กรอบการ์ด Pirate Gold + 2,500,000 เบรี',fr:'pirate_gold_frame',beri:2500000},
+ {a:2,b:2,l:'อันดับ 2',t:'สกินการ์ด nami_legendary + 1,250,000 เบรี',sk:'nami_legendary',beri:1250000},
+ {a:3,b:3,l:'อันดับ 3',t:'สกินการ์ด edward_newgate_epic + 600,000 เบรี',sk:'edward_newgate_epic',beri:600000},
  {a:4,b:10,l:'อันดับ 4-10',t:'200,000 เบรี',beri:200000},
  {a:11,b:9999,l:'อันดับ 11 เป็นต้นไป',t:'100,000 เบรี',beri:100000}];
 function wkRew(r,tb){return (tb||WK_REW).filter(function(x){return r>=x.a&&r<=x.b})[0]}
@@ -11720,7 +11797,9 @@ function wkGet(path,q){return fetch(path+'?'+q,{headers:kvHead({})}).then(functi
 function wkRank(){return wkGet('https://cocdzshhiutdifteanpn.supabase.co/rest/v1/player_rank','select=name,exp,wins,losses&limit=1000')}
 function wkRows(par){return wkGet(KV,'select=path,data&parent=eq.'+encodeURIComponent(par))}
 function wkPost(rows){return fetch(KV+'?on_conflict=path',{method:'POST',headers:kvHead({'Content-Type':'application/json',Prefer:'resolution=ignore-duplicates,return=minimal'}),body:JSON.stringify(rows)}).then(function(r){if(!r.ok)throw 0})}
-function wkHuman(n){try{return !(window.__ailIs&&window.__ailIs(n))}catch(e){return true}}
+var WK_SHOW_ROWS=false; /* false = ไม่โชว์รายชื่ออันดับในหน้าต่าง (ยังคำนวณอันดับและแจกรางวัลจริง) · ตั้งเป็น true ถ้าอยากให้โชว์รายชื่อกลับมา */
+function wkIsAI(n){try{return !!(window.__ailIs&&window.__ailIs(n))}catch(e){return false}}
+function wkHuman(n){return true} /* AI ลงแข่งอันดับสัปดาห์ร่วมกับผู้เล่น: AI ถือครองอันดับและ "รับรางวัล" ด้วย ผู้เล่นได้รางวัลตามอันดับจริงที่เหลืออยู่ */
 /* ตารางอันดับ = gain จากฐานต้นสัปดาห์ (เฉพาะคนที่เล่นแล้ว) */
 function wkTable(rows,base){
  var out=[];
@@ -11733,6 +11812,7 @@ function wkTable(rows,base){
  out.forEach(function(x,i){x.r=i+1});return out;
 }
 var WKS={k:null,base:null,res:{},busy:false,last:0};
+window.__wkInfo=function(){return WKS};window.__wkTable=wkTable; /* ให้ระบบ AI คู่แข่งอ่านอันดับสัปดาห์ได้ */
 function wkSync(cb){
  if(WKS.busy)return;WKS.busy=true;var k=wkIdx();
  Promise.all([wkRows('cardduel/wkbase'),wkRows('cardduel/wkres'),wkRank()]).then(function(R){
@@ -11770,8 +11850,8 @@ function wkClaim(){
   Q=load();var m=rec(n);m.wk=m.wk||{};if(m.wk[key])return;
   var rw=wkRew(ent.r,rs.rew);if(!rw)return;
   if(rw.beri){if(!(window.cdCoins&&window.cdCoins.add(n,rw.beri,'รางวัลแร้งประจำสัปดาห์ อันดับ '+ent.r)))return}
-  else if(rw.fr){var pr=P.p[n];if(pr&&pr.own&&pr.own.frames.indexOf(rw.fr)<0){pr.own.frames.push(rw.fr);save();try{redrawAll()}catch(e){}}}
-  else if(rw.sk){skMapOf(m)[rw.sk]=1;try{window.dispatchEvent(new Event('cd-skins'))}catch(e){}}
+  if(rw.fr){var pr=P.p[n];if(pr&&pr.own&&pr.own.frames.indexOf(rw.fr)<0){pr.own.frames.push(rw.fr);save();try{redrawAll()}catch(e){}}}
+  if(rw.sk){skMapOf(m)[rw.sk]=1;try{window.dispatchEvent(new Event('cd-skins'))}catch(e){}}
   m.wk[key]=1;note(n,'แร้งประจำสัปดาห์: อันดับ '+ent.r+' ได้ '+rw.t);store();
   toast('🏆 รางวัลแร้งสัปดาห์ที่แล้ว','อันดับ '+ent.r+' · ได้ '+rw.t);
  });
@@ -11787,12 +11867,19 @@ function wkHms(ms){var s=Math.max(0,Math.floor(ms/1000)),d=Math.floor(s/86400),h
 function wkPanel(box){
  var p=E('div','wkPanel'),hd=box.querySelector('.rkHd');
  var h=E('div','wkH');h.appendChild(E('span','','🏆 อันดับประจำสัปดาห์'));var rb=E('button','wkBtn','🎁 รางวัล');rb.type='button';rb.setAttribute('aria-expanded','false');h.appendChild(rb);p.appendChild(h);var tm=E('div','wkT','');p.appendChild(tm);
-  var rw=E('div','wkR'),shownRew=null;rw.hidden=true;rb.addEventListener('click',function(){rw.hidden=!rw.hidden;rb.setAttribute('aria-expanded',rw.hidden?'false':'true')});function drawRew(tb){rw.textContent='';(tb||WK_REW).forEach(function(x){var r=E('div');r.appendChild(document.createTextNode(x.l+': '));r.appendChild(E('b','',x.t));rw.appendChild(r)})}drawRew();p.appendChild(rw);
+  var rw=E('div','wkR'),shownRew=null;rw.hidden=true;rb.addEventListener('click',function(){rw.hidden=!rw.hidden;rb.setAttribute('aria-expanded',rw.hidden?'false':'true')});var shownRes=null;
+ function drawRew(tb){rw.textContent='';var T=tb||WK_REW;T.forEach(function(x){var r=E('div');r.appendChild(document.createTextNode(x.l+': '));r.appendChild(E('b','',x.t));rw.appendChild(r)});
+  var pr=WKS.res&&WKS.res[wkIdx()-1];shownRes=pr||null;
+  if(pr&&pr.list&&pr.list.length){var h2=E('div');h2.style.marginTop='6px';h2.appendChild(E('b','','ผู้ครองอันดับสัปดาห์ที่แล้ว (🤖 = AI)'));rw.appendChild(h2);
+   pr.list.slice(0,10).forEach(function(x){var q=wkRew(x.r,pr.rew||T),d=E('div');d.textContent=x.r+'. '+(wkIsAI(x.n)?'🤖 ':'')+x.n+(q?' · '+q.t:'');rw.appendChild(d)})}
+ }drawRew();p.appendChild(rw);
  var lst=E('div','wkL');p.appendChild(lst);
  if(hd&&hd.nextSibling)box.insertBefore(p,hd.nextSibling);else box.appendChild(p);
  function paint(){
   tm.textContent='รีเซ็ตใน '+wkHms(wkEnd(wkIdx())-Date.now());
-  if(WKS.base&&WKS.base.rew&&shownRew!==WKS.base){shownRew=WKS.base;drawRew(WKS.base.rew)}
+  var cr=(WKS.res&&WKS.res[wkIdx()-1])||null;
+   if(WKS.base&&WKS.base.rew&&(shownRew!==WKS.base||shownRes!==cr)){shownRew=WKS.base;drawRew(WKS.base.rew)}
+   if(!WK_SHOW_ROWS){lst.style.display='none';return}
   if(!WKS.base){lst.textContent='';lst.appendChild(E('small','','กำลังโหลดอันดับสัปดาห์…'));return}
   var tb=wkTable(WKS.rows||[],WKS.base),you=me();lst.textContent='';
   if(!tb.length){lst.appendChild(E('small','','สัปดาห์นี้ยังไม่มีใครเล่นแร้ง — ไปเล่นออนไลน์เลย!'));return}
@@ -14042,10 +14129,10 @@ aiVal=function(t,base,via,instant){
   var mar=has(t,'marco')&&via!=='normal',raw=instant?t.hp-(mar?1:0):calcDmg(t,base,via,true),a=instant?raw:aiDmg(t,base,via);
   if(a<=0)return 0;
   var kill=a>=t.hp&&!mar,th=aiThreat(t),left=G.fields[AI_F].filter(function(z){return alive(z)&&!z.dying}).length;
-  var v=a*(1+th/80)+a/Math.max(1,t.hp)*70;
+  var v=a*(1+th/55)+a/Math.max(1,t.hp)*105;
   if(kill){
-    v+=220+th*1.0+(left<=2?220:0)+(left<=1?1200:0);
-    if(!instant)v-=Math.min(Math.max(0,raw-t.hp)*0.35,120); /* ฆ่าด้วยดาเมจพอดี เก็บตัวตีแรงไว้ใช้กับเป้าอื่น */
+    v+=260+th*1.4+(left<=2?260:0)+(left<=1?1200:0);
+    if(!instant)v-=Math.min(Math.max(0,raw-t.hp)*0.5,160); /* ฆ่าด้วยดาเมจพอดี เก็บตัวตีแรงไว้ใช้กับเป้าอื่น */
   }
   return v;
 };
