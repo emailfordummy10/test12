@@ -10199,6 +10199,170 @@ var lkMod0=drawSkinModal;drawSkinModal=function(){
  var list=skFor(skCur),btns=skPanel.querySelectorAll('.skOpt');
  list.forEach(function(k,i){var b=btns[i+1];if(b&&lkIs(invName,skStemOfFile(k.file))){var s=b.querySelector('small');if(s)s.textContent='🔒 ถูกล็อก'}});
 };
+/* ===== Devmode (ปุ่มตั้งค่าหน้า Login · รหัส 9788) =====
+   เข้าโปรไฟล์ได้ทุกอันโดยไม่ต้องใส่รหัส · แตะสกินการ์ด/กรอบการ์ดเพื่อ ล็อก/ปลดล็อก ให้โปรไฟล์นั้นทันที
+   ค่าล็อก/ปลดล็อกเก็บใน rec(ชื่อ).dov (ซิงก์ขึ้นเซิร์ฟเวอร์ รายการล่าสุดชนะ) · ออกจาก Devmode = กดปุ่มออกจากระบบบนหน้าโปรไฟล์ */
+var DEV_PIN='9788',DEVM=false,dvFail={c:0,t:0};
+function dvOv(n,k){var m=n&&rec(n),x=m&&m.dov&&typeof m.dov==='object'?m.dov[k]:null;return x&&(x.s===1||x.s===0)?x.s:-1}
+function dvNameOf(r){for(var i=0;i<NAMES.length;i++)if(P.p[NAMES[i]]===r)return NAMES[i];return ''}
+var dvData0=data;data=function(r){
+ var o=dvData0(r);r=r||{};var d={};
+ if(r.dov&&typeof r.dov==='object'&&!Array.isArray(r.dov))Object.keys(r.dov).forEach(function(k){var x=r.dov[k];if(x&&(x.s===1||x.s===0))d[k]={s:x.s,t:+x.t||0}});
+ o.dov=d;return o;
+};
+var dvMerge0=merge;merge=function(loc,base,rem){
+ var o=dvMerge0(loc,base,rem),d={};
+ [(rem&&rem.dov)||{},(loc&&loc.dov)||{},o.dov||{}].forEach(function(src){Object.keys(src).forEach(function(k){var x=src[k];if(x&&(x.s===1||x.s===0)&&(!d[k]||(+x.t||0)>=d[k].t))d[k]={s:x.s,t:+x.t||0}})});
+ o.dov=d;return o;
+};
+var dvSkin0=skinOk;skinOk=function(n,f){var o=n?dvOv(n,'k:'+skStemOfFile(f)):-1;if(o===1)return true;if(o===0)return false;return dvSkin0(n,f)};
+var dvFr0=frameOk;frameOk=function(n,id){var o=n?dvOv(n,'f:'+id):-1;if(o===1)return true;if(o===0)return false;return dvFr0(n,id)};
+var dvHas0=has;has=function(r,id){
+ var n=dvNameOf(r),o=n?dvOv(n,'f:'+id):-1;
+ if(o===1){if(r&&r.own&&r.own.frames.indexOf(id)<0)r.own.frames.push(id);return true}
+ if(o===0)return false;
+ return dvHas0(r,id);
+};
+function dvSkinOn(n,f){return !!skinOk(n,f)}
+function dvFrameOn(n,id){var r=P.p[n];return !!(r&&has(r,id))}
+function dvPurge(n){
+ var r=P.p[n];if(!r)return;var ch=false;
+ if(r.cskin&&typeof r.cskin==='object')Object.keys(r.cskin).forEach(function(k){if(!skinOk(n,r.cskin[k])){delete r.cskin[k];ch=true}});
+ var own=r.own.frames.filter(function(id){return id==='default'||frameOk(n,id)});
+ if(own.length!==r.own.frames.length){r.own.frames=own;ch=true}
+ if(r.frame!=='default'&&!has(r,r.frame)){r.frame='default';ch=true}
+ if(ch)save();
+ try{applyFrames()}catch(e){}
+}
+function dvStemKeys(map,st){return map&&typeof map==='object'?Object.keys(map).filter(function(k){return skStemOfFile(k+'.png')===st}):[]}
+function dvSetSkin(n,file,on){
+ Q=load();var m=rec(n),st=skStemOfFile(file);
+ if(!m.dov||typeof m.dov!=='object'||Array.isArray(m.dov))m.dov={};
+ m.dov['k:'+st]={s:on?1:0,t:Date.now()};
+ if(on){skMapOf(m)[st]=1;if(!m.csk||typeof m.csk!=='object')m.csk={};m.csk[st]=1}
+ else{['sk','dsk','csk'].forEach(function(f){dvStemKeys(m[f],st).forEach(function(k){delete m[f][k]})})}
+ note(n,(on?'Dev ปลดล็อกสกิน ':'Dev ล็อกสกิน ')+st);store();
+ dvPurge(n);
+ try{window.dispatchEvent(new Event('cd-skins'))}catch(e){}
+ try{qsync()}catch(e){}
+ try{drawInv()}catch(e){}try{drawSkinModal()}catch(e){}
+}
+function dvSetFrame(n,id,on){
+ Q=load();var m=rec(n),r=P.p[n];if(!r)return;
+ if(!m.dov||typeof m.dov!=='object'||Array.isArray(m.dov))m.dov={};
+ m.dov['f:'+id]={s:on?1:0,t:Date.now()};
+ if(on){if(r.own.frames.indexOf(id)<0)r.own.frames.push(id)}
+ else{r.own.frames=r.own.frames.filter(function(x){return x!==id});if(m.dfr)delete m.dfr[id]}
+ note(n,(on?'Dev ปลดล็อกกรอบ ':'Dev ล็อกกรอบ ')+id);store();save();
+ dvPurge(n);
+ try{qsync()}catch(e){}
+ try{redrawAll()}catch(e){}
+}
+/* ---- หน้าต่าง ล็อก/ปลดล็อก ---- */
+var dvCss=document.createElement('style');
+dvCss.textContent='.dvBg{position:fixed;inset:0;z-index:100000;display:flex;align-items:center;justify-content:center;padding:16px;box-sizing:border-box;background:rgba(5,9,12,.82);overflow:auto}'+
+'.dvBox{width:min(340px,100%);box-sizing:border-box;padding:16px;border-radius:20px;background:linear-gradient(180deg,#1b2a33,#0f171c);border:1px solid rgba(255,255,255,.18);box-shadow:0 24px 60px #000c;display:flex;flex-direction:column;align-items:center;gap:10px;color:#e8eef2;text-align:center}'+
+'.dvBox h3{margin:0;font-size:17px}.dvBox .dvPv{width:150px;max-width:60vw}.dvBox .dvPv img.dvImg{width:100%;aspect-ratio:5/7;object-fit:cover;border-radius:10px;display:block}.dvBox .dvPv .pfStage{width:100%;display:block}'+
+'.dvSt{font-weight:700;font-size:14px}.dvSt.on{color:#6bff9c}.dvSt.off{color:#ff8d7a}.dvTag{font-size:11px;color:#8fa3b0}'+
+'.dvRow{display:flex;gap:8px;width:100%}.dvRow button{flex:1;min-height:44px;border-radius:12px;border:1px solid #2a3b46;background:#0c1216;color:#e8eef2;font:700 14px inherit;cursor:pointer;padding:6px}'+
+'.dvRow .dvLk{background:#4a1d1d;border-color:#e5594f;color:#ffb3a8}.dvRow .dvUl{background:#12391f;border-color:#3fb37f;color:#9cf0c4}.dvRow button:disabled{opacity:.35;cursor:default}'+
+'.dvBadge{position:fixed;left:8px;top:calc(env(safe-area-inset-top,0px) + 6px);z-index:99998;padding:2px 9px;border-radius:999px;background:#e5594f;color:#fff;font:800 11px/18px sans-serif;letter-spacing:.08em;pointer-events:none;box-shadow:0 2px 8px #0008}'+
+'.dvGear{position:absolute;top:calc(env(safe-area-inset-top,0px) + 10px);right:12px;width:36px;height:36px;border-radius:50%;border:1px solid rgba(255,255,255,.22);background:rgba(10,16,20,.55);color:#cfd8e3;font-size:18px;line-height:1;cursor:pointer;padding:0;display:flex;align-items:center;justify-content:center;z-index:3;opacity:.75}.dvGear:hover,.dvGear:focus-visible{opacity:1;outline:none}'+
+'.dvNote{font-size:12px;color:#ffb3a8;text-align:center;margin:0}';
+document.head.appendChild(dvCss);
+var dvBadge=E('div','dvBadge','DEVMODE');dvBadge.hidden=true;document.body.appendChild(dvBadge);
+function dvOpen(o){
+ var bg=E('div','dvBg'),bx=E('div','dvBox');bg.appendChild(bx);
+ function close(){bg.remove()}
+ function paint(){
+  bx.textContent='';
+  bx.appendChild(E('h3','',o.title));
+  var pv=E('div','dvPv');pv.appendChild(o.preview());bx.appendChild(pv);
+  if(o.tag)bx.appendChild(E('div','dvTag',o.tag));
+  var on=o.isOn();bx.appendChild(E('div','dvSt '+(on?'on':'off'),on?'🔓 ปลดล็อกแล้ว':'🔒 ล็อกอยู่'));
+  bx.appendChild(E('div','dvTag','โปรไฟล์: '+o.who));
+  var row=E('div','dvRow'),lk=E('button','dvLk','🔒 ล็อก'),ul=E('button','dvUl','🔓 ปลดล็อก');lk.type=ul.type='button';
+  lk.disabled=!on;ul.disabled=on;
+  lk.addEventListener('click',function(){o.set(false);paint()});
+  ul.addEventListener('click',function(){o.set(true);paint()});
+  row.appendChild(lk);row.appendChild(ul);bx.appendChild(row);
+  if(o.wear&&on){var w=E('button','dvUl','สวมใส่สกินนี้');w.type='button';w.style.cssText='width:100%;min-height:44px;border-radius:12px;border:1px solid #2a3b46;background:#0c1216;color:#e8eef2;font:700 14px inherit;cursor:pointer';w.addEventListener('click',function(){close();o.wear()});bx.appendChild(w)}
+  var x=E('button','dvX','ปิด');x.type='button';x.style.cssText='width:100%;min-height:40px;border-radius:12px;border:0;background:transparent;color:#8fa3b0;font:inherit;cursor:pointer';x.addEventListener('click',close);bx.appendChild(x);
+ }
+ bg.addEventListener('click',function(e){if(e.target===bg)close()});
+ paint();document.body.appendChild(bg);
+}
+function dvSkinDlg(file){
+ var n=invName,cs=skCur,list=skFor(cs),k=list.filter(function(x){return x.file===file})[0];
+ dvOpen({title:'สกินการ์ด',tag:capTag(k?k.tag:stripExt(file)),who:n,
+  preview:function(){var im=document.createElement('img');im.className='dvImg';im.alt=file;im.src=skUrl(file);return im},
+  isOn:function(){return dvSkinOn(n,file)},
+  set:function(on){dvSetSkin(n,file,on)},
+  wear:function(){wearSkin(cs,file)}});
+}
+function dvFrameDlg(id,name){
+ var n=invName;
+ dvOpen({title:name,tag:id,who:n,
+  preview:function(){return frameCard(id,true)},
+  isOn:function(){return dvFrameOn(n,id)},
+  set:function(on){dvSetFrame(n,id,on)}});
+}
+/* ---- ฮุกหน้าสกิน: แตะสกิน → หน้าต่างล็อก/ปลดล็อก ---- */
+var dvSkMod0=drawSkinModal;drawSkinModal=function(){
+ dvSkMod0();if(!DEVM||!skCur)return;
+ var list=skFor(skCur),btns=skPanel.querySelectorAll('.skOpt');
+ list.forEach(function(k,i){
+  var b=btns[i+1];if(!b)return;
+  var nb=b.cloneNode(true),s=nb.querySelector('small');
+  if(s)s.textContent=(dvSkinOn(invName,k.file)?'🔓 ปลดล็อก':'🔒 ล็อก')+' · แตะเพื่อจัดการ';
+  nb.addEventListener('click',function(){dvSkinDlg(k.file)});
+  b.parentNode.replaceChild(nb,b);
+ });
+};
+/* ---- ฮุกหน้ากรอบ: แตะกรอบ → หน้าต่างล็อก/ปลดล็อก (กรอบที่ปิดอยู่ก็แตะได้) ---- */
+var dvSlot0=slot;slot=function(id,mode,name){
+ var cell=dvSlot0(id,mode,name);
+ if(!DEVM||id==='default')return cell;
+ var b=cell.querySelector('.pfItem');if(!b)return cell;
+ var nb=b.cloneNode(true),s=nb.querySelector('small');nb.disabled=false;
+ if(s)s.textContent=(dvFrameOn(invName,id)?'🔓 ปลดล็อก':'🔒 ล็อก')+' · แตะเพื่อจัดการ';
+ nb.addEventListener('click',function(){dvFrameDlg(id,name)});
+ b.parentNode.replaceChild(nb,b);return cell;
+};
+/* ---- เข้า/ออก Devmode ---- */
+function dvEnter(){DEVM=true;dvBadge.hidden=false;gate.hidden=true;drawPick();pick.hidden=false}
+function dvExit(){DEVM=false;dvBadge.hidden=true;try{pick.hidden=true;drawPick()}catch(e){}}
+function dvAsk(){
+ if(DEVM){dvEnter();return}
+ pinDlg({title:'Devmode',sub:'ใส่รหัสเพื่อเข้าโหมดนักพัฒนา',onPin:function(p){
+  if(Date.now()<dvFail.t)return Promise.resolve('ลองผิดหลายครั้ง รออีก '+Math.ceil((dvFail.t-Date.now())/1000)+' วินาที');
+  if(p===DEV_PIN){dvFail.c=0;dlgClose();dvEnter();return Promise.resolve(true)}
+  if(++dvFail.c>=5){dvFail.c=0;dvFail.t=Date.now()+30000;return Promise.resolve('ลองผิดหลายครั้ง รอ 30 วินาที')}
+  return Promise.resolve('รหัสไม่ถูกต้อง');
+ }});
+}
+function dvGear(){
+ if(gate.querySelector('.dvGear'))return;
+ var g=E('button','dvGear','⚙');g.type='button';g.setAttribute('aria-label','ตั้งค่า');g.title='ตั้งค่า';
+ g.addEventListener('click',dvAsk);gate.appendChild(g);
+}
+var dvGate0=drawGate;drawGate=function(){dvGate0();dvGear()};
+dvGear();
+/* เข้าได้ทุกโปรไฟล์โดยไม่ใส่รหัส + แสดงทุกโปรไฟล์ */
+var dvLogin0=login;login=function(n){if(DEVM){choose(n);return}return dvLogin0(n)};
+var dvShown0=shown;shown=function(){return DEVM?NAMES.filter(function(n){return P.p[n]}):dvShown0()};
+var dvPick0=drawPick;drawPick=function(){
+ dvPick0();
+ if(DEVM){var h=pick.querySelector('h2');if(h)h.insertAdjacentElement('afterend',E('p','dvNote','Devmode · แตะโปรไฟล์ใดก็ได้เพื่อเข้าโดยไม่ต้องใส่รหัส'))}
+};
+/* ปุ่มออกจากระบบบนหน้าโปรไฟล์ = ออกจาก Devmode */
+var dvInv0=drawInv;drawInv=function(){
+ dvInv0();
+ if(!DEVM)return;
+ var bs=inv.querySelectorAll('.pfAct .btn');
+ Array.prototype.forEach.call(bs,function(b){if(/ออกจากระบบ/.test(b.textContent)){b.textContent='ออกจากระบบ (ออก Devmode)';b.addEventListener('click',dvExit)}});
+};
+
 /* ===== OP - All skin Box: สุ่มสกิน 1 ใบจากทุกสกินในระดับที่ได้ (mystical / limited / legendary / rare / epic) ===== */
 var GRP_RE={mystical:/mystic/,limited:/limited/,legendary:/legendary/,rare:/(^|_)rare(_|$)/,epic:/(^|_)epic(_|$)/};
 var GRP_DUP={epic:3000,rare:5000,legendary:100000,mystical:500000,limited:100000}; /* เบรีที่ได้เมื่อสุ่มได้สกินซ้ำ */
