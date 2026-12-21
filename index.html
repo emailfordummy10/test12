@@ -9332,7 +9332,7 @@ var BOXES=[
  {s:'grp_mystical',p:0.0001},{s:'grp_limited',p:0.0005},{s:'grp_legendary',p:0.001},{s:'grp_rare',p:0.005},{s:'grp_epic',p:0.01},
  {s:'scrap_gold_2',p:0.035},{s:'scrap_gold_1',p:0.05},{s:'scrap_silver_2',p:0.065},{s:'scrap_silver_1',p:0.08}]},
 {id:'kaido',name:'Kaido Illustrator Box',img:'kaido_box.png',price:3000,sale:true,until:Date.UTC(2026,11,22,16,59,59,999),pity:{n:300,s:'kaido_illustrator'},tiers:[
- {s:'kaido_illustrator',p:0.005},{s:'jewery_bonney_rare',p:0.01},{s:'katakuri_rare',p:0.01},{s:'dc_1',p:0.015},
+ {s:'kaido_illustrator',p:0.005},{s:'jewery_bonney_rare',p:0.01},{s:'katakuri_rare',p:0.01},{s:'dc_1',p:0.015},{s:'ticket_1',p:0.02},
  {s:'scrap_gold_2',p:0.025},{s:'scrap_gold_1',p:0.03},{s:'scrap_silver_2',p:0.035},{s:'scrap_silver_1',p:0.04}]},
 {id:'test',name:'Test',img:'zoro_treasure.png',price:2000,noMoney:true,tiers:[
  {s:'luffy_limited1',p:1}]}];
@@ -9341,6 +9341,7 @@ var SKX={
  jewery_bonney_rare:{n:'Jewery Bonney Rare',c:'#4b8bff',t:'หายาก'},
  katakuri_rare:{n:'Katakuri Rare',c:'#4b8bff',t:'หายาก'},
  dc_1:{n:'Double Coin x1',c:'#ffd34d',t:'ไอเทม',dc:1},
+ ticket_1:{n:'ตั๋วสล็อต x1',c:'#4ce0a0',t:'ไอเทม',tix:1},
  garp_manga:{n:'Garp',c:'#ffd700',t:'ตำนาน'},
  eustass_kid_manga:{n:'Eustass Kid',c:'#ffd700',t:'ตำนาน'},
  god_enel_manga:{n:'God Enel',c:'#ffd700',t:'ตำนาน'},
@@ -9425,13 +9426,13 @@ function tierX(p){var k=p.sk||p.ky;return k?[SKX[k].c,SKX[k].t]:tier(p)}
 function cellX(p){
  if(!p.sk&&!p.ky)return cell(p);
  var c=E('div','rlCell'+((p.sk&&SKX[p.sk]&&SKX[p.sk].rb)?' rb':''));c.style.setProperty('--r',tierX(p)[0]);
- c.appendChild(p.dc?mqImg('doublecoin.png','🪙'):p.ky?scrapImg(p.sc):prizeImg(p.sk));c.appendChild(E('span','',SKX[p.sk||p.ky].n));return c;
+ c.appendChild(p.tix?mqImg('slot_ticket.png','🎫'):p.dc?mqImg('doublecoin.png','🪙'):p.ky?scrapImg(p.sc):prizeImg(p.sk));c.appendChild(E('span','',SKX[p.sk||p.ky].n));return c;
 }
 
 /* ---- สุ่ม ---- */
 function rollRaw(box,mult){
  var r=Math.random(),acc=0;
- for(var i=0;i<box.tiers.length;i++){acc+=box.tiers[i].p*(mult||1);if(r<acc){var tk=box.tiers[i].s,sx=SKX[tk];return sx&&sx.dc?{ky:tk,dc:sx.dc,bx:box.id}:sx&&sx.sc?{ky:tk,sc:sx.sc,q:sx.q,bx:box.id}:{sk:tk,bx:box.id}}}
+ for(var i=0;i<box.tiers.length;i++){acc+=box.tiers[i].p*(mult||1);if(r<acc){var tk=box.tiers[i].s,sx=SKX[tk];return sx&&sx.tix?{ky:tk,tix:sx.tix,bx:box.id}:sx&&sx.dc?{ky:tk,dc:sx.dc,bx:box.id}:sx&&sx.sc?{ky:tk,sc:sx.sc,q:sx.q,bx:box.id}:{sk:tk,bx:box.id}}}
  return {a:100+Math.floor(Math.random()*301),bx:box.id};
 }
 function rollFor(n,box,mult){
@@ -9444,7 +9445,8 @@ var xSettle0=settle;settle=function(n){
  if(!p||!p.bx)return xSettle0(n);
  var bx=boxOf(p.bx);if(!bx)return xSettle0(n);
  if(p.dev&&p.dev!==DEV&&Date.now()-p.t<600000)return;
- if(p.dc){
+ if(p.tix){m.st=Math.max(0,(+m.st||0)+p.tix)}
+ else if(p.dc){
   if(dcN(m,'dcp')<DC_CAP)m.dcp=Math.min(DC_CAP,dcN(m,'dcp')+p.dc);
   else{if(!window.cdCoins||!window.cdCoins.add(n,400,'เปิด '+bx.name))return;toast('Double Coin รอรับเต็มแล้ว','ได้รับ 400 เบรีแทน')}
  }
