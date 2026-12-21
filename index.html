@@ -1419,6 +1419,13 @@ var EXEC_HP=100;
 function fxOf(n){
   var rawN=String(n);if(/30[\s,._]*0{3}[\s,._]*0{3}\s*volt/i.test(rawN))return 'volt30';if(/60[\s,._]*0{3}[\s,._]*0{3}\s*volt/i.test(rawN))return 'volt60';
   n=String(n).toLowerCase().replace(/[^a-z]/g,'');
+  /* Gol D Roger */
+  if(n==='phenomenal')return 'passive';
+  if(n==='kamusari')return 'kamusari';
+  if(n==='swordace')return 'swordace';
+  if(n==='voiceofallthings')return 'voat';
+  if(n==='kingofpirates')return 'kpirates';
+  if(n==='superhaki')return 'shaki';
   if(n.indexOf('zombieunle')>=0)return 'passive';
   if(n.indexOf('agingtouch')>=0)return 'aging';
   if(n.indexOf('zombierush')>=0)return 'zrush';
@@ -1647,6 +1654,11 @@ function ksD(n,d,o){var k=String(n).toLowerCase().replace(/[^a-z]/g,'');if(k==='
 function effD(n,d,o){d=ksD(n,d,o);var f=fxOf(n);return f==='multi2'?40:(f==='exec'?60:(f==='phoenix'?150:d))}
 var CAST_LABEL={delit:'เลือกศัตรู 1 ตัว ใช้สกิลตัวละครและพาสซีฟไม่ได้จนจบเทิร์นศัตรู',theal:'Heal ทั้งทีม 25 HP',bshock:'ศัตรูทั้งหมดโดน 35 ดาเมจ',bless:'ศัตรูทุกตัวโดน 50 ต้นเทิร์นศัตรู · ทีมเรา Heal 30 ต้นเทิร์นเรา · ฝั่งละ 3 เทิร์น',gdivide:'เลือกศัตรู 2 ตัว โดน 50 และแช่แข็งจนจบเทิร์นศัตรู',lhero:'ศัตรูโจมตีปกติใส่ตัวนี้และซ้าย-ขวาไม่ได้ · ซ้าย-ขวาโจมตีเพิ่มได้ตัวละ 1 ครั้ง (ไม่นับโควตา)',bhole:'ศัตรู 1 ตัวโดน 120 · ตัวข้างๆ ซ้าย-ขวาโดน 30',gimpact:'ศัตรูทุกตัวโดนสุ่ม 80-280 (สุ่มแยกแต่ละตัว)',sparking:'ศัตรูด้านหน้าโดน 35 ดาเมจทุกเทิร์น เป็นเวลา 3 เทิร์น',experiment:'เทิร์นถัดไปของศัตรู: ทุกครั้งที่ศัตรูใช้การ์ดสกิล ศัตรูทั้งหมดโดน 20 ดาเมจ (ยกเว้น Tsar Bomba)',plague:'เทิร์นถัดไปของศัตรู: ทุกครั้งที่ศัตรูโจมตีปกติ ศัตรูทุกตัวโดน 20 ดาเมจ (ยกเว้น Tsar Bomba)',pcoll:'เลือกศัตรูที่ติด Debuff แล้วแพร่ Debuff ทั้งหมดไปศัตรูทุกตัว 2 เทิร์นของศัตรู',interv:'ถาวร: ช่องว่างของศัตรูจะถูกเติมด้วย Tsar Bomba',pcharge:'ชาร์จ 3 เทิร์นศัตรู แล้วโจมตีศัตรูด้านหน้า 300',sentinel:'Heal ตัวเอง 20% ของ HP ศัตรูที่สูงที่สุด',pguard:'เทิร์นถัดไป ทีมเราทั้งหมด (ยกเว้น Jack) ตกเป็นเป้าหมายไม่ได้',pheal:'เลือกเพื่อน 1 ตัว · Heal ตัวเองเท่าดาเมจที่เพื่อนทำในเทิร์นนี้',nemesis:'โจมตีปกติ Jack +ครึ่งหนึ่งของฮีลทั้งหมดของทีม ถาวร',lucky:'ทีมโชคดีถาวร: การ์ดตรงสถานการณ์ขึ้น · Buggy Wheel jackpot 25%',xguild:'เรียก Mihawk & Crocodile (250 HP) ลงช่องว่าง 2 ช่องที่เลือก',vboost:'ศัตรู Invisible ทุกตัว 50',redraw:'สุ่มการ์ดสกิลเพิ่ม 3 ใบ · ลิมิตเป็น 5',bwheel:'หมุนวงล้อสุ่มเอฟเฟค',bbomb:'ศัตรู 1 ตัว · 50 + heal ทีม 20',kari:'ศัตรู 2 ตัว · 35 + สุ่ม debuff',raigo:'ศัตรู 1 ตัว · 50 + สุ่ม debuff',volt30:'ศัตรูทั้งหมด 10 × จำนวนครั้งที่ใช้',volt60:'ศัตรู 1 ตัว · 20 × จำนวนครั้งที่ใช้',chaos:'จั่วการ์ด God Enel อย่างน้อย 1 ใบทุกเทิร์น (จนกว่าจะตาย)',omori:'ศัตรูทุกตัว · สุ่ม 15–35 ทุกเทิร์น (แยกตัว)',clearl:'ศัตรู 1 ตัว · 30 ทุกเทิร์น 3 เทิร์น (ซ้อนได้)',bird:'เทิร์นศัตรู: สะท้อนดาเมจกลับผู้ใช้',fsword:'ศัตรู 1 ตัว · 50 · เทิร์นหน้าไม่รับ heal',wingb:'ศัตรูทุกตัว 10 · Invisible 100 (หลบไม่ได้)',nika:'ล้าง debuff ทั้งทีมในเทิร์นนี้',rewind:'ย้อนสนามฝั่งเราไปตอนจบเทิร์นที่แล้ว',timelapse:'ย้อนสนามฝั่งเราไปเทิร์นที่ 5 ของเรา',nde:'ศัตรู 2 ตัว · 15 + 10% HP เป้าหมาย',bigfist:'ศัตรู 1 ตัว · 15% ของ HP เป้าหมาย',parasite:'ศัตรู 1 ตัว · 10% ของ HP เป้าหมาย',recov:'เทิร์นศัตรู: ทีมรับดาเมจ −50%',untch:'เทิร์นศัตรู: ทีมไม่ตกเป็นเป้าสกิล/การ์ด',pforce:'ศัตรู 2 ตัว · 75',edgec:'เทิร์นศัตรู: ดาเมจที่ทีมโดนส่งกลับผู้ทำ',rebirth:'เลือกเพื่อน 1 + ศัตรู 1 · สลับ HP ถาวร',cfire:'ศัตรู 1 · 10% HP ตัวเอง (เสีย 10%)',shira:'ศัตรู 2 · 5% HP ตัวเอง (เสีย 5%)',fheal:'ศัตรูทั้งหมด 25 + heal เท่าดาเมจรวม',fpillar:'ศัตรูด้านหน้า 50 + heal ตัวเอง 50',femp:'10 เทิร์น: ดาเมจที่ทำได้ heal ตัวเอง',pcdio:'ศัตรู 1 ตัว · 50 + ห้ามใช้การ์ดสกิลเทิร์นหน้า',metalm:'ศัตรู 1 ตัว · 60 + ไม่รับ heal เทิร์นหน้า',mpol:'ศัตรู 1 ตัว · 35 × จำนวนครั้งที่ใช้',mflight:'ศัตรูทั้งหมด · 5 × จำนวนครั้งที่ใช้',dpunk:'เลือกเพื่อน 1 ตัว + ศัตรู 1 ตัว · ดาเมจ = HP ของเพื่อน',bwhite:'ศัตรู 2 ตัว · 50 + 10% HP ปัจจุบัน + ห้ามโจมตีปกติเทิร์นหน้า',bblack:'ศัตรู 1 ตัว · 50 + ห้ามโจมตีปกติเทิร์นหน้า',breakw:'ศัตรู 1 ตัวบังคับตีอีกตัว · 50 + 10% HP ผู้ถูกตี ทั้งคู่',gthread:'สลับไปคุมกระดานฝั่งตรงข้ามจนจบเทิร์น',heal:'Heal 25',heal2:'Heal 50 × 2 ตัว',tatsu:'ศัตรู 2 ตัว · 25',smoke:'เพื่อนหายตัว 1 เทิร์น',vuln:'เป้าหมายรับ ×2',silence:'ปิดสกิลตัวละคร + การ์ดสกิลของเป้าหมาย',cold:'10 × จำนวนศัตรู',thunder:'10 ใส่ศัตรูทั้งหมด',clutch:'สั่งศัตรูโจมตีพวกเดียวกัน',lava:'ศัตรูด้านหน้า 50',freeze:'แช่แข็งเป้าหมาย 1 เทิร์น',consume:'15 ทุกเทิร์น + heal 15',precis:'ศัตรูด้านหน้ารับ ×2',punk:'พวกเดียวกัน 25 · ศัตรู 50',punisher:'35 + heal 15',mantra:'50 × 4 เทิร์น',shamble:'สลับตำแหน่ง',karyu:'15 ทุกเทิร์น',fulgora:'ศัตรู 2 ตัว 25 + heal 25',passive:'ติดตัวตลอด · กดใช้ไม่ได้',observer:'ห้ามใช้การ์ดสกิล 2 เทิร์น',obskill:'ซ้ายสุด + ขวาสุด 80',infuse:'150 + heal 50',newgen:'Swordmanship + ½ HP Luffy',divine:'ทำลายเป้าหมายทิ้ง',skywalk:'40 (ศัตรู HP>450 ห้ามการ์ดสกิล)',mouton:'30 ใส่ศัตรู HP>470 ทุกตัว',catcher:'200 ใส่ศัตรู HP สูงสุด',bajrang:'ทำลายเป้าหมาย + ทำลายตัวเอง',halve:'HP ทุกตัวทั้งสองฝั่งเหลือครึ่ง',cull:'สุ่มทำลายครึ่งหนึ่งทั้งสองฝั่ง',guardpt:'เป้าหมายตีได้เฉพาะ Chopper',diable:'40 + 40 ในเทิร์นศัตรู',monster:'Kung Fu Point +200 × 2 เทิร์นของตัวเอง (นับรวมเทิร์นที่ใช้)',ocho:'35 + ห้ามการ์ดสกิล',cien:'การ์ดสกิลศัตรูเหลือ 2 ใบ',spider:'หน้า 50 (เทิร์นศัตรู) + ห้ามโจมตีปกติ',demonio:'50 ทุกเทิร์น (HP ต่ำกว่า)',cannon:'75 · HP เหลือ <150 ทำลายทิ้ง',super:'ทีม +50 HP ในเทิร์นศัตรู',repair:'heal ตัวเอง 100',tank:'การ์ดสกิลเทิร์นหน้าเป็นของตัวที่เลือก',aubade:'HP กลับไปเท่าเทิร์นก่อนหน้า',revive:'ชุบตัวละครที่ตาย HP เต็ม',milky:'ศัตรูใช้สกิลตัวละครไม่ได้ 1 เทิร์น',fortune:'ศัตรูสุ่มการ์ดสกิลได้ 2 ใบ',tempo:'โจมตีได้ 3 ครั้งในเทิร์นนี้',mirage:'ศัตรู 3 ตัว 30 × 3 เทิร์น',tstrike:'ศัตรู 3 ตัว 100',cmd:'ศัตรูทุกตัวกลายเป็นเป้าหมาย',iceblock:'+250 HP แล้วเสีย 50 ทุกเทิร์น',icewave:'สุ่มศัตรู 2 ตัวทำอะไรไม่ได้ 1 เทิร์น',freezing:'อมตะ 2 เทิร์นของตัวเอง',abszero:'ศัตรูทั้งหมดทำอะไรไม่ได้ 2 เทิร์น',donut:'ทำลายตัวด้านหน้า',mblast:'สุ่มศัตรู 3 ตัว 70',mpunch:'ศัตรูด้านหน้า 100',mrain:'สุ่มศัตรู 4 ตัว 50',ryusei:'ศัตรู 2 ตัว สุ่ม 40–150',removal:'ศัตรู 1 ตัวหายจากสนามในเทิร์นศัตรู',selfrem:'ตัวเองหายจากสนามในเทิร์นศัตรู',explode:'สุ่มศัตรู 2 ตัวใช้การ์ดสกิลไม่ได้',idial:'100 + ซ้าย/ขวา 50',bomb:'นับถอยหลัง 8 เทิร์น ทำลายเป้าหมาย',fmk:'80 + heal ตัวเอง 40',jus:'HP เป้าหมายเหลือ 50% จนจบเทิร์น',gawara:'สลับตำแหน่ง + 40 ดาเมจ',ofa:'ศัตรูตีปกติใส่เพื่อน (ยกเว้น Jinbe) ไม่ได้ 1 เทิร์น',callsea:'เรียก Leviathan ลงสนามถาวร',lib:'copy สกิลตัวละครของศัตรู',shock:'สุ่มศัตรู 4 ตัว 40',hole:'ลบศัตรูออกจากสนามจนเทิร์น 25',eq:'ศัตรูทุกตัว สุ่ม 50–300',yata:'ศัตรู HP ต่ำกว่า 1 ตัว 60',amalow:'ศัตรู HP ต่ำกว่า 2 ตัว 35',tensho:'ศัตรู HP สูงกว่า 1 ตัว 60',amahigh:'ศัตรู HP สูงกว่า 2 ตัว 35',logia:'ศัตรูทุกตัวโดน 50 · ศัตรูใช้สกิล/การ์ดสกิลใส่ตัวนี้ไม่ได้ (ถาวร)',gmanip:'HP ศัตรูทุกตัว = HP ตัวเอง',grepel:'เสีย 100 HP · 30 ใส่ศัตรูทั้งหมด',grev:'เสีย 40 HP · 80 ใส่ศัตรู 1 ตัว',garea:'เสีย 100 HP · 20 ใส่ศัตรูทั้งหมด',wthorn:'heal ตัวเอง 25 × ศัตรู',tconsume:'heal ทีม 10 × ศัตรู',transf:'HP ตัวเอง = HP ศัตรูสูงสุด',hakai:'Raimei Hakke +500 เทิร์นนี้',boro:'65 + heal ตัวเอง 40',kaifu:'เทิร์นศัตรูหน้า ทำอะไรตัวนี้ไม่ได้',dd:'ชาร์จ 2 เทิร์น แล้ว 150',shuron:'เก็บดาเมจที่โดน → เสริม Raimei Hakke',dragond:'เหลือตัวเดียว · 300 ใส่ศัตรูทั้งหมด',rengoku:'120 ใส่ศัตรูทั้งหมด',bufb:'เสีย 100 HP · 200 ใส่ศัตรูทั้งหมด',hellmem:'HP < 150 · 300 ใส่ศัตรู 1 ตัว',amput:'เพื่อน 1 ตัว สะท้อนโจมตีปกติ',mes:'เพื่อน 1 ตัว ไม่ถูกเลือกโดยสกิลตัวละคร',lswap:'ศัตรู 2 ตัว · 25 + สลับตำแหน่งถาวร',kroom:'HP ต่ำสุด 100 ส่วนเกินกระจาย',gfinal:'เพื่อน 1 ตัว สลับกับศัตรู 1 ตัว',eshake:'ศัตรูทั้งหมด สุ่ม 50-200',shsmash:'ศัตรู 2 ตัว · 50',seis:'ศัตรู 2 ตัว · 40 ปิดสกิลส่วนตัว',tect:'ศัตรู 2 ตัว · 40 ปิดการ์ดสกิล',manem:'30 ศัตรูทั้งหมด + Invisible เทิร์นหน้า',mtrans:'Reflect ดาเมจในเทิร์นหน้าของศัตรู',evol:'Mochi Tsuki +30 ถาวร',fdest:'นับถอยหลัง 35 เทิร์น ทำลายศัตรูทั้งหมด',cognac:'ศัตรู 1 ตัว · 70 + ฮีลตัวเอง 30',napo:'ศัตรู 1 ตัว · 70 + แช่แข็งเทิร์นหน้า',maser:'ศัตรู 1 ตัว · 50 + โดน 50 ทุกครั้งที่ทำการในเทิร์นหน้า',hela:'เพื่อนโจมตีปกติ ฮีล Big Mom 25 ต่อครั้ง (เทิร์นนี้)',obo:'ศัตรู 1 ตัว ห้ามเลือก Big Mom ถาวร · โจมตีปกติ +20 สะสมทุกครั้ง',doa:'ศัตรู 1 ตัว · 200 ถ้าตายโยนหัวก้อย COMBO',kokuto:'ศัตรู 2 ตัว · 40 ห้ามโจมตีปกติเทิร์นหน้า',yoru:'ศัตรู 1 ตัว · 50 + Invisible เทิร์นหน้า',supreme:'ศัตรู 1 ตัว · 75 ดาเมจตรง ไม่สนการป้องกัน',sandst:'ศัตรู 1 ตัว · 30 + ปิดพาสซีฟเทิร์นนี้',spada:'ศัตรู 2 ตัว · 50',dryseason:'50 ศัตรูทั้งหมด + ห้ามฮีลเทิร์นหน้า',dgrande:'ศัตรู 1 ตัว · 100 + ลบการ์ดสกิลของตัวนั้นถาวร',peerless:'สุ่มศัตรู 2 ตัว · 20',massacre:'อมตะ ไม่รับสกิล/การ์ด/debuff 10 เทิร์น แล้วถูกทำลาย',basher:'ศัตรู 1 ตัว · 40 + 50% แช่แข็งเทิร์นหน้า',dtap:'โจมตีปกติได้ 3 ครั้ง (นับ 1 โควตา)',critical:'ศัตรู 1 ตัว · 40 + 50% ดาเมจ ×2',kamaa:'โจมตีปกติได้ 2 ครั้ง (นับ 1 โควตา)'};
 var CAST_SHORT={hofp:'ลบดีบัฟ → ATK +5/อัน',hpump:'กันตาย 1 เทิร์น',ladyb:'25 ทั้งหมด+×2',lgbt:'ดาเมจ ×2',dwink:'45 ×2',lhorm:'+100HP ATK×2',rfield:'ทุกใบ ×2 +10',kop:'กันเป้า+แบ่งดาเมจ',kopx:'ประหาร 1 ตัว',nikyu:'หาย 4 เทิร์น+75',tskip:'หาย 4 เทิร์น+ATK',kpain:'50% ดาเมจทีม',famt:'ทีมล่องหน',delit:'ล็อกสกิล+พาสซีฟ',theal:'heal ทีม 25',bshock:'35 ทั้งหมด',bless:'50 / heal 30 ×3',gdivide:'50+แช่แข็ง ×2',lhero:'กัน+โจมตีเพิ่ม',bhole:'120 / 30',gimpact:'80-280 ทั้งหมด',sparking:'35×3',experiment:'20/การ์ด',plague:'20/โจมตี',pcoll:'แพร่ Debuff',interv:'เรียก Tsar',pcharge:'ชาร์จ 300',sentinel:'heal 20%',pguard:'กันทีม',pheal:'heal=ดาเมจเพื่อน',nemesis:'ATK+ถาวร',lucky:'โชคถาวร',xguild:'เรียก 2 ตัว',vboost:'50 Invis',redraw:'+3 การ์ด',bwheel:'วงล้อ',bbomb:'50+heal 20',kari:'35+debuff',raigo:'50+debuff',volt30:'10×n',volt60:'20×n',chaos:'การ์ด Enel',omori:'15–35/เทิร์น',clearl:'30×3',bird:'สะท้อน',fsword:'50+ห้าม heal',wingb:'10/100',nika:'ล้าง debuff',rewind:'ย้อนเวลา',timelapse:'ย้อน T5',nde:'15+10%',bigfist:'15% HP',parasite:'10% HP เป้า',recov:'ทีมรับ −50%',untch:'ทีมไม่ตกเป้า',pforce:'75 ×2',edgec:'ส่งดาเมจกลับ',rebirth:'สลับ HP',cfire:'10% HP',shira:'5% HP ×2',fheal:'25 ทั้งหมด+heal',fpillar:'50 + heal 50',femp:'ดูดเลือด 10 เทิร์น',pcdio:'50 ห้ามการ์ด',metalm:'60 ห้ามฮีล',mpol:'35×ครั้ง',mflight:'5×ครั้ง ทั้งหมด',dpunk:'ดาเมจ=HP เพื่อน',bwhite:'50+10% ×2',bblack:'50 ห้ามตี',breakw:'บังคับตีกัน',gthread:'สลับกระดาน',heal:'+25',heal2:'+50×2',tatsu:'25×2',smoke:'หลบ',vuln:'×2',silence:'ปิด',cold:'10×N',thunder:'10 ทั้งหมด',clutch:'สั่งศัตรู',lava:'50 หน้า',freeze:'แช่แข็ง',consume:'15+♥',precis:'×2',punk:'25/50',punisher:'35+♥',mantra:'50×4',shamble:'สลับ',karyu:'15/เทิร์น',fulgora:'25×2+♥',passive:'ติดตัว',observer:'ห้ามการ์ด',obskill:'80 สุดขอบ',infuse:'150+♥',newgen:'Sword+',divine:'ทำลาย',skywalk:'40',mouton:'30 HP>470',catcher:'200 สูงสุด',bajrang:'ทำลายคู่',halve:'ครึ่ง HP',cull:'สุ่มทำลาย',guardpt:'ตีแค่ Chopper',diable:'40+40',monster:'+200',ocho:'35+ห้าม',cien:'ตัดเหลือ 2',spider:'50 หน้า',demonio:'50/เทิร์น',cannon:'75+ทำลาย',super:'+50 ทีม',repair:'+100',tank:'สกิลเทิร์นหน้า',aubade:'ย้อน HP',revive:'ชุบ',milky:'ห้ามสกิล',fortune:'ศัตรู 2 ใบ',tempo:'ตี 3 ครั้ง',mirage:'30×3×3',tstrike:'100×3',cmd:'ก๊อปตัวละคร',iceblock:'+250',icewave:'แช่ 2 ตัว',freezing:'อมตะ',abszero:'แช่ทั้งหมด',donut:'ทำลายหน้า',peerless:'20×2 สุ่ม',massacre:'อมตะ 10 เทิร์น',basher:'40 + 50% แช่แข็ง',dtap:'โจมตี 3 ครั้ง',critical:'40 (50% ×2)',kamaa:'โจมตี 2 ครั้ง',mblast:'70×3',mpunch:'100 หน้า',mrain:'50×4',ryusei:'40–150×2',removal:'ลบออกจากสนาม',selfrem:'ซ่อนตัวเอง',explode:'ห้ามการ์ด 2 ตัว',idial:'100+50',bomb:'ระเบิด 8 เทิร์น',fmk:'80+heal 40',jus:'HP 50%',gawara:'สลับ+40',ofa:'ห้ามตีเพื่อน',callsea:'เรียก Leviathan',lib:'copy สกิล',shock:'40×4',hole:'หลุมดำ',eq:'50–300',yata:'60 (HP ต่ำกว่า)',amalow:'35×2 (ต่ำกว่า)',tensho:'60 (HP สูงกว่า)',amahigh:'35×2 (สูงกว่า)',logia:'50 ทั้งหมด+กันสกิล',gmanip:'HP เท่าเรา',grepel:'30 ทั้งหมด -100♥',grev:'80 -40♥',garea:'20 ทั้งหมด -100♥',wthorn:'+25×N',tconsume:'+10×N ทีม',transf:'HP = สูงสุด',hakai:'Raimei +500',boro:'65+♥40',kaifu:'ห้ามแตะ',dd:'ชาร์จ 150',shuron:'เก็บดาเมจ',dragond:'300 ทั้งหมด',rengoku:'120 ทั้งหมด',bufb:'200 ทั้งหมด -100♥',hellmem:'300',amput:'สะท้อน',mes:'ไม่โดนสกิล',lswap:'25×2 สลับ',kroom:'100 ต่ำสุด',gfinal:'สลับข้าม',eshake:'50-200 ทั้งหมด',shsmash:'50×2',seis:'40×2 ปิดสกิล',tect:'40×2 ปิดการ์ด',manem:'30 ทั้งหมด',sandst:'30 ปิดพาสซีฟ',spada:'50×2',dryseason:'50 ทั้งหมด ห้ามฮีล',dgrande:'100 ลบการ์ดสกิล',doa:'200 + COMBO',kokuto:'40×2 ห้ามโจมตี',yoru:'50 + Invisible',supreme:'75 ตรง',cognac:'70 +♥30',napo:'70 แช่แข็ง',maser:'50 + 50/ครั้ง',hela:'ฮีลตามโจมตี',obo:'ห้ามเลือก Big Mom ถาวร',mtrans:'Reflect',evol:'Tsuki +30',fdest:'นับ 35'};
+CAST_LABEL.kamusari='ศัตรูทุกตัว 150 ดาเมจ · โอกาส 50% Critical ×2 (สุ่มแยกทุกตัว)';CAST_SHORT.kamusari='150 ทั้งหมด · Crit 50%';
+CAST_LABEL.swordace='เลือกศัตรู 3 ตัว โดน 50 · ผู้ใช้ Invisible (3 เทิร์นรวมเทิร์นที่ใช้)';CAST_SHORT.swordace='50 ×3 + Invisible';
+CAST_LABEL.voat='สุ่มการ์ดกลาง 1 ใบ · เลือกเพื่อน 3 ตัว โจมตีปกติ +20 จนจบเทิร์น';CAST_SHORT.voat='การ์ดกลาง + ATK 20';
+CAST_LABEL.kpirates='ทั้งทีมโจมตีปกติ +15 ถาวร และ Invisible ในเทิร์นถัดไปของศัตรู';CAST_SHORT.kpirates='ทีม ATK +15 + ล่องหน';
+CAST_LABEL.shaki='ศัตรูทั้งหมดโจมตีไม่ได้ในเทิร์นถัดไปของศัตรู';CAST_SHORT.shaki='ศัตรูห้ามโจมตี';
 CAST_LABEL.dhunt='ทำดาเมจ 50 ใส่ศัตรูทุกตัวที่ติด Debuff';
 CAST_LABEL.sgaze='เลือกศัตรู 1 ตัว โดน 50 และถูกแช่แข็ง (Freezing) ในเทิร์นถัดไป';
 CAST_LABEL.lsick='เลือกเพื่อนร่วมทีมที่ติด Debuff 1 ตัว ล้าง Debuff ทุกประเภท แล้วเลือกศัตรู 1 ตัวโดน 50 × จำนวน Debuff ที่ล้าง';
@@ -1682,7 +1694,8 @@ var PK={
   justice:{t:['garp'],s:['justice','justics']},
   unarms:{t:['sengoku'],s:['unarm']},
   hancock:{t:['hancock'],s:['empress']},
-  sabo:{t:['sabo'],s:['skullburner']}
+  sabo:{t:['sabo'],s:['skullburner']},
+  roger:{t:['roger'],s:[]}
 };
 function lt(s){return String(s||'').toLowerCase().replace(/[^a-z]/g,'')}
 function has(c,k){
@@ -1840,6 +1853,9 @@ var KID_CARDS=['magnetic arm','assign','damned punk'];
 function nameMatch(a,b){
   var x=baseName(a),y=baseName(b);
   if(!x||!y)return false;
+  var RC=/kamusari|wazamono|king of pirates?/,RG=/(^| )roger( |$)/;
+  if(RC.test(x))return RG.test(y)||x===y;
+  if(RC.test(y))return RG.test(x)||x===y;
   if(KID_CARDS.indexOf(x)>=0&&/(^|\s)kid(\s|$)/.test(y))return true;
   if(KID_CARDS.indexOf(y)>=0&&/(^|\s)kid(\s|$)/.test(x))return true;
   if(x===y)return true;
@@ -2086,6 +2102,9 @@ function renderDeck(){
   });
   [[/stone\s*gaze/i,[{n:'Debuff Hunter',d:0},{n:'Stonegaze',d:0}]],[/love\s*arrow/i,[{n:'Lovesick',d:0},{n:'Mystic Stealer',d:0}]],[/emptiness/i,[{n:'Emptiness',d:0}]],[/future\s*sight/i,[{n:'Observer Haki',d:0},{n:'Observation Killing',d:80}]],[/4\s*emperor/i,[{n:'Haki Infusion',d:150},{n:'New Generation!',d:0}]],[/divine\s*departure/i,[{n:'Divine Departure',d:0}]],
     [/sky\s*walk/i,[{n:'Sky Walker',d:40},{n:'Mouton Shot',d:30}]],
+    [/kamusari/i,[{n:'Kamusari',d:150}]],
+    [/wazamono/i,[{n:'Sword Ace',d:50},{n:'Voice of All Things',d:0}]],
+    [/king\s*of\s*pirates?/i,[{n:'King of Pirates',d:0},{n:'Super Haki',d:0}]],
     [/nikk?a\s*form/i,[{n:'Thunder Catcher',d:200},{n:'Bajrang Gun',d:0}]],
     [/rumble\s*ball/i,[{n:'Guard Point',d:0}]],
     [/ifrit|jambe/i,[{n:'Diable Jambe',d:40}]],
@@ -2541,12 +2560,22 @@ function beginTurn(){
   G.fields[G.current].forEach(function(z){if(z&&!z.dying&&z.fe>0){z.fe--;if(z.fe<=0)msg=z.name+' Flame Emperor หมดผลแล้ว'}});
   dotTick();
   retTick();
+  var rgi=rogerTick();
   render();
+  if(rgi>=0)floatText(G.current,rgi,'Phenomenal!');
   ivA.forEach(function(i){floatGood('p1',i,'Tsar Bomba!')});ivB.forEach(function(i){floatGood('p2',i,'Tsar Bomba!')});
   playDeal(G.current);
   aiSchedule(1300);
 }
-function mkChar(c){var hp=c.hp>0?c.hp:BASE_HP;return {name:c.name,moves:(c.moves||[]).filter(cdMvOk).map(function(m){return {n:m.n,d:ksD(m.n,m.d,c.name)}}),src:c.src,hp:hp,max:hp,charge:null,attacked:false,hit:false,dying:false}}
+/* Gol D Roger · Phenomenal (พาสซีฟ): ทุกเทิร์นของฝ่ายตรงข้าม สุ่ม 1 ตัวใช้สกิลตัวละครไม่ได้ */
+function rogerTick(){
+  if(!G.fields[other(G.current)].some(function(z){return alive(z)&&!z.gone&&has(z,'roger')}))return -1;
+  var el=[];G.fields[G.current].forEach(function(z,i){if(alive(z)&&!z.gone&&!z.holeUntil)el.push(i)});
+  if(!el.length)return -1;
+  var i=el[Math.floor(Math.random()*el.length)],z=G.fields[G.current][i];z.noSkill=true;
+  msg='Phenomenal (Roger): '+z.name+' ใช้สกิลตัวละครไม่ได้ในเทิร์นนี้';return i;
+}
+function mkChar(c){var hp=c.hp>0?c.hp:BASE_HP;return {name:c.name,moves:(c.moves||[]).filter(cdMvOk).map(function(m){return {n:m.n,d:ksD(m.n,m.d,c.name)}}).concat(/(^|[^a-z])roger([^a-z]|$)/i.test(c.name)&&!(c.moves||[]).some(function(m){return /phenomenal/i.test(m.n)})?[{n:'Phenomenal',d:0}]:[]),src:c.src,hp:hp,max:hp,charge:null,attacked:false,hit:false,dying:false}}
 var lastMode='classic',lastAiv=false,lastActSide='';
 function askMode(ai){$('#modeModal').dataset.ai=ai?'1':'';$('#modeModal').hidden=false}
 function startGame(ai,mode,aiv){
@@ -2962,6 +2991,7 @@ function endTurn(){
   try{var sSide=G.current,sSn=takeSnap(sSide);G.own[sSide]++;G.snaps[sSide].last=sSn;if(G.own[sSide]===5)G.snaps[sSide].t10=sSn}catch(e){}
   if(G.kpa)G.kpa[G.current]=0;
   zombieEnd();if(G.over)return;
+  if(G.peace===G.current)G.peace=null;
   G.turn++;G.current=other(G.current);
   beginTurn();
   toast('เทิร์น '+G.turn+' · '+PN[G.current]);
@@ -3013,6 +3043,7 @@ function choosePick(k){
 }
 function prepCharge(side,hi,si,k){
   var h=G&&G.hands[side][hi],c=G&&G.fields[side][si];if(!h||!c||h.used)return;
+  if(G.peace===side){toast('Super Haki','ฝั่งคุณโจมตีไม่ได้ในเทิร์นนี้');return}
   var mv=h.skills[k];if(!mv)return;
   h.used=true;h.choice=k;G.skillUses++;expQ(side);showPlayed(h,side,k);
   c.charge={n:mv.n,d:mv.d,fx:fxOf(mv.n),csrc:{src:h.src,name:h.name}};
@@ -3169,6 +3200,7 @@ function chooseAtk(k){
 }
 var CASTS={gdivide:{pool:'enemy',need:2,dmg:true},lhero:{pool:'none',need:0,dmg:false},bhole:{pool:'enemy',need:1,dmg:true},gimpact:{pool:'none',need:0,dmg:true},sparking:{pool:'none',need:0,dmg:true},experiment:{pool:'none',need:0,dmg:false},plague:{pool:'none',need:0,dmg:false},pcoll:{pool:'enemy',need:1,dmg:false},interv:{pool:'none',need:0,dmg:false},pcharge:{pool:'none',need:0,dmg:false},sentinel:{pool:'none',need:0,dmg:false},pguard:{pool:'none',need:0,dmg:false},pheal:{pool:'ally',need:1,dmg:false},nemesis:{pool:'none',need:0,dmg:false},xguild:{pool:'ally',need:2,dmg:false},lucky:{pool:'none',need:0,dmg:false},vboost:{pool:'none',need:0,dmg:true},redraw:{pool:'none',need:0,dmg:false},bwheel:{pool:'none',need:0,dmg:false},bbomb:{pool:'enemy',need:1,dmg:true},kari:{pool:'enemy',need:2,dmg:true},raigo:{pool:'enemy',need:1,dmg:true},volt30:{pool:'none',need:0,dmg:true},volt60:{pool:'enemy',need:1,dmg:true},chaos:{pool:'none',need:0,dmg:false},omori:{pool:'none',need:0,dmg:true},clearl:{pool:'enemy',need:1,dmg:true},bird:{pool:'none',need:0,dmg:false},fsword:{pool:'enemy',need:1,dmg:true},wingb:{pool:'none',need:0,dmg:true},nika:{pool:'none',need:0,dmg:false},rewind:{pool:'none',need:0,dmg:false},timelapse:{pool:'none',need:0,dmg:false},nde:{pool:'enemy',need:2,dmg:true},bigfist:{pool:'enemy',need:1,dmg:true},parasite:{pool:'enemy',need:1,dmg:true},recov:{pool:'none',need:0,dmg:false},untch:{pool:'none',need:0,dmg:false},pforce:{pool:'enemy',need:2,dmg:true},edgec:{pool:'none',need:0,dmg:false},rebirth:{pool:'ally',need:1,dmg:false,dual:true},cfire:{pool:'enemy',need:1,dmg:true},shira:{pool:'enemy',need:2,dmg:true},fheal:{pool:'none',need:0,dmg:true},fpillar:{pool:'none',need:0,dmg:true},femp:{pool:'none',need:0,dmg:false},pcdio:{pool:'enemy',need:1,dmg:true},metalm:{pool:'enemy',need:1,dmg:true},mpol:{pool:'enemy',need:1,dmg:true},mflight:{pool:'none',need:0,dmg:true},dpunk:{pool:'ally',need:1,dmg:true,dual:true},bwhite:{pool:'enemy',need:2,dmg:true},bblack:{pool:'enemy',need:1,dmg:true},breakw:{pool:'enemy',need:2,dmg:true},gthread:{pool:'none',need:0,dmg:false},heal:{pool:'ally',need:1,dmg:false},heal2:{pool:'ally',need:2,dmg:false},tatsu:{pool:'enemy',need:2,dmg:true},cold:{pool:'enemy',need:1,dmg:true},thunder:{pool:'none',need:0,dmg:true},smoke:{pool:'ally',need:1,dmg:false},vuln:{pool:'enemy',need:1,dmg:false},silence:{pool:'enemy',need:1,dmg:false},delit:{pool:'enemy',need:1,dmg:false},theal:{pool:'none',need:0,dmg:false},bshock:{pool:'none',need:0,dmg:true},bless:{pool:'none',need:0,dmg:false},clutch:{pool:'enemy',need:1,dmg:false},lava:{pool:'none',need:0,dmg:true,front:true},precis:{pool:'none',need:0,dmg:false,front:true},freeze:{pool:'enemy',need:1,dmg:false},consume:{pool:'enemy',need:1,dmg:true,lim:1},karyu:{pool:'enemy',need:1,dmg:true,lim:1},mantra:{pool:'enemy',need:1,dmg:true,lim:2},punisher:{pool:'enemy',need:1,dmg:true},fulgora:{pool:'enemy',need:2,dmg:true},punk:{pool:'ally',need:1,dmg:true,dual:true},shamble:{pool:'ally',need:1,dmg:false,dual:true},observer:{pool:'enemy',need:1,dmg:false},obskill:{pool:'none',need:0,dmg:true},infuse:{pool:'enemy',need:1,dmg:true},newgen:{pool:'none',need:0,dmg:false},divine:{pool:'enemy',need:1,dmg:true},skywalk:{pool:'enemy',need:1,dmg:true},mouton:{pool:'none',need:0,dmg:true},catcher:{pool:'none',need:0,dmg:true},bajrang:{pool:'enemy',need:1,dmg:true},halve:{pool:'none',need:0,dmg:false},cull:{pool:'none',need:0,dmg:false},guardpt:{pool:'enemy',need:1,dmg:false},diable:{pool:'enemy',need:1,dmg:true},monster:{pool:'none',need:0,dmg:false},ocho:{pool:'enemy',need:1,dmg:true},cien:{pool:'none',need:0,dmg:false},spider:{pool:'none',need:0,dmg:true,front:true},demonio:{pool:'enemy',need:1,dmg:true},cannon:{pool:'enemy',need:1,dmg:true},super:{pool:'none',need:0,dmg:false},repair:{pool:'none',need:0,dmg:false},tank:{pool:'ally',need:1,dmg:false},aubade:{pool:'ally',need:1,dmg:false},revive:{pool:'none',need:0,dmg:false},milky:{pool:'none',need:0,dmg:false},fortune:{pool:'none',need:0,dmg:false},tempo:{pool:'ally',need:1,dmg:false},mirage:{pool:'enemy',need:3,dmg:true},tstrike:{pool:'enemy',need:3,dmg:true},cmd:{pool:'enemy',need:1,dmg:false},iceblock:{pool:'none',need:0,dmg:false},icewave:{pool:'none',need:0,dmg:false},freezing:{pool:'none',need:0,dmg:false},abszero:{pool:'none',need:0,dmg:false},donut:{pool:'none',need:0,dmg:true},mblast:{pool:'none',need:0,dmg:true},mpunch:{pool:'none',need:0,dmg:true,front:true},mrain:{pool:'none',need:0,dmg:true},ryusei:{pool:'enemy',need:2,dmg:true},removal:{pool:'enemy',need:1,dmg:false},selfrem:{pool:'ally',need:1,dmg:false},explode:{pool:'none',need:0,dmg:false},idial:{pool:'enemy',need:1,dmg:true},bomb:{pool:'enemy',need:1,dmg:false},fmk:{pool:'enemy',need:1,dmg:true},jus:{pool:'enemy',need:1,dmg:false},gawara:{pool:'enemy',need:1,dmg:true},ofa:{pool:'none',need:0,dmg:false},callsea:{pool:'none',need:0,dmg:false},lib:{pool:'enemy',need:1,dmg:false},shock:{pool:'none',need:0,dmg:true},hole:{pool:'enemy',need:1,dmg:false},eq:{pool:'none',need:0,dmg:true},yata:{pool:'enemy',need:1,dmg:true},amalow:{pool:'enemy',need:2,dmg:true},tensho:{pool:'enemy',need:1,dmg:true},amahigh:{pool:'enemy',need:2,dmg:true},logia:{pool:'none',need:0,dmg:true},gmanip:{pool:'none',need:0,dmg:false},grepel:{pool:'none',need:0,dmg:true},grev:{pool:'enemy',need:1,dmg:true},garea:{pool:'none',need:0,dmg:true},wthorn:{pool:'none',need:0,dmg:false},tconsume:{pool:'none',need:0,dmg:false},transf:{pool:'none',need:0,dmg:false},hakai:{pool:'none',need:0,dmg:false},boro:{pool:'enemy',need:1,dmg:true},kaifu:{pool:'none',need:0,dmg:false},dd:{pool:'enemy',need:1,dmg:false},shuron:{pool:'none',need:0,dmg:false},dragond:{pool:'none',need:0,dmg:true},rengoku:{pool:'none',need:0,dmg:true},bufb:{pool:'none',need:0,dmg:true},hellmem:{pool:'enemy',need:1,dmg:true},amput:{pool:'ally',need:1,dmg:false},mes:{pool:'ally',need:1,dmg:false},lswap:{pool:'enemy',need:2,dmg:true},kroom:{pool:'none',need:0,dmg:true},gfinal:{pool:'ally',need:1,dmg:false,dual:true},eshake:{pool:'none',need:0,dmg:true},shsmash:{pool:'enemy',need:2,dmg:true},seis:{pool:'enemy',need:2,dmg:true},tect:{pool:'enemy',need:2,dmg:true},manem:{pool:'none',need:0,dmg:true},peerless:{pool:'none',need:0,dmg:true},massacre:{pool:'none',need:0,dmg:false},basher:{pool:'enemy',need:1,dmg:true},dtap:{pool:'none',need:0,dmg:false},critical:{pool:'enemy',need:1,dmg:true},kamaa:{pool:'none',need:0,dmg:false},sandst:{pool:'enemy',need:1,dmg:true},spada:{pool:'enemy',need:2,dmg:true},dryseason:{pool:'none',need:0,dmg:true},dgrande:{pool:'enemy',need:1,dmg:true},doa:{pool:'enemy',need:1,dmg:true},doakill:{pool:'enemy',need:1,dmg:false},kokuto:{pool:'enemy',need:2,dmg:true},yoru:{pool:'enemy',need:1,dmg:true},supreme:{pool:'enemy',need:1,dmg:true},cognac:{pool:'enemy',need:1,dmg:true},napo:{pool:'enemy',need:1,dmg:true},maser:{pool:'enemy',need:1,dmg:true},hela:{pool:'none',need:0,dmg:false},obo:{pool:'enemy',need:1,dmg:false},nheal:{pool:'ally',need:1,dmg:false},ncleanse:{pool:'ally',need:1,dmg:false},nrepos:{pool:'ally',need:2,dmg:false},nappear:{pool:'none',need:0,dmg:false},ndouble:{pool:'ally',need:1,dmg:false},nsmoke:{pool:'ally',need:1,dmg:false},narmor:{pool:'enemy',need:1,dmg:false},ndinner:{pool:'none',need:0,dmg:false},nrevive:{pool:'none',need:0,dmg:false},aging:{pool:'enemy',need:1,dmg:true},zrush:{pool:'none',need:0,dmg:false},sclash:{pool:'enemy',need:1,dmg:false},scontrol:{pool:'enemy',need:1,dmg:true},bheal:{pool:'ally',need:1,dmg:true,dual:true},ymine:{pool:'none',need:0,dmg:false},nmflame:{pool:'none',need:0,dmg:false},nluck:{pool:'none',need:0,dmg:false},npoison:{pool:'enemy',need:1,dmg:false},nfreeze:{pool:'enemy',need:1,dmg:false},nsoul:{pool:'enemy',need:2,dmg:false},nrelife:{pool:'none',need:0,dmg:false},mtrans:{pool:'none',need:0,dmg:false},evol:{pool:'none',need:0,dmg:false},fdest:{pool:'none',need:0,dmg:false},nhaki:{pool:'none',need:0,dmg:false},nbball:{pool:'enemy',need:1,dmg:true},nryuo:{pool:'ally',need:1,dmg:false},kop:{pool:'none',need:0,dmg:false},kopx:{pool:'enemy',need:1,dmg:false},nikyu:{pool:'enemy',need:1,dmg:false},tskip:{pool:'ally',need:1,dmg:false},kpain:{pool:'enemy',need:1,dmg:true},famt:{pool:'none',need:0,dmg:false},hpump:{pool:'ally',need:1,dmg:false},ladyb:{pool:'none',need:0,dmg:true},lgbt:{pool:'ally',need:1,dmg:false},dwink:{pool:'enemy',need:2,dmg:true},lhorm:{pool:'ally',need:1,dmg:false},rfield:{pool:'none',need:0,dmg:false},hofp:{pool:'ally',need:1,dmg:false}};
 CASTS.fpunch={pool:'enemy',need:2,dmg:true};CASTS.fwall={pool:'none',need:0,dmg:false};CASTS.ryuso={pool:'enemy',need:2,dmg:true};CASTS.moeru={pool:'none',need:0,dmg:true,front:true};CASTS.femper={pool:'none',need:0,dmg:true};
+Object.assign(CASTS,{kamusari:{pool:'none',need:0,dmg:true},swordace:{pool:'enemy',need:3,dmg:true},voat:{pool:'ally',need:3,dmg:false},kpirates:{pool:'none',need:0,dmg:false},shaki:{pool:'none',need:0,dmg:false}});
 Object.assign(CASTS,{dhunt:{pool:'none',need:0,dmg:true},sgaze:{pool:'enemy',need:1,dmg:true},lsick:{pool:'ally',need:1,dmg:true,dual:true},mstealer:{pool:'ally',need:1,dmg:false,dual:true},empt:{pool:'none',need:0,dmg:true}});
 /* ---- Boa Hancock: ตัวช่วยนับ/ล้าง Debuff และติดตามจำนวน Debuff ทั้งเกม ---- */
 function hcDeb(z){
@@ -3227,6 +3259,7 @@ function frontFoe(side,si,c,via){
   return ti;
 }
 function castBlock(fx,side,c){
+  if(G.peace===side&&CASTS[fx]&&CASTS[fx].dmg)return 'Super Haki|ฝั่งคุณโจมตีไม่ได้ในเทิร์นนี้';
   if(!c)return '';
   if(fx==='dhunt'&&!G.fields[other(side)].some(hcDeb))return 'ใช้ Debuff Hunter ไม่ได้|ไม่มีศัตรูตัวไหนติด Debuff';
   if(fx==='lsick'&&!G.fields[side].some(hcDeb))return 'ใช้ Lovesick ไม่ได้|ไม่มีเพื่อนร่วมทีมที่ติด Debuff';
@@ -3754,6 +3787,28 @@ function resolveCast0(p){
     applyHits([{ts:foe,ti:p.chosen[0],dmg:45,via:VIA}],pre,side,(mzt?mzt.name:'')+' รับดาเมจ ×2 ต่อถึงเทิร์นหน้าของศัตรู (2 เทิร์น รวมเทิร์นที่ใช้)',function(){
       if(mzt&&alive(mzt)){wSet(mzt,'dmx',G.turn,G.turn+2);floatGood(foe,p.chosen[0],'ดาเมจ ×2')}
     });
+  }else if(fx==='kamusari'){
+    var kmc=0,kmh=[];
+    visibleFoes(foe).forEach(function(i){var z=G.fields[foe][i];if(alive(z)&&!z.holeUntil&&!z.gone&&!blockReason(c,foe,i,VIA)){var cr=Math.random()<0.5;if(cr)kmc++;kmh.push({ts:foe,ti:i,dmg:cr?300:150,via:VIA})}});
+    if(!kmh.length){msg=pre+' · ไม่มีเป้าหมาย';render()}
+    else applyHits(kmh,pre,side,'CRITICAL ×2 จำนวน '+kmc+' ตัว');
+  }else if(fx==='swordace'){
+    c.smoke=true; /* นับเทิร์นที่ใช้ + เทิร์นศัตรู + เทิร์นเรา = ล่องหนหลบได้ในเทิร์นศัตรูถัดไป */
+    applyHits(p.chosen.map(function(i){return {ts:foe,ti:i,dmg:50,via:VIA}}),pre,side,c.name+' จะ Invisible');
+  }else if(fx==='voat'){
+    var vn=G.hands[side].length,vg=[];addNeutral(side);
+    p.chosen.forEach(function(i){var z=G.fields[side][i];if(alive(z)){z.ryB=(z.ryB||0)+20;vg.push(i)}});
+    msg=pre+' · '+(G.hands[side].length>vn?'ได้การ์ดกลาง 1 ใบ':'ไม่มีการ์ดกลางให้สุ่ม')+' · '+vg.length+' ตัวโจมตีปกติ +20 จนจบเทิร์นนี้';render();
+    vg.forEach(function(i){floatGood(side,i,'ATK +20')});
+  }else if(fx==='kpirates'){
+    var kg=[];
+    G.fields[side].forEach(function(z,i){if(z&&alive(z)&&!z.gone&&!z.holeUntil){z.hpB=(z.hpB||0)+15;if(isKuma(z))z.ftB=true;else z.smoke=true;kg.push(i)}});
+    msg=pre+' · ทีมเรา '+kg.length+' ตัว โจมตีปกติ +15 และล่องหนในเทิร์นหน้าของศัตรู';render();
+    kg.forEach(function(i){floatGood(side,i,'ATK +15')});
+  }else if(fx==='shaki'){
+    G.peace=foe;
+    msg=pre+' · Super Haki: ศัตรูทั้งหมดโจมตีไม่ได้ในเทิร์นหน้า';render();
+    G.fields[foe].forEach(function(z,i){if(alive(z))floatText(foe,i,'ห้ามโจมตี')});
   }else if(fx==='femper'){
     var feB=sabBoost(side)?150:120;
     var feT=visibleFoes(foe).filter(function(i){return !blockReason(c,foe,i,VIA)});
@@ -4461,6 +4516,7 @@ function chooseClutch(k){
 }
 var PHOENIX_DMG=150;
 function startPhoenix(side,hi,si,k,own,mvn){
+  if(G.peace===side){toast('Super Haki','ฝั่งคุณโจมตีไม่ได้ในเทิร์นนี้');return}
   var foe=other(side),targets=[];
   G.fields[foe].forEach(function(x,i){if(x&&!x.dying&&!x.hidden)targets.push(i)});
   if(!targets.length)return;
@@ -4733,7 +4789,7 @@ function aiVal(t,base,via,instant){
 }
 function aiFoes(c,via){return visibleFoes(AI_F).filter(function(j){return !blockReason(c,AI_F,j,via)})}
 function aiCanAct(i){var c=G.fields[AI_S][i];return !!c&&!c.dying&&!c.gone&&(!c.attacked||c.xAtk>0)&&!c.frozen&&!c.locked&&!c.charge}
-function aiCanNormal(i){return aiCanAct(i)&&!G.fields[AI_S][i].noBasic&&!unarmed(AI_S,i)&&(G.attacks<maxAtk()||tempoFree(G.fields[AI_S][i]))}
+function aiCanNormal(i){return G.peace!==AI_S&&aiCanAct(i)&&!G.fields[AI_S][i].noBasic&&!unarmed(AI_S,i)&&(G.attacks<maxAtk()||tempoFree(G.fields[AI_S][i]))}
 function aiBestNormal(c,i){
   if(!aiCanNormal(i))return 0;
   var best=0;
@@ -4784,6 +4840,7 @@ function aiCardCands(hi,si,k,h,c,mv,cost,add){
   var vv=own?(fx?'skill':'normal'):'card';
   if(sm()&&sp&&!sp.dmg&&h)cost=0;
   if(fx==='passive'||fx==='shamble')return;
+  if(G.peace===S&&(!sp||sp.dmg))return;
   if(own&&c.noSkill&&fx)return;
   if(fx==='phoenix'){
     if(own&&c.attacked)return;
@@ -4918,6 +4975,11 @@ function aiCardCands(hi,si,k,h,c,mv,cost,add){
     else pairs(el,function(a,b){return aiHealVal(a,amt)+aiHealVal(b,amt)-cost});
     return;
   }
+  if(fx==='kamusari'){var kv=0;visibleFoes(F).forEach(function(j){if(!blockReason(c,F,j,vv))kv+=V(j,225)*0.8});if(kv>0)add(kv-cost,'',cast([]));return}
+  if(fx==='swordace'){var sa3=el.slice().sort(function(a,b){return V(b,50)-V(a,50)}).slice(0,3);if(sa3.length)add(sa3.reduce(function(t,j){return t+V(j,50)},0)+15-cost,'',cast(sa3));return}
+  if(fx==='voat'){var va=el.filter(function(j){return aiCanNormal(j)}).slice(0,3);if(va.length)add(20+20*va.length-cost,'',cast(va));return}
+  if(fx==='kpirates'){add(70-cost,'',cast([]));return}
+  if(fx==='shaki'){add(visibleFoes(F).length*22-cost,'',cast([]));return}
   if(fx==='smoke'){el.forEach(function(j){var z=G.fields[S][j];add((1-z.hp/z.max)*60-cost,'.'+j,cast([j]))});return}
   if(fx==='tatsu'){if(el.length<2)el.forEach(function(j){add(V(j,25),'.'+j,cast([j]))});else pairs(el,function(a,b){return V(a,25)+V(b,25)});return}
   if(c.guard&&(fx==='thunder'||fx==='obskill'||fx==='mouton'))return;
@@ -5179,6 +5241,7 @@ function cancelSecond(){if(!pend2||pend2.noCancel)return;pend2=null;clearPend();
 function finishSecond(i){var p=pend2;pend2=null;clearPend();if(p.kind==='phoenix'){finishPhoenix(p,i);return}attack(p.side,p.from,p.first,null,i)}
 function attack(side,from,to,mv,to2){
   var foe=G.ff||other(side),a=G.fields[side][from],t=G.fields[foe][to];
+  if(G.peace===side){if(!(G.aiv||(G.ai&&side==='p2')))toast('Super Haki','ฝั่งคุณโจมตีไม่ได้ในเทิร์นนี้');return}
   if(!a||!t||(a.attacked&&!a.charge&&!(a.xAtk>0&&!fxOf((mv&&mv.n)||'')))||t.dying||(G.attacks>=maxAtk()&&!(a.charge&&!a.charge.own)&&!((tempoFree(a)||(a.noq&&!a.charge))&&!(a.charge&&a.charge.fx)&&!(mv&&fxOf(mv.n))))||a.frozen||a.locked)return;
   var use=a.charge||mv||{n:'โจมตีปกติ',d:BASIC_DMG},fx=use.fx||'',fromCard=!!a.charge&&!a.charge.own,via=fromCard?'card':(fx?'skill':'normal');
   if(blockReason(a,foe,to,via))return;
@@ -5515,7 +5578,7 @@ var ICONS={
   rai:'<path d="M13 3L5 13h5l-1 8 8-10h-5z"/>'
 };
 ICONS.lock=ICONS.seal;
-var ICON_LABEL={nopas:'พาสซีฟหยุดทำงาน',noheal:'ไม่รับ heal',maser:'โดน 50 ทุกครั้งที่ทำการ',obo:'ศัตรูที่ระบุเลือกตัวนี้ไม่ได้',hela:'ฮีลเมื่อเพื่อนโจมตี',refl:'สะท้อนดาเมจที่ได้รับ',fd:'Final Destination นับถอยหลัง',amp:'สะท้อนดาเมจโจมตีปกติ',mes:'ไม่ตกเป็นเป้าหมายสกิลตัวละคร',silence:'ห้ามใช้การ์ดสกิล',nohit:'ห้ามโจมตีอีกในเทิร์นนี้',vuln:'รับดาเมจ ×2',smoke:'หายตัว (Smoke Star)',flame:'กำลังร่าย 1080 Pound Phoenix',frozen:'ถูกแช่แข็ง (Ice Age)',dot:'ติดผลดาเมจต่อเนื่อง',curse:'Black Curse · รับดาเมจ ×2 ทุกชนิด',gravity:'Gravity · โจมตีปกติโดนแค่ 50%',haki:'Conqueror\'s Haki · ศัตรูมี HP ได้ไม่เกิน '+SHANK_CAP,sep:'Separate · ศัตรูใช้การ์ดสกิลโจมตีไม่ได้',sand:'Sable: Pesado · ตัวที่อยู่ด้านหน้าไม่รับ heal',flameg:'Flame Guard · ตัวที่ HP ต่ำกว่าโจมตีปกติใส่ไม่ได้ (การ์ดสกิลและสกิลตัวละครโดนได้)',quake:'Greatest Strength · รับดาเมจแค่ 50%',immortal:'Immortality · สกิลและการ์ดสกิลทำลายไม่ได้',dragon:'DRAGON · เหลือตัวเดียว โจมตีได้ 5 ครั้ง',seal:'Mammoth Stampede · ศัตรูแนวเดียวกันใช้การ์ดสกิลไม่ได้',lock:'ถูก Mammoth Stampede ใช้การ์ดสกิลไม่ได้',arms:'Mechanical Arms · ดาเมจ 10 ใส่ศัตรูทุกตัวทุกเทิร์น',mark:'รับดาเมจ ×2 ทุกชนิดในเทิร์นนี้',swap:'ถูกสลับตำแหน่ง (Shamble!)',cap:'HP ถูกจำกัดโดย Haki',noheal:'ไม่รับ heal (Sable: Pesado)',blade:'Swordmanship ดาเมจเพิ่มถาวร (New Generation!)',guard:'Guard Point · โจมตีได้เฉพาะ Chopper',web:'ติดใย · โจมตีปกติไม่ได้',power:'Kung Fu Point +200',up:'SUPER!! · HP เพิ่มชั่วคราว',nosk:'ใช้สกิลตัวละครไม่ได้ (Milky Road / General Franky)',boost:'Our Tempo · โจมตีได้ 3 ครั้ง',copy:'Nami Commander · กลายเป็นตัวละครเป้าหมาย',tank:'Tank Control · การ์ดสกิลเทิร์นหน้าเป็นของตัวนี้',bomb:'Bombadian · นับถอยหลังทำลาย',half:'Jujutsu · HP เหลือ 50% ชั่วคราว',hole:'Blackhole · ถูกลบออกจากสนาม',shield:'One for All · ศัตรูตีปกติใส่ไม่ได้',logia:'Logia Instangibility · ศัตรูใช้สกิล/การ์ดสกิลใส่ไม่ได้',kaifu:'Kaifu · ศัตรูทำอะไรตัวนี้ไม่ได้',store:'Shuron Hakke · เก็บดาเมจที่โดน',rai:'Raimei Hakke ดาเมจเพิ่มในเทิร์นนี้'};
+var ICON_LABEL={nopas:'พาสซีฟหยุดทำงาน',noheal:'ไม่รับ heal',maser:'โดน 50 ทุกครั้งที่ทำการ',obo:'ศัตรูที่ระบุเลือกตัวนี้ไม่ได้',hela:'ฮีลเมื่อเพื่อนโจมตี',refl:'สะท้อนดาเมจที่ได้รับ',fd:'Final Destination นับถอยหลัง',amp:'สะท้อนดาเมจโจมตีปกติ',mes:'ไม่ตกเป็นเป้าหมายสกิลตัวละคร',silence:'ห้ามใช้การ์ดสกิล',nohit:'ห้ามโจมตีอีกในเทิร์นนี้',vuln:'รับดาเมจ ×2',smoke:'หายตัว (Smoke Star)',flame:'กำลังร่าย 1080 Pound Phoenix',frozen:'ถูกแช่แข็ง (Ice Age)',dot:'ติดผลดาเมจต่อเนื่อง',curse:'Black Curse · รับดาเมจ ×2 ทุกชนิด',gravity:'Gravity · โจมตีปกติโดนแค่ 50%',haki:'Conqueror\'s Haki · ศัตรูมี HP ได้ไม่เกิน '+SHANK_CAP,sep:'Separate · ศัตรูใช้การ์ดสกิลโจมตีไม่ได้',sand:'Sable: Pesado · ตัวที่อยู่ด้านหน้าไม่รับ heal',flameg:'Flame Guard · ตัวที่ HP ต่ำกว่าโจมตีปกติใส่ไม่ได้ (การ์ดสกิลและสกิลตัวละครโดนได้)',quake:'Greatest Strength · รับดาเมจแค่ 50%',immortal:'Immortality · สกิลและการ์ดสกิลทำลายไม่ได้',dragon:'DRAGON · เหลือตัวเดียว โจมตีได้ 5 ครั้ง',seal:'Mammoth Stampede · ศัตรูแนวเดียวกันใช้การ์ดสกิลไม่ได้',lock:'ถูก Mammoth Stampede ใช้การ์ดสกิลไม่ได้',arms:'Mechanical Arms · ดาเมจ 10 ใส่ศัตรูทุกตัวทุกเทิร์น',mark:'รับดาเมจ ×2 ทุกชนิดในเทิร์นนี้',swap:'ถูกสลับตำแหน่ง (Shamble!)',cap:'HP ถูกจำกัดโดย Haki',noheal:'ไม่รับ heal (Sable: Pesado)',blade:'Swordmanship ดาเมจเพิ่มถาวร (New Generation!)',guard:'Guard Point · โจมตีได้เฉพาะ Chopper',web:'ติดใย · โจมตีปกติไม่ได้',power:'Kung Fu Point +200',up:'SUPER!! · HP เพิ่มชั่วคราว',nosk:'ใช้สกิลตัวละครไม่ได้ (Milky Road / General Franky / Phenomenal)',boost:'Our Tempo · โจมตีได้ 3 ครั้ง',copy:'Nami Commander · กลายเป็นตัวละครเป้าหมาย',tank:'Tank Control · การ์ดสกิลเทิร์นหน้าเป็นของตัวนี้',bomb:'Bombadian · นับถอยหลังทำลาย',half:'Jujutsu · HP เหลือ 50% ชั่วคราว',hole:'Blackhole · ถูกลบออกจากสนาม',shield:'One for All · ศัตรูตีปกติใส่ไม่ได้',logia:'Logia Instangibility · ศัตรูใช้สกิล/การ์ดสกิลใส่ไม่ได้',kaifu:'Kaifu · ศัตรูทำอะไรตัวนี้ไม่ได้',store:'Shuron Hakke · เก็บดาเมจที่โดน',rai:'Raimei Hakke ดาเมจเพิ่มในเทิร์นนี้'};
 function mkIcon(k,label){
   var s=document.createElement('span');s.className='ic';s.setAttribute('data-k',k);s.setAttribute('role','img');s.setAttribute('aria-label',label);s.title=label;
   s.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true">'+ICONS[k]+'</svg>';
@@ -5560,12 +5623,13 @@ function decorate(){
       if(c.nemAtk)list.push(['power','Nemesis โจมตีปกติ +'+c.nemAtk+' ถาวร']);
       if(c.zomb)list.push(['bomb','Zombie Rush · ถูกปลุกจากสุสาน จะถูกทำลายลงสุสานเดิมเมื่อจบเทิร์นนี้']);
       if(c.soulD>0)list.push(['vuln','Soul Stole · พลังโจมตี −'+c.soulD+' ถาวร (ล้างไม่ได้)']);
-      if(c.hpB)list.push(['power','Hand of Pain · โจมตีปกติ +'+c.hpB+' ถาวร']);
-      if(c.ryB)list.push(['power','Ryuo · โจมตีปกติ +'+c.ryB+' (เทิร์นนี้เท่านั้น)']);
+      if(c.hpB)list.push(['power','โบนัส · โจมตีปกติ +'+c.hpB+' ถาวร']);
+      if(c.ryB)list.push(['power','บัฟ · โจมตีปกติ +'+c.ryB+' (เทิร์นนี้เท่านั้น)']);
       if(c.hk>0)list.push(['haki','Conqueror Haki · รับความเสียหายเพิ่ม 20%'+(c.hk>1?' (ซ้อน '+c.hk+' ครั้ง)':'')+' ในเทิร์นนี้']);
       if(c.silenced)list.push(['silence','ห้ามใช้การ์ดสกิล'+(c.silLeft>0?' (เหลือ '+c.silLeft+' เทิร์นของฝั่งนี้)':'')]);
       if(c.guard)list.push(['guard','Guard Point · โจมตี/สกิล/การ์ดสกิลได้เฉพาะ Chopper']);
       if(c.noBasic)list.push(['web','โจมตีปกติไม่ได้ · ใช้สกิลและการ์ดสกิลได้']);
+      if(G.peace===side)list.push(['web','Super Haki · โจมตีไม่ได้ในเทิร์นนี้']);
       if(unarmed(side,i))list.push(['web','ถูก Unarms · โจมตีปกติไม่ได้ (ใช้สกิลและการ์ดสกิลได้)']);
       if(c.delPass)list.push(['nopas','Delete it · ใช้สกิลตัวละครและพาสซีฟไม่ได้ จนจบเทิร์นของฝั่งนี้']);
       if(c.kfLeft>0)list.push(['power','Kung Fu Point +200 (เหลือ '+(c.kfLeft+(c.kfFresh?1:0))+' เทิร์นของตัวเอง)']);
@@ -5577,7 +5641,7 @@ function decorate(){
       else if(c.immLeft>0)list.push(['immortal','Freezing · อมตะ HP ไม่ลด (เหลือ '+c.immLeft+' เทิร์นของตัวเอง)']);
       if(c.temp>0)list.push(['up','SUPER!! · HP +'+c.temp+' จนจบเทิร์นศัตรู']);
       if(c.chaos)list.push(['power','Chaos Lightning: จั่วการ์ด '+c.name+' อย่างน้อย 1 ใบทุกเทิร์น']);
-      if(c.noSkill)list.push(['nosk','ใช้สกิลตัวละครไม่ได้ (Milky Road / General Franky)']);
+      if(c.noSkill)list.push(['nosk','ใช้สกิลตัวละครไม่ได้ (Milky Road / General Franky / Phenomenal)']);
       if(c.tempo>1)list.push(['boost','Our Tempo · โจมตีปกติได้สูงสุด 3 ครั้งในเทิร์นนี้ (ครั้งที่เพิ่มมาไม่นับโควตา)']);
       if(c.orig)list.push(['copy','Nami Commander · กลายเป็น '+c.name+' ชั่วคราว']);
       if(G.force&&G.force[side]===c)list.push(['tank','Tank Control · การ์ดสกิลเทิร์นหน้าเป็นของตัวนี้ทั้งหมด']);
@@ -9341,7 +9405,7 @@ var SKX={
  jewery_bonney_rare:{n:'Jewery Bonney Rare',c:'#4b8bff',t:'หายาก'},
  katakuri_rare:{n:'Katakuri Rare',c:'#4b8bff',t:'หายาก'},
  dc_1:{n:'Double Coin x1',c:'#ffd34d',t:'ไอเทม',dc:1},
- ticket_1:{n:'ตั๋วสล็อต x1',c:'#4ce0a0',t:'ไอเทม',tix:1},
+ ticket_1:{n:'Slot Ticket x1 (ตั๋วสล็อต)',c:'#4ce0a0',t:'ไอเทม',tix:1},
  garp_manga:{n:'Garp',c:'#ffd700',t:'ตำนาน'},
  eustass_kid_manga:{n:'Eustass Kid',c:'#ffd700',t:'ตำนาน'},
  god_enel_manga:{n:'God Enel',c:'#ffd700',t:'ตำนาน'},
