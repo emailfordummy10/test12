@@ -12644,18 +12644,18 @@ setInterval(lcFix,3000);
    หาไม่ได้จากที่ไหน (ไม่ดรอป ไม่ขาย) · มีได้จาก Dev panel เท่านั้น
    เปิดใช้งานแล้ว เกมถัดไปที่บันทึกค่าหัว (ออนไลน์ / Rank Match): ชนะ = ค่าหัวที่ได้ x3 (นับหลังรวมโบนัส +30% แล้ว) · แพ้ = ไม่เสียค่าหัว
    ประวัติที่คนอื่นเห็น (hist.d) บันทึกเป็นค่าหัวปกติ: ชนะได้เท่าปกติ แพ้เสียเท่าปกติ · ใช้ 1 ชิ้นต่อ 1 เกม (ตัดตอนที่บันทึกค่าหัวสำเร็จเท่านั้น)
-   เก็บ: m.tx = จำนวนในคลัง · m.txA = เปิดใช้งาน · rankReport (สโคปนอก) เรียกผ่าน window.__txOn / window.__txUse */
+   เก็บ: m.x3 = จำนวนในคลัง · m.x3A = เปิดใช้งาน · rankReport (สโคปนอก) เรียกผ่าน window.__txOn / window.__txUse */
 var TX_MULT=3;
-function txN(m){return Math.max(0,Math.min(9999,Math.floor(+(m&&m.tx))||0))}
-var txData0=data;data=function(r){var o=txData0(r);r=r||{};o.tx=txN(r);o.txA=(o.tx>0&&+r.txA)?1:0;return o};
+function txN(m){return Math.max(0,Math.min(9999,Math.floor(+(m&&m.x3))||0))}
+var txData0=data;data=function(r){var o=txData0(r);r=r||{};o.x3=txN(r);o.x3A=(o.x3>0&&+r.x3A)?1:0;return o};
 var txMerge0=merge;merge=function(loc,base,rem){var o=txMerge0(loc,base,rem);
-  o.tx=Math.min(9999,Math.max(0,txN(rem)+txN(loc)-txN(base)));
-  var la=+(loc&&loc.txA)||0,ba=+(base&&base.txA)||0,ra=+(rem&&rem.txA)||0;
-  o.txA=(o.tx>0&&(la!==ba?la:ra))?1:0;return o};
-window.__txOn=function(n){try{var m=rec(n);return !!(m&&m.txA&&txN(m)>0)}catch(e){return false}};
+  o.x3=Math.min(9999,Math.max(0,txN(rem)+txN(loc)-txN(base)));
+  var la=+(loc&&loc.x3A)||0,ba=+(base&&base.x3A)||0,ra=+(rem&&rem.x3A)||0;
+  o.x3A=(o.x3>0&&(la!==ba?la:ra))?1:0;return o};
+window.__txOn=function(n){try{var m=rec(n);return !!(m&&m.x3A&&txN(m)>0)}catch(e){return false}};
 window.__txUse=function(n){
   try{Q=load();var m=rec(n);
-    if(m.txA&&txN(m)>0){m.tx=txN(m)-1;m.txA=0;note(n,'ใช้ Exp x'+TX_MULT+' · ชนะค่าหัว x'+TX_MULT+' / แพ้ไม่เสียค่าหัว (เหลือ '+m.tx+' ชิ้น)');store();txStat();try{drawInv()}catch(e){}try{drawBagPage()}catch(e){}return 1}
+    if(m.x3A&&txN(m)>0){m.x3=txN(m)-1;m.x3A=0;note(n,'ใช้ Exp x'+TX_MULT+' · ชนะค่าหัว x'+TX_MULT+' / แพ้ไม่เสียค่าหัว (เหลือ '+m.x3+' ชิ้น)');store();txStat();try{drawInv()}catch(e){}try{drawBagPage()}catch(e){}return 1}
   }catch(e){}
   return 0;
 };
@@ -12667,16 +12667,16 @@ var txBag0=bag;bag=function(n,wrap){
   if(!grid){grid=E('div','shGrid2 bagGrid');var det=wrap.querySelector('details.pfDet');if(det)wrap.insertBefore(grid,det);else wrap.appendChild(grid)}
   var c=document.createElement('button');c.type='button';c.className='shCell';c.setAttribute('aria-label','Exp x3 · มี '+k+' ชิ้น');
   c.appendChild(mgImg('triple_exp.png','shImg','🔥'));
-  c.appendChild(E('b','','Exp x3'));c.appendChild(E('span','own','มี '+k+' ชิ้น'+(m.txA?' · เปิดใช้งานอยู่':'')));
+  c.appendChild(E('b','','Exp x3'));c.appendChild(E('span','own','มี '+k+' ชิ้น'+(m.x3A?' · เปิดใช้งานอยู่':'')));
   c.addEventListener('click',function(){
     var ov=E('div','rlBg shPop'),mm=rec(n);
     ov.appendChild(E('b','','Exp x3'));ov.appendChild(mgImg('triple_exp.png','shImg','🔥'));
     ov.appendChild(E('span','sub','มี '+txN(mm)+' ชิ้น'));
     ov.appendChild(E('span','sub','เปิดใช้งานแล้ว เกมถัดไปที่บันทึกค่าหัว (ออนไลน์ / Rank Match) ถ้าชนะ ค่าหัวที่ได้จะเพิ่ม '+TX_MULT+' เท่า ถ้าแพ้จะไม่เสียค่าหัว · ใช้ 1 ชิ้นต่อ 1 เกม · ประวัติที่คนอื่นเห็นจะบันทึกเป็นค่าหัวปกติ'));
-    ov.appendChild(E('span','sub',mm.txA?'เปิดใช้งานอยู่ · เกมถัดไปจะได้ผล Exp x'+TX_MULT:'ยังไม่ได้เปิดใช้งาน'));
-    ov.appendChild(btn('qsBtn go',mm.txA?'ยกเลิกการใช้งาน':'เปิดใช้งานสำหรับเกมถัดไป',function(){
-      Q=load();var x=rec(n);if(!x.txA&&txN(x)<1)return;
-      x.txA=x.txA?0:1;store();ov.remove();txStat();try{drawInv()}catch(e){}try{drawBagPage()}catch(e){}
+    ov.appendChild(E('span','sub',mm.x3A?'เปิดใช้งานอยู่ · เกมถัดไปจะได้ผล Exp x'+TX_MULT:'ยังไม่ได้เปิดใช้งาน'));
+    ov.appendChild(btn('qsBtn go',mm.x3A?'ยกเลิกการใช้งาน':'เปิดใช้งานสำหรับเกมถัดไป',function(){
+      Q=load();var x=rec(n);if(!x.x3A&&txN(x)<1)return;
+      x.x3A=x.x3A?0:1;store();ov.remove();txStat();try{drawInv()}catch(e){}try{drawBagPage()}catch(e){}
     }));
     ov.appendChild(btn('qsBtn','กลับ',function(){ov.remove()}));document.body.appendChild(ov);
   });
@@ -12685,7 +12685,7 @@ var txBag0=bag;bag=function(n,wrap){
 var txEl=null;
 function txStat(){
   try{
-    var n=me(),m=n?rec(n):null,on=!!(m&&m.txA&&txN(m)>0);
+    var n=me(),m=n?rec(n):null,on=!!(m&&m.x3A&&txN(m)>0);
     if(!txEl){txEl=document.createElement('div');txEl.id='txStat';
       txEl.style.cssText='position:fixed;z-index:60;display:none;padding:2px 9px;border-radius:999px;border:1px solid rgba(255,120,80,.65);background:rgba(20,28,34,.92);color:#ffb08a;font:700 11px var(--f-display,inherit);white-space:nowrap;pointer-events:none';
       document.body.appendChild(txEl)}
@@ -12706,7 +12706,7 @@ function dvItems(n){
  try{shopItems().forEach(function(it){L.push({name:it.name,unit:'กล่อง',img:function(){var i=document.createElement('img');i.className='shImg';i.alt='';i.src=it.src();return i},max:9999,own:function(){return it.owned(n)},add:function(q){it.add(n,q);return 1}})})}catch(e){}
  L.push({name:'Lucky Ticket x4',unit:'ใบ',img:function(){return mgImg('lucky_ticket.png','shImg','🎫')},max:9999,own:function(){return rec(n).lt||0},add:function(q){rec(n).lt=Math.max(0,(rec(n).lt||0)+q);return 1}});
  L.push({name:'ตั๋วสล็อต',unit:'ใบ',img:function(){return mgImg('slot_ticket.png','shImg','🎫')},max:9999,own:function(){return rec(n).st||0},add:function(q){rec(n).st=Math.max(0,(rec(n).st||0)+q);return 1}});
-  L.push({name:'Exp x3',unit:'ชิ้น',img:function(){return mgImg('triple_exp.png','shImg','🔥')},max:9999,own:function(){return txN(rec(n))},add:function(q){var m=rec(n);m.tx=Math.min(9999,Math.max(0,txN(m)+q));if(!m.tx)m.txA=0;return 1}});
+  L.push({name:'Exp x3',unit:'ชิ้น',img:function(){return mgImg('triple_exp.png','shImg','🔥')},max:9999,own:function(){return txN(rec(n))},add:function(q){var m=rec(n);m.x3=Math.min(9999,Math.max(0,txN(m)+q));if(!m.x3)m.x3A=0;return 1}});
   L.push({name:'Double Coin',unit:'ชิ้น',img:function(){return mgImg('doublecoin.png','shImg','🪙')},max:DC_CAP,own:function(){return dcN(rec(n),'dch')},add:function(q){var m=rec(n);m.dch=Math.min(DC_CAP,Math.max(0,dcN(m,'dch')+q));return 1}});
  ['gold','silver'].forEach(function(k){L.push({name:EV[k].name,unit:'ชิ้น',img:function(){return scrapImg(k,'shImg')},max:99999,own:function(){return scN(n,k)},add:function(q){scAdd(n,k,q);return 1}})});
  return L;
