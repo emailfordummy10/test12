@@ -6584,13 +6584,26 @@ function rankReport(w,tries){
   Promise.resolve(job).then(function(r){
     if(r.error||!r.data)throw (r.error||new Error('no data'));
     var d=r.data;
-    if(won&&d.delta>0){ /* ชนะ: โบนัส EXP +30% */
-      var bonus=Math.round(d.delta*0.3),after=(+d.exp_after)+bonus;
-      return Promise.resolve(mClient().from('player_rank').update({exp:after}).eq('name',d.name).select('exp')).then(function(u){
-        if(!u.error&&u.data&&u.data.length){d.delta+=bonus;d.exp_after=after;d.tier_after=rkTier(after)+1}
-      },function(){}).then(function(){setTimeout(function(){rkShow(d,won,cards)},900)});
+    function normal(){
+      if(won&&d.delta>0){ /* ชนะ: โบนัส EXP +30% */
+        var bonus=Math.round(d.delta*0.3),after=(+d.exp_after)+bonus;
+        return Promise.resolve(mClient().from('player_rank').update({exp:after}).eq('name',d.name).select('exp')).then(function(u){
+          if(!u.error&&u.data&&u.data.length){d.delta+=bonus;d.exp_after=after;d.tier_after=rkTier(after)+1}
+        },function(){}).then(function(){setTimeout(function(){rkShow(d,won,cards)},900)});
+      }
+      setTimeout(function(){rkShow(d,won,cards)},900);
     }
-    setTimeout(function(){rkShow(d,won,cards)},900);
+    /* ไอเทม Exp x3: ชนะ = ค่าหัวที่ได้ (รวมโบนัส +30%) x3 · แพ้ = ไม่เสียค่าหัว · ประวัติที่คนอื่นเห็น (d.hd) ใช้ค่าหัวปกติ */
+    var x3=false;try{x3=!!(window.__txOn&&window.__txOn(nm))}catch(e){}
+    if(!x3)return normal();
+    var e0=+d.exp_before||0,nd=+d.delta||0,nbonus=(won&&nd>0)?Math.round(nd*0.3):0,norm=nd+nbonus,tg=won?Math.max(0,e0+3*norm):e0;
+    var up=(won||(+d.exp_after!==e0))?Promise.resolve(mClient().from('player_rank').update({exp:tg}).eq('name',d.name).select('exp')).then(function(u){return !!(!u.error&&u.data&&u.data.length)},function(){return false}):Promise.resolve(true);
+    return up.then(function(ok){
+      if(!ok)return normal(); /* ตั้งค่าไม่สำเร็จ: ใช้ผลปกติ และไม่ตัดไอเทม */
+      try{window.__txUse(nm)}catch(e){}
+      d.hd=won?norm:nd;d.delta=tg-e0;d.exp_after=tg;d.tier_after=rkTier(tg)+1;d.x3=1;
+      setTimeout(function(){rkShow(d,won,cards)},900);
+    });
   }).catch(function(e){
     if((tries||0)<2){setTimeout(function(){rankReport(w,(tries||0)+1)},2500);return}
     toast('บันทึกแรงค์ไม่สำเร็จ',String(e&&e.message||e).slice(0,120));
@@ -8974,10 +8987,10 @@ $('#againBtn').addEventListener('click',function(e){if(NET.role==='host'){e.stop
       var l=res&&P.p[res.name];
       if(l){
         l.exp=+res.exp_after;l.wins=+res.wins||0;l.losses=+res.losses||0;l.best=Math.max(l.best,rkTier(l.exp));
-        pushH(res.name,{m:'ออนไลน์',w:!!won,d:+res.delta});save();redrawAll();
+        pushH(res.name,{m:'ออนไลน์',w:!!won,d:+(typeof res.hd==='number'?res.hd:res.delta)});save();redrawAll();
       }
     }catch(e){}
-    return oRkShow.apply(this,arguments);
+    var rr0=oRkShow.apply(this,arguments);try{if(res&&res.x3){var sb=document.querySelector('#rkSub');if(sb)sb.textContent+=' · 🔥 Exp x3'}}catch(e){}return rr0;
   };
   var oRec=recordResult;
   recordResult=function(w){
@@ -12627,6 +12640,63 @@ function lcFix(){try{
  note('Jek','เริ่มบันทึกใหม่ (ล้างประวัติเดิม)');store();qsync();try{if(LG&&!LG.bg.hidden)drawLedger()}catch(e){}
 }catch(e){}}
 setInterval(lcFix,3000);
+/* ===== ไอเทม Exp x3 (triple_exp.png) =====
+   หาไม่ได้จากที่ไหน (ไม่ดรอป ไม่ขาย) · มีได้จาก Dev panel เท่านั้น
+   เปิดใช้งานแล้ว เกมถัดไปที่บันทึกค่าหัว (ออนไลน์ / Rank Match): ชนะ = ค่าหัวที่ได้ x3 (นับหลังรวมโบนัส +30% แล้ว) · แพ้ = ไม่เสียค่าหัว
+   ประวัติที่คนอื่นเห็น (hist.d) บันทึกเป็นค่าหัวปกติ: ชนะได้เท่าปกติ แพ้เสียเท่าปกติ · ใช้ 1 ชิ้นต่อ 1 เกม (ตัดตอนที่บันทึกค่าหัวสำเร็จเท่านั้น)
+   เก็บ: m.tx = จำนวนในคลัง · m.txA = เปิดใช้งาน · rankReport (สโคปนอก) เรียกผ่าน window.__txOn / window.__txUse */
+var TX_MULT=3;
+function txN(m){return Math.max(0,Math.min(9999,Math.floor(+(m&&m.tx))||0))}
+var txData0=data;data=function(r){var o=txData0(r);r=r||{};o.tx=txN(r);o.txA=(o.tx>0&&+r.txA)?1:0;return o};
+var txMerge0=merge;merge=function(loc,base,rem){var o=txMerge0(loc,base,rem);
+  o.tx=Math.min(9999,Math.max(0,txN(rem)+txN(loc)-txN(base)));
+  var la=+(loc&&loc.txA)||0,ba=+(base&&base.txA)||0,ra=+(rem&&rem.txA)||0;
+  o.txA=(o.tx>0&&(la!==ba?la:ra))?1:0;return o};
+window.__txOn=function(n){try{var m=rec(n);return !!(m&&m.txA&&txN(m)>0)}catch(e){return false}};
+window.__txUse=function(n){
+  try{Q=load();var m=rec(n);
+    if(m.txA&&txN(m)>0){m.tx=txN(m)-1;m.txA=0;note(n,'ใช้ Exp x'+TX_MULT+' · ชนะค่าหัว x'+TX_MULT+' / แพ้ไม่เสียค่าหัว (เหลือ '+m.tx+' ชิ้น)');store();txStat();try{drawInv()}catch(e){}try{drawBagPage()}catch(e){}return 1}
+  }catch(e){}
+  return 0;
+};
+var txBag0=bag;bag=function(n,wrap){
+  txBag0(n,wrap);
+  var m=rec(n),k=txN(m);if(k<1)return;
+  Array.prototype.slice.call(wrap.querySelectorAll('p.pfNote')).forEach(function(p){if(/^คลังยังว่าง/.test(p.textContent.trim()))p.remove()});
+  var grid=wrap.querySelector('.bagGrid');
+  if(!grid){grid=E('div','shGrid2 bagGrid');var det=wrap.querySelector('details.pfDet');if(det)wrap.insertBefore(grid,det);else wrap.appendChild(grid)}
+  var c=document.createElement('button');c.type='button';c.className='shCell';c.setAttribute('aria-label','Exp x3 · มี '+k+' ชิ้น');
+  c.appendChild(mgImg('triple_exp.png','shImg','🔥'));
+  c.appendChild(E('b','','Exp x3'));c.appendChild(E('span','own','มี '+k+' ชิ้น'+(m.txA?' · เปิดใช้งานอยู่':'')));
+  c.addEventListener('click',function(){
+    var ov=E('div','rlBg shPop'),mm=rec(n);
+    ov.appendChild(E('b','','Exp x3'));ov.appendChild(mgImg('triple_exp.png','shImg','🔥'));
+    ov.appendChild(E('span','sub','มี '+txN(mm)+' ชิ้น'));
+    ov.appendChild(E('span','sub','เปิดใช้งานแล้ว เกมถัดไปที่บันทึกค่าหัว (ออนไลน์ / Rank Match) ถ้าชนะ ค่าหัวที่ได้จะเพิ่ม '+TX_MULT+' เท่า ถ้าแพ้จะไม่เสียค่าหัว · ใช้ 1 ชิ้นต่อ 1 เกม · ประวัติที่คนอื่นเห็นจะบันทึกเป็นค่าหัวปกติ'));
+    ov.appendChild(E('span','sub',mm.txA?'เปิดใช้งานอยู่ · เกมถัดไปจะได้ผล Exp x'+TX_MULT:'ยังไม่ได้เปิดใช้งาน'));
+    ov.appendChild(btn('qsBtn go',mm.txA?'ยกเลิกการใช้งาน':'เปิดใช้งานสำหรับเกมถัดไป',function(){
+      Q=load();var x=rec(n);if(!x.txA&&txN(x)<1)return;
+      x.txA=x.txA?0:1;store();ov.remove();txStat();try{drawInv()}catch(e){}try{drawBagPage()}catch(e){}
+    }));
+    ov.appendChild(btn('qsBtn','กลับ',function(){ov.remove()}));document.body.appendChild(ov);
+  });
+  grid.appendChild(c);
+};
+var txEl=null;
+function txStat(){
+  try{
+    var n=me(),m=n?rec(n):null,on=!!(m&&m.txA&&txN(m)>0);
+    if(!txEl){txEl=document.createElement('div');txEl.id='txStat';
+      txEl.style.cssText='position:fixed;z-index:60;display:none;padding:2px 9px;border-radius:999px;border:1px solid rgba(255,120,80,.65);background:rgba(20,28,34,.92);color:#ffb08a;font:700 11px var(--f-display,inherit);white-space:nowrap;pointer-events:none';
+      document.body.appendChild(txEl)}
+    var pb=document.getElementById('pfBtn'),r=pb&&pb.getBoundingClientRect(),cs=pb&&getComputedStyle(pb);
+    if(!on||!r||r.width<2||pb.hidden||cs.display==='none'||cs.visibility==='hidden'){txEl.style.display='none';return}
+    txEl.textContent='🔥 Exp ×'+TX_MULT+' · เกมถัดไป';txEl.style.display='block';
+    var off=(dcEl&&dcEl.style.display==='block')?dcEl.offsetHeight+4:0;
+    txEl.style.left=Math.max(4,r.left)+'px';txEl.style.top=(r.bottom+3+off)+'px';
+  }catch(e){}
+}
+setInterval(txStat,800);window.addEventListener('resize',txStat);
 /* ===== Devmode: แตะไอเทมในคลัง → ช่องใส่จำนวนเพิ่ม (ไอเทมทุกชนิด + เบรี) ===== */
 function dvItems(n){
  var L=[];
@@ -12636,6 +12706,7 @@ function dvItems(n){
  try{shopItems().forEach(function(it){L.push({name:it.name,unit:'กล่อง',img:function(){var i=document.createElement('img');i.className='shImg';i.alt='';i.src=it.src();return i},max:9999,own:function(){return it.owned(n)},add:function(q){it.add(n,q);return 1}})})}catch(e){}
  L.push({name:'Lucky Ticket x4',unit:'ใบ',img:function(){return mgImg('lucky_ticket.png','shImg','🎫')},max:9999,own:function(){return rec(n).lt||0},add:function(q){rec(n).lt=Math.max(0,(rec(n).lt||0)+q);return 1}});
  L.push({name:'ตั๋วสล็อต',unit:'ใบ',img:function(){return mgImg('slot_ticket.png','shImg','🎫')},max:9999,own:function(){return rec(n).st||0},add:function(q){rec(n).st=Math.max(0,(rec(n).st||0)+q);return 1}});
+  L.push({name:'Exp x3',unit:'ชิ้น',img:function(){return mgImg('triple_exp.png','shImg','🔥')},max:9999,own:function(){return txN(rec(n))},add:function(q){var m=rec(n);m.tx=Math.min(9999,Math.max(0,txN(m)+q));if(!m.tx)m.txA=0;return 1}});
   L.push({name:'Double Coin',unit:'ชิ้น',img:function(){return mgImg('doublecoin.png','shImg','🪙')},max:DC_CAP,own:function(){return dcN(rec(n),'dch')},add:function(q){var m=rec(n);m.dch=Math.min(DC_CAP,Math.max(0,dcN(m,'dch')+q));return 1}});
  ['gold','silver'].forEach(function(k){L.push({name:EV[k].name,unit:'ชิ้น',img:function(){return scrapImg(k,'shImg')},max:99999,own:function(){return scN(n,k)},add:function(q){scAdd(n,k,q);return 1}})});
  return L;
@@ -14635,6 +14706,7 @@ window.addEventListener('load',function(){setTimeout(run,6000)});
    ทุกครั้งที่อัปเดตเกม: เพิ่มรายการใหม่ "ไว้บนสุด" ของ OPCU_NEWS ด้านล่าง (v = เลขเวอร์ชันใหม่, d = วันที่, t = ชื่อหัวข้อ, items = รายการที่เพิ่ม/แก้)
    เวอร์ชันบนสุดจะแสดงเป็นเวอร์ชันปัจจุบัน และมีจุดแดงขึ้นที่ไอคอนให้ผู้เล่นที่ยังไม่ได้อ่าน */
 var OPCU_NEWS=[
+ {v:'opcu.v.2.4',d:'21 ธ.ค. 2026',t:'ดรอป Double Coin & ตั๋วสล็อต · มินิเกม One Piece Casino',items:['การดรอป Double Coin: เล่นมินิเกมทุกรอบ มีโอกาส 10% · เล่น Rank Match จบ 1 เกม มีโอกาส 20% · ดรอปได้ครั้งละ 2 ชิ้น ต้องไปกดรับที่ 📒 บันทึกการใช้จ่ายและรางวัล แล้วค่อยเปิดใช้งานที่คลัง (ถือในคลังได้สูงสุด 20 ชิ้น)','เพิ่มไอเทมตั๋วสล็อต ดรอปจากการเล่นแบบเดียวกับ Double Coin และมีโอกาสเท่ากัน (สุ่มแยกกัน บางเกมอาจได้ทั้งสองอย่าง) · ดรอปได้ครั้งละ 1 ใบ เข้าคลังทันที ไม่ต้องกดรับ และถือได้ไม่จำกัดจำนวน','ตั๋วสล็อตใช้เล่นมินิเกมใหม่ One Piece Casino · มีรอบฟรี 10 รอบ เติมเต็มทุก 3 ชั่วโมง เมื่อรอบฟรีหมดระบบจะตัดตั๋ว 1 ใบ = หมุน 10 รอบ · รางวัลเป็นเบรี']},
  {v:'opcu.v.2.3',d:'21 ธ.ค. 2026',t:'ภารกิจหลักใหม่ · AI ตั้งทุก 3 วัน',items:['ภารกิจหลักเดิมถูกแทนที่ด้วยภารกิจหลัก 5 ข้อ ที่ AI ตั้งขึ้นใหม่ทุก 3 วัน (เปลี่ยนชุดเวลา 00:00 น. เวลาไทย) · ภารกิจค่อนข้างยาก ทำให้ครบภายใน 3 วัน','รางวัลทุกข้อได้เบรีขั้นต่ำ 100,000 + ไอเทม: สกิน Epic / Rare หรือ Double Coin · ข้อ 3-5 มีโอกาสสุ่มได้สกิน Legendary (6% / 10% / 20%)','ภารกิจที่ยังไม่กดรับเมื่อขึ้นชุดใหม่จะหายไป · ไอเทมที่ได้ต้องไปกดรับที่ 📒 บันทึกการใช้จ่ายและรางวัล']},
  {v:'opcu.v.2.2',d:'21 ธ.ค. 2026',t:'รีเซ็ตแรงค์ & รางวัลประจำสัปดาห์ใหม่',items:['รีเซ็ตแรงค์ทุกคน (รวม AI) กลับเป็นระดับเริ่มต้น Newbie และเริ่มกระดานอันดับประจำสัปดาห์นี้ใหม่','รางวัลประจำสัปดาห์นี้: อันดับ 1 สกิน edward_newgate_legendary + 2,500,000 เบรี · อันดับ 2 สกิน luffy_nightmare_rare + 1,250,000 เบรี · อันดับ 3 สกิน sanji_epic + 600,000 เบรี · อันดับ 4-10 สกิน nami_epic2 + 300,000 เบรี · อันดับ 11 เป็นต้นไป 150,000 เบรี']},
  {v:'opcu.v.2.1',d:'20 ธ.ค. 2026',t:'ตัวละครใหม่: Boa Hancock',items:['พาสซีฟ Empress (กดใช้ไม่ได้): ทุกครั้งที่ Boa Hancock โจมตีปกติใส่ศัตรู เป้าหมายจะรับดาเมจ ×2 ค้างไว้จนกว่าจะถูกทำดาเมจครั้งถัดไป (นับเป็น Debuff ล้างได้)','การ์ดสกิล Boa Hancock (Stonegaze): Debuff Hunter ทำ 50 ใส่ศัตรูทุกตัวที่ติด Debuff · Stonegaze เลือกศัตรู 1 ตัว โดน 50 และถูกแช่แข็งในเทิร์นถัดไป','การ์ดสกิล Boa Hancock (Love Arrow): Lovesick เลือกเพื่อนร่วมทีมที่ติด Debuff 1 ตัว ล้าง Debuff ทุกประเภท แล้วเลือกศัตรู 1 ตัวโดน 50 × จำนวน Debuff ที่ล้าง · Mystic Stealer เลือกเพื่อนร่วมทีม (หรือตัวเอง) แล้วเลือกศัตรู 1 ตัว ลบ Buff ทั้งหมดของศัตรูและนำมาใช้กับตัวที่เลือก จนจบเทิร์นถัดไปของศัตรู','การ์ดสกิล Boa Hancock (Emptiness): ศัตรูทุกตัวโดน 10 × จำนวน Debuff ทั้งหมดที่เกิดขึ้นในเกมนี้ รวมทั้งสองฝั่งตลอดทั้งเกม','ตั้งชื่อการ์ดตัวละครให้มีคำว่า Hancock และชื่อการ์ดสกิลให้มี Stonegaze / Love Arrow / Emptiness ระบบจะใส่ท่าให้อัตโนมัติ']},
