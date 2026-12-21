@@ -6597,9 +6597,21 @@ function rankReport(w,tries){
     var x3=false;try{x3=!!(window.__txOn&&window.__txOn(nm))}catch(e){}
     if(!x3)return normal();
     var e0=+d.exp_before||0,nd=+d.delta||0,nbonus=(won&&nd>0)?Math.round(nd*0.3):0,norm=nd+nbonus,tg=won?Math.max(0,e0+3*norm):e0;
-    var up=(won||(+d.exp_after!==e0))?Promise.resolve(mClient().from('player_rank').update({exp:tg}).eq('name',d.name).select('exp')).then(function(u){return !!(!u.error&&u.data&&u.data.length)},function(){return false}):Promise.resolve(true);
+    var why='';
+    /* ตั้งค่าหัวตรงๆ ก่อน · ถ้าตารางไม่ยอมให้แก้ (RLS: ได้ 0 แถวแบบไม่ขึ้น error) ลองฟังก์ชันเซิร์ฟเวอร์ rank_set_exp แทน */
+    function setExp(v){
+      return Promise.resolve(mClient().from('player_rank').update({exp:v}).eq('name',d.name).select('exp')).then(function(u){
+        if(!u.error&&u.data&&u.data.length)return true;
+        why=u.error?String(u.error.message||u.error.code||'error'):'แก้ค่าหัวได้ 0 แถว (ตาราง player_rank ไม่อนุญาตให้เกมแก้ค่าหัวตรงๆ)';
+        return Promise.resolve(mClient().rpc('rank_set_exp',{p_name:d.name,p_exp:v})).then(function(rr){
+          if(!rr.error)return true;
+          why+=' · rank_set_exp: '+String(rr.error.message||rr.error.code||'error').slice(0,70);return false;
+        },function(){return false});
+      },function(e){why=String(e&&e.message||e);return false});
+    }
+    var up=(won||(+d.exp_after!==e0))?setExp(tg):Promise.resolve(true);
     return up.then(function(ok){
-      if(!ok)return normal(); /* ตั้งค่าไม่สำเร็จ: ใช้ผลปกติ และไม่ตัดไอเทม */
+      if(!ok){try{toast('ใช้ Exp x3 ไม่สำเร็จ (ไอเทมยังไม่ถูกตัด)',why.slice(0,150))}catch(e){}return normal()} /* ใช้ผลปกติ และไม่ตัดไอเทม */
       try{window.__txUse(nm)}catch(e){}
       d.hd=won?norm:nd;d.delta=tg-e0;d.exp_after=tg;d.tier_after=rkTier(tg)+1;d.x3=1;
       setTimeout(function(){rkShow(d,won,cards)},900);
