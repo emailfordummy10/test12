@@ -11014,7 +11014,7 @@ function drawMini(){
  mgStopTick();mgTick=setInterval(function(){if(MG.bg.hidden){mgStopTick();return}var nn=me();GAMES.forEach(function(g,i){prs[i].textContent=mgPr(nn,g)})},1000);
 }
 /* ===== มินิเกม: One Piece Casino (สล็อต) =====
-   - รอบฟรี 10 รอบ เติมเต็มใน 3 ชม. (คีย์ ms · ใช้ MG_MAX/MG_REGEN เดียวกับมินิเกมอื่น) · รอบฟรีหมดแล้วใช้ "ตั๋วสล็อต" (คีย์ st) 1 ใบ = 10 รอบ
+   - รอบฟรี 10 รอบ ทุก 6 ชม. (คีย์ msw) · รอบฟรีหมดแล้วใช้ "ตั๋วสล็อต" (คีย์ st) 1 ใบ = 10 รอบ
      รอบที่เหลือจากตั๋วที่เปิดแล้วเก็บไว้ที่คีย์ ss (ปิดเกมแล้วไม่หาย) · ลำดับที่หัก: รอบฟรี → รอบเหลือจากตั๋ว → ตั๋วใบใหม่
    - ตัวเกมอยู่ในไฟล์แยก slot_casino.html แสดงใน iframe และคุยกับเกมหลักผ่าน window.SLOT_WALLET · รางวัลเป็นเบรีเข้ากระเป๋า cdCoins ทันทีที่ได้ผลแต่ละรอบ */
 var SL_FILE='slot_casino.html',SL_TK=10;
@@ -11029,6 +11029,17 @@ slCss.textContent='#slPage{position:fixed;inset:0;z-index:96;display:flex;flex-d
 '#slPage iframe{flex:1;min-height:0;width:100%;border:0;display:block;background:transparent}'+
 '#slPage .slMsg{position:absolute;inset:0;z-index:2;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:24px;text-align:center;color:#fff;font:700 15px/1.5 var(--f-display,inherit);background:#06214fe8}#slPage .slMsg .qsBtn{width:min(260px,100%)}#slPage .slMsg .sub{font-size:12px;font-weight:400;opacity:.85}';
 document.head.appendChild(slCss);
+/* สล็อตหมุนฟรี 10 ครั้งต่อรอบ 6 ชม. (00:00 / 06:00 / 12:00 / 18:00 น. เวลาไทย) · คีย์ msw = เลขรอบ*100 + จำนวนที่ใช้ไป */
+var SL_WIN=6*3600*1000,SL_TZ=7*3600*1000;
+function slWin(){return Math.floor((Date.now()+SL_TZ)/SL_WIN)}
+function slUsed(m){var v=(m&&+m.msw)||0;return Math.floor(v/100)===slWin()?v%100:0}
+var slData1=data;data=function(r){var o=slData1(r);r=r||{};o.msw=+r.msw>0?Math.floor(+r.msw):0;return o};
+var slMerge1=merge;merge=function(loc,base,rem){var o=slMerge1(loc,base,rem);o.msw=Math.max(o.msw||0,(loc&&loc.msw)||0);return o};
+var mgInfoBase=mgInfo;mgInfo=function(n,k){
+ if(k!=='ms')return mgInfoBase(n,k);
+ var u=Math.min(MG_MAX,slUsed(n&&rec(n))),left=u?(slWin()+1)*SL_WIN-SL_TZ-Date.now():0;
+ return {tries:MG_MAX-u,next:left,full:left};
+};
 function mgPr(n,g){return mgInfo(n,g.k).tries+'/'+MG_MAX+' ครั้ง'+(g.k==='ms'?' · 🎫'+Math.max(0,(n&&rec(n).st)||0):'')}
 function openSlotGame(n){
   if(!online())return;
@@ -11052,7 +11063,7 @@ function openSlotGame(n){
     canSpin:function(){var m=rec(n);return quota().tries>0||(m.ss||0)>0||(m.st||0)>0},
     useSpin:function(){
       var m=rc(),src='';
-      if(quota().tries>0){m.ms=Math.max(m.ms||0,Date.now())+MG_REGEN;src='free'}
+      if(quota().tries>0){m.msw=slWin()*100+slUsed(m)+1;src='free'}
       else if((m.ss||0)>0){m.ss--;src='paid'}
       else if((m.st||0)>0){m.st--;m.ss=SL_TK-1;src='ticket';note(n,'ใช้ตั๋วสล็อต 1 ใบ (เหลือ '+m.st+' ใบ)')}
       else return '';
@@ -11098,7 +11109,7 @@ var slBag0=bag;bag=function(n,wrap){
   c.addEventListener('click',function(){
     var ov=E('div','rlBg shPop'),mm=rec(n);
     ov.appendChild(E('b','','ตั๋วสล็อต'));ov.appendChild(E('span','sub','มี '+(mm.st||0)+' ใบ'+((mm.ss||0)?' · เหลืออีก '+mm.ss+' รอบจากตั๋วที่เปิดไว้':'')));
-    ov.appendChild(E('span','sub','ใช้หยอดเล่น One Piece Casino ในมินิเกม · 1 ใบ = หมุน '+SL_TK+' รอบ · ระบบใช้รอบฟรี ('+MG_MAX+' รอบ/3 ชม.) ก่อน หมดแล้วจึงใช้ตั๋ว'));
+    ov.appendChild(E('span','sub','ใช้หยอดเล่น One Piece Casino ในมินิเกม · 1 ใบ = หมุน '+SL_TK+' รอบ · ระบบใช้รอบฟรี ('+MG_MAX+' รอบ/6 ชม.) ก่อน หมดแล้วจึงใช้ตั๋ว'));
     ov.appendChild(btn('qsBtn go','กลับ',function(){ov.remove()}));document.body.appendChild(ov);
   });
   grid.appendChild(c);
