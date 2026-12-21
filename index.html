@@ -9979,7 +9979,7 @@ function claimDq(n,q){
   label='กรอบ '+rw.id.replace(/_/g,' ');
  }else if(rw.t==='skin'){
   m.dsk=m.dsk||{};m.dsk[skStemOfFile(rw.f)]=1;
-  label='สกิน '+stripExt(rw.f)+' (ไปกดรับที่ 📒 บันทึกการใช้จ่ายและรางวัล)';
+  label='สกิน '+stripExt(rw.f)+' (ใช้ได้เลย)';
   try{window.dispatchEvent(new Event('cd-skins'))}catch(e){}
  }
  m.dq.got[q.id]=1;note(n,'รับรางวัลภารกิจรายวัน: '+label);store();
@@ -10076,7 +10076,7 @@ function claimMq(n,q0){
  if(out.f){m.dsk=m.dsk||{};m.dsk[skStemOfFile(out.f)]=1;try{window.dispatchEvent(new Event('cd-skins'))}catch(e){}}
  d.got[q.id]=out;
  var label=num(out.b)+' เบรี'+(out.f?' + สกิน '+stripExt(out.f)+(out.l?' (LEGENDARY!)':''):'')+(out.d?' + Double Coin x'+out.d:'');
- note(n,'รับรางวัลภารกิจหลัก: '+label+((out.f||out.d)?' · ไอเทมรอกดรับที่ 📒':''));store();
+ note(n,'รับรางวัลภารกิจหลัก: '+label+(out.d?' · Double Coin รอกดรับที่ 📒':''));store();
  toast(out.l?'🌟 LEGENDARY! ได้รับรางวัล':'ได้รับรางวัล',label);
  try{csDot()}catch(e){}
  drawQuest();qBadge();
@@ -10619,7 +10619,7 @@ window.__openLedger=function(){
  drawLedger();LG.bg.hidden=false;
 };
 document.addEventListener('keydown',function(e){if(e.key==='Escape')LG.bg.hidden=true});
-/* ===== สกินที่ได้จากการสุ่ม (ภารกิจรายวัน / กล่องสุ่ม / Lucky All Skins) ต้องกดรับที่หน้า 📒 บันทึกการใช้จ่ายและรางวัลก่อน จึงจะใช้ได้ ===== */
+/* ===== สกินที่ได้จากการสุ่ม (ภารกิจรายวัน / กล่องสุ่ม / Lucky All Skins) ใช้ได้ทันที ไม่ต้องกดรับ (ปรับ 21 ธ.ค. 2026) ===== */
 var csData0=data;data=function(r){var o=csData0(r);r=r||{};var c={};if(r.csk&&typeof r.csk==='object')Object.keys(r.csk).forEach(function(k){if(r.csk[k])c[k]=1});o.csk=c;return o};
 var csMerge0=merge;merge=function(loc,base,rem){var o=csMerge0(loc,base,rem),c={};Object.keys(o.csk||{}).concat(Object.keys((loc&&loc.csk)||{})).forEach(function(k){c[k]=1});o.csk=c;return o};
 var CS_FIXED=null;
@@ -10633,8 +10633,7 @@ function csFixed(){
 }
 function csHas(m,st){return ['dsk','sk'].some(function(f){var s=m[f];return s&&typeof s==='object'&&Object.keys(s).some(function(k){return s[k]&&csStem(k)===st})})}
 function needsClaim(n,st){
- if(!n||!st)return false;var m=rec(n);if(!m)return false;
- return csHas(m,st)&&!csFixed()[st]&&!(m.csk&&m.csk[st]);
+ return false; /* สกินที่ได้จากกล่อง/ภารกิจ ปลดล็อกทันที */
 }
 function csPending(n){
  var m=n&&rec(n);if(!m)return [];var o={};
@@ -10657,6 +10656,7 @@ function csClaim(n,sts){
 var csLedger0=drawLedger;drawLedger=function(){
  csLedger0();var n=me();if(!n)return;
  var bx=LG.bx,wrap=bx.children[1],list=csPending(n),sec=E('div');
+ if(!list.length)return;
  sec.style.cssText='margin:0 0 14px;padding:0 0 10px;border-bottom:1px dashed var(--line)';
  sec.appendChild(E('b','','🎁 สกินที่รอกดรับ'+(list.length?' ('+list.length+')':'')));
  sec.appendChild(E('p','pfNote',list.length?'สกินที่ได้จากการสุ่มต้องกดรับที่นี่ก่อน จึงจะสวมใส่ได้':'ไม่มีสกินที่รอกดรับ'));
@@ -10689,7 +10689,7 @@ document.head.appendChild(csCss);
    แก้รายชื่อได้ที่ LK_RULES · ok = สกินที่ยกเว้น (ใช้ได้ตามปกติ) · ลบชื่อออกจากรายการเพื่อปลดล็อก */
 var LK_RULES={jak:{},jek:{ok:['nico_robin_mystical','nico_robin_mystic']},heekuytad:{}};
 var LK_RE=/legendary|mystic|limited|illustrator/;
-function lkIs(n,st){var r=n&&LK_RULES[String(n).toLowerCase().trim()];if(!r||!st||!LK_RE.test(st))return false;return !(r.ok&&r.ok.indexOf(st)>=0)}
+function lkIs(n,st){var r=n&&LK_RULES[String(n).toLowerCase().trim()];if(!r||!st||!LK_RE.test(st))return false;if(csHas(rec(n),st))return false; /* ได้มาแล้ว (กล่อง/ภารกิจ/รางวัล) = ไม่ล็อก */return !(r.ok&&r.ok.indexOf(st)>=0)}
 var lkSkin0=skinOk;skinOk=function(n,f){if(lkIs(n,skStemOfFile(f)))return false;return lkSkin0(n,f)};
 var lkPend0=csPending;csPending=function(n){return lkPend0(n).filter(function(st){return !lkIs(n,st)})};
 var lkPool0=skinPool;skinPool=function(n){return lkPool0(n).filter(function(f){return !lkIs(n,skStemOfFile(f))})};
