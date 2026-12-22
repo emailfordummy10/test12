@@ -1216,7 +1216,7 @@ function canon(v){
   return JSON.stringify(v===undefined?null:v);
 }
 function srt(a){return Array.isArray(a)?a.slice().sort():[]}
-function sigP(r){r=r||{};var o=r.own||{};return canon([r.avatar||'default',r.frame||'default',r.art||{},srt(o.avatars),srt(o.frames),typeof r.badge==='number'?r.badge:-1,r.hist||[],r.cskin||{},r.hl||'',Math.floor((+r.pt||0)/300000)])}
+function sigP(r){r=r||{};var o=r.own||{};return canon([r.avatar||'default',r.frame||'default',r.art||{},srt(o.avatars),srt(o.frames),typeof r.badge==='number'?r.badge:-1,r.hist||[],r.cskin||{},r.hl||'',Math.floor((+r.pt||0)/300000)].concat(r.hls||r.medals?[r.hls||null,r.medals||null]:[]))}
 function sigW(c,h){return canon([Math.floor(+c)||0,h||[]])}
 function localP(){var d=rd(PK);return d&&d.p&&typeof d.p==='object'?d.p:{}}
 function localW(){var d=rd(WK);if(!d||!d.c||typeof d.c!=='object')d={c:{},h:{}};if(!d.h||typeof d.h!=='object')d.h={};return d}
@@ -1253,6 +1253,8 @@ function applyRec(r,rec){
   if(rec.art&&typeof rec.art==='object'&&!Array.isArray(rec.art))r.art=JSON.parse(JSON.stringify(rec.art));
   if(rec.cskin&&typeof rec.cskin==='object'&&!Array.isArray(rec.cskin))r.cskin=JSON.parse(JSON.stringify(rec.cskin));
   if(typeof rec.hl==='string')r.hl=rec.hl.slice(0,80); /* highlight card (character stem) */
+  if(Array.isArray(rec.hls))r.hls=rec.hls.filter(function(x){return typeof x==='string'&&x}).slice(0,3).map(function(x){return x.slice(0,80)});
+  if(Array.isArray(rec.medals))r.medals=rec.medals.slice(0,3).map(function(x){x=+x;return isFinite(x)&&x>=0&&x<=r.best?x:-1});
   var b=+rec.badge;if(isFinite(b)&&(b===-1||(b>=0&&b<=r.best)))r.badge=b;
   if(Array.isArray(rec.hist))r.hist=rec.hist.slice(0,40);
   r.pt=Math.max(+r.pt||0,+rec.pt||0); /* เวลาเล่นสะสม: เอาค่าที่มากกว่า ไม่ให้หาย */
@@ -8711,7 +8713,7 @@ $('#againBtn').addEventListener('click',function(e){if(NET.role==='host'){e.stop
   var box=E('div','box pfBox');box.setAttribute('role','dialog');box.setAttribute('aria-modal','true');box.setAttribute('aria-label','คลังของฉัน');
   inv.appendChild(box);document.body.appendChild(inv);
   inv.addEventListener('click',function(e){if(e.target===inv)closeInv()});
-  function openInv(n){invName=n;drawInv();inv.hidden=false;sync();loadRemote(false)}
+  function openInv(n){invName=n;pfView='main';medPick=-1;box.scrollTop=0;drawInv();inv.hidden=false;sync();loadRemote(false)}
   function closeInv(){closeZoom();closePick2();closeSkin();inv.hidden=true}
   function row2(lbl,w,l){return [lbl,w,l,w+l,pct(w,l)]}
   /* original code only creates stats keys for Jek/NP; make sure every profile has them so end-of-game never fails */
@@ -8977,10 +8979,13 @@ $('#againBtn').addEventListener('click',function(e){if(NET.role==='host'){e.stop
     try{toast(file?'สวมสกินแล้ว':'กลับเป็นต้นฉบับแล้ว','มีผลตั้งแต่เกมถัดไป · เอฟเฟกต์และสกิลเหมือนเดิม')}catch(e){}
   }
   /* ---------- Highlight: one character card shown on the profile popup (follows the skin that is worn) ---------- */
-  function setHl(cs){
+  function hlList(r){return (Array.isArray(r.hls)?r.hls:(r.hl?[r.hl]:[])).slice(0,3)}
+  function setHl(cs,on){
     var r=P.p[invName];if(!r)return;
-    r.hl=cs||'';save();drawInv();drawSkinModal();
-    try{toast(cs?'ตั้งเป็น Highlight แล้ว':'เอา Highlight ออกแล้ว',cs?'การ์ดนี้จะโชว์บนหน้าโปรไฟล์':'')}catch(e){}
+    var L=hlList(r).filter(function(x){return x!==cs});
+    if(on){if(L.length>=3){try{toast('Highlight ครบ 3 ใบแล้ว','เอาใบอื่นออกก่อน')}catch(e){}return}L.push(cs)}
+    r.hls=L;r.hl=L[0]||'';save();drawInv();drawSkinModal();
+    try{toast(on?'ตั้งเป็น Highlight แล้ว':'เอา Highlight ออกแล้ว',on?'การ์ดนี้จะโชว์บนหน้าโปรไฟล์':'')}catch(e){}
   }
   function build3d(src,fb){
     var w=E('div','hl3'),inn=E('div','hl3in'),f=E('div','hl3f'),b=E('div','hl3b'),sh=E('i','hl3sh');
@@ -9015,10 +9020,11 @@ $('#againBtn').addEventListener('click',function(e){if(NET.role==='host'){e.stop
     w.addEventListener('contextmenu',function(e){e.preventDefault()});
     return w;
   }
-  function hlCardFor(n){
-    var r=P.p[n];if(!r||typeof r.hl!=='string'||!r.hl)return null;
-    var c=charList().filter(function(x){return charStem(x)===r.hl})[0];if(!c)return null;
-    var f=worn(r,r.hl);
+  function hlCardFor(n,cs){
+    var r=P.p[n];if(!r)return null;
+    cs=cs||hlList(r)[0];if(!cs)return null;
+    var c=charList().filter(function(x){return charStem(x)===cs})[0];if(!c)return null;
+    var f=worn(r,cs);
     return build3d(f?skUrl(f):c.src,c.src);
   }
   window.cdHlCard=function(n){try{return hlCardFor(n)}catch(e){return null}};
@@ -9038,8 +9044,8 @@ $('#againBtn').addEventListener('click',function(e){if(NET.role==='host'){e.stop
     var big=build3d(shown?skUrl(shown):c.src,c.src);big.classList.add('skBig3');big.setAttribute('aria-label',c.name+' · ลากเพื่อหมุนการ์ด 3D');
     skPanel.appendChild(big);
     skPanel.appendChild(E('div','skNow',pv!==null?'🔒 ตัวอย่าง: '+tagOf(list,pv)+' · ยังไม่ได้ปลดล็อก (ลากการ์ดเพื่อหมุนดู)':(w?'กำลังสวมใส่: '+tagOf(list,w):'กำลังใช้: ต้นฉบับ')+' · ลากการ์ดเพื่อหมุน 3D'));
-    var isHl=(r.hl===skCur),hb=E('button','skHl'+(isHl?' on':''),isHl?'★ Highlight อยู่บนโปรไฟล์ · แตะเพื่อเอาออก':'☆ ตั้งเป็น Highlight บนโปรไฟล์');
-    hb.type='button';hb.addEventListener('click',function(){setHl(isHl?'':skCur)});skPanel.appendChild(hb);
+    var isHl=hlList(r).indexOf(skCur)>=0,hb=E('button','skHl'+(isHl?' on':''),isHl?'★ Highlight อยู่บนโปรไฟล์ · แตะเพื่อเอาออก':'☆ ตั้งเป็น Highlight บนโปรไฟล์');
+    hb.type='button';hb.addEventListener('click',function(){setHl(skCur,!isHl)});skPanel.appendChild(hb);
     var g=E('div','skOpts');
     function opt(label,src,file){
       var b=E('button','skOpt'+((file||'')===(w||'')?' on':'')+((pv!==null&&file===pv)?' pv':''));b.type='button';
@@ -9072,7 +9078,7 @@ $('#againBtn').addEventListener('click',function(e){if(NET.role==='host'){e.stop
     cl.forEach(function(o){
       var w=worn(r,o.cs),im=document.createElement('img');im.alt=o.c.name;im.loading='lazy';im.decoding='async';
       im.onerror=function(){im.onerror=null;im.src=o.c.src};im.src=w?skUrl(w):o.c.src;
-      var sub=w?'✓ '+tagOf(o.n,w):(o.n.length?o.n.length+' สกิน':'ยังไม่มีสกิน');if(r.hl===o.cs)sub='★ '+sub;
+      var sub=w?'✓ '+tagOf(o.n,w):(o.n.length?o.n.length+' สกิน':'ยังไม่มีสกิน');if(hlList(r).indexOf(o.cs)>=0)sub='★ '+sub;
       g.appendChild(item((w?'sel ':'')+(o.n.length?'':'skNone'),im,o.c.name,sub,function(){openSkin(o.cs)},o.c.name+' · '+sub));
     });
     wrap.appendChild(g);
@@ -9117,57 +9123,135 @@ $('#againBtn').addEventListener('click',function(e){if(NET.role==='host'){e.stop
   document.addEventListener('visibilitychange',function(){if(!document.hidden)skLoad(true)});
   window.addEventListener('online',function(){skLoad(true)});
 
+  /* ---------- หน้าโปรไฟล์ (ใช้ทั้งของตัวเองและของเพื่อน) ---------- */
+  var pfView='main',medPick=-1;
+  function profBody(n,own){
+    var r=P.p[n]||{},t=rkTier(r.exp||0),rk=RANKS[t],out=E('div','pf2');
+    var bar=E('div','rkBar'),fi=document.createElement('i');fi.style.width=rkPct(r.exp||0,t)+'%';bar.appendChild(fi);out.appendChild(bar);
+    out.appendChild(E('div','pfExp',rk.hi?rkFmt(r.exp||0)+' / '+rkFmt(rk.hi)+' ค่าหัว':rkFmt(r.exp||0)+' ค่าหัว (สูงสุด)'));
+    var w=+r.wins||0,l=+r.losses||0,st=E('div','pf2St');
+    [['ชนะ',w,'w'],['แพ้',l,'l'],['อัตราชนะ',w+l?Math.round(w*100/(w+l))+'%':'-',''],['ชั่วโมงเล่น',((+r.pt||0)/3600000).toFixed(1),'']].forEach(function(a){
+      var c=E('div');c.appendChild(E('b',a[2],String(a[1])));c.appendChild(E('small','',a[0]));st.appendChild(c);
+    });
+    out.appendChild(st);
+    function sec(title){out.appendChild(E('div','pfSec',title));var g=E('div','pf3');out.appendChild(g);return g}
+    var med=[0,1,2].map(function(i){var v=r.medals&&r.medals[i];return typeof v==='number'&&v>=0&&RANKS[v]?v:-1});
+    function medImg(i){var im=document.createElement('img');im.alt=RANKS[i].n;rkImg(im,i);return im}
+    var mg=sec('เหรียญตรา');
+    med.forEach(function(v,i){
+      var c=E(own?'button':'div','pf2Med'+(own&&medPick===i?' on':''));
+      if(v>=0){c.appendChild(medImg(v));c.appendChild(E('small','',RANKS[v].n))}
+      else{c.appendChild(E('span','plus',own?'+':'-'));c.appendChild(E('small','','ว่าง'))}
+      if(own){c.type='button';c.addEventListener('click',function(){medPick=medPick===i?-1:i;drawInv()})}
+      mg.appendChild(c);
+    });
+    if(own&&medPick>=0){
+      var pk=E('div','pf2Pick');
+      function choose(v){
+        var m=med.slice(),j=v>=0?m.indexOf(v):-1;if(j>=0)m[j]=m[medPick];
+        m[medPick]=v;r.medals=m;medPick=-1;save();drawInv();
+      }
+      var no=E('button','pf2Med','เอาออก');no.type='button';no.addEventListener('click',function(){choose(-1)});pk.appendChild(no);
+      RANKS.forEach(function(x,i){
+        if(i>(+r.best||0))return;
+        var b=E('button','pf2Med');b.type='button';b.appendChild(medImg(i));b.appendChild(E('small','',x.n));
+        b.addEventListener('click',function(){choose(i)});pk.appendChild(b);
+      });
+      out.appendChild(pk);
+    }
+    var hg=sec('การ์ดไฮไลท์'),hl=hlList(r);
+    try{loadArt()}catch(e){}
+    [0,1,2].forEach(function(i){
+      var cs=hl[i],slot=E('div','pf2Hl'),tries=0;hg.appendChild(slot);
+      function fill(){
+        var c=null;try{c=cs&&hlCardFor(n,cs)}catch(e){}
+        if(c){slot.textContent='';slot.appendChild(c)}else if(cs&&++tries<20)setTimeout(fill,500);
+      }
+      if(!cs){
+        var em=E(own?'button':'div','pf2Empty',own?'+':'-');
+        if(own){em.type='button';em.setAttribute('aria-label','เลือกการ์ดไฮไลท์');em.addEventListener('click',goCards)}
+        slot.appendChild(em);
+      }
+      fill();
+    });
+    function goCards(){pfView='edit';tab='sk';box.scrollTop=0;drawInv();skLoad(true)}
+    if(own){var ed=E('button','btn','เลือกการ์ดไฮไลท์');ed.type='button';ed.addEventListener('click',goCards);out.appendChild(ed)}
+    out.appendChild(E('div','pfSec','ประวัติการเล่น 5 เกมล่าสุด'));
+    var hist=E('div','pf2Hist');out.appendChild(hist);
+    function line(win,text,time){
+      var it=E('div','pfHi'),lf=E('div');lf.appendChild(E('span','',text));
+      lf.appendChild(E('small','',new Date(+time||0).toLocaleString('th-TH',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})));
+      it.appendChild(lf);it.appendChild(E('span',win?'w':'l',win?'ชนะ':'แพ้'));hist.appendChild(it);
+    }
+    function none(){hist.appendChild(E('div','pfNote','ยังไม่มีประวัติการเล่น'))}
+    if(window.__ailIs&&window.__ailIs(n)&&window.__aiHist){
+      window.__aiHist(n).then(function(L){L.slice(0,5).forEach(function(x){line(x.win,'vs '+x.opp,x.t)});if(!L.length)none()}).catch(none);
+    }else{
+      var H=(Array.isArray(r.hist)?r.hist:[]).filter(Boolean).slice(0,5);
+      H.forEach(function(x){line(x.w,(x.m||'')+(typeof x.d==='number'?' · '+(x.d>=0?'+':'')+rkFmt(x.d)+' ค่าหัว':''),x.t)});
+      if(!H.length)none();
+    }
+    return out;
+  }
+  window.cdProfBody=function(n){return profBody(n,false)};
+  (function(){
+    var st=document.createElement('style');
+    st.textContent=[
+    '.pf2{display:flex;flex-direction:column;gap:10px}',
+    '.pf2St{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;text-align:center}',
+    '.pf2St>div{background:#0c1216;border:1px solid var(--line);border-radius:10px;padding:8px 2px}',
+    '.pf2St b{display:block;font:800 18px var(--f-display)}.pf2St b.w{color:var(--ok)}.pf2St b.l{color:var(--danger)}',
+    '.pf2St small,.pf2Med small{display:block;color:var(--muted);font-size:11px}',
+    '.pf3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}',
+    '.pf2Med{appearance:none;background:#0c1216;border:1px solid var(--line);border-radius:12px;padding:8px 4px;color:inherit;font:inherit;text-align:center;min-width:0;min-height:88px}',
+    'button.pf2Med{cursor:pointer}.pf2Med.on{border-color:#ffd34d}',
+    '.pf2Med img{width:52px;height:52px;object-fit:contain}.pf2Med .plus{display:block;font-size:28px;line-height:52px;color:var(--muted)}',
+    '.pf2Pick{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}',
+    '.pf2Hl .hl3{width:100%;margin:0}',
+    '.pf2Empty{display:flex;align-items:center;justify-content:center;width:100%;aspect-ratio:5/7;background:#0c1216;border:1px dashed var(--line);border-radius:10px;color:var(--muted);font-size:28px;padding:0}',
+    '.pf2Hist{display:flex;flex-direction:column;gap:4px}',
+    '.pfTabs{grid-template-columns:repeat(5,1fr)!important}.pfTab{font-size:11px!important}'
+    ].join('');
+    document.head.appendChild(st);
+  })();
   function drawInv(){
     var n=invName,r=P.p[n];if(!r)return;
     var keep=box.scrollTop,t=rkTier(r.exp),rk=RANKS[t];
     box.textContent='';
+    var main=pfView==='main';
+    if(!main){
+      var bk=E('button','btn','← กลับหน้าโปรไฟล์');bk.type='button';
+      bk.addEventListener('click',function(){pfView='main';box.scrollTop=0;drawInv()});box.appendChild(bk);
+    }
     var h=E('div','pfHd');
-    var ab=E('button','pfAvBtn');ab.type='button';ab.setAttribute('aria-label','เลือกรูปโปรไฟล์');
-    ab.appendChild(avatar(n,84));ab.addEventListener('click',function(){tab='av';drawInv();loadRemote(false)});
+    var ab=E('button','pfAvBtn');ab.type='button';ab.setAttribute('aria-label','เปลี่ยนรูปโปรไฟล์');
+    ab.appendChild(avatar(n,84));ab.addEventListener('click',function(){pfView='edit';tab='av';box.scrollTop=0;drawInv();loadRemote(false)});
     h.appendChild(ab);
     var info=E('div','pfInfo');info.appendChild(E('h2','',n));
     var tr=E('div','pfTr',rk.n);tr.style.color=RK_COL[t];tr.style.fontSize='15px';info.appendChild(tr);
-    info.appendChild(E('small','','แตะรูปเพื่อเลือกรูปโปรไฟล์'));
-    h.appendChild(info);try{var hc=hlCardFor(n);if(hc)h.appendChild(hc)}catch(e){}box.appendChild(h);
-    var bar=E('div','rkBar'),fi=document.createElement('i');fi.style.width=rkPct(r.exp,t)+'%';bar.appendChild(fi);box.appendChild(bar);
-    box.appendChild(E('div','pfExp',rk.hi?rkFmt(r.exp)+' / '+rkFmt(rk.hi)+' ค่าหัว':rkFmt(r.exp)+' ค่าหัว (สูงสุด)'));
+    if(main)info.appendChild(E('small','','แตะรูปเพื่อเปลี่ยนรูปและของตกแต่ง'));
+    h.appendChild(info);box.appendChild(h);
+    if(main){box.appendChild(profBody(n,true));pfActions();box.scrollTop=keep;return}
 
     var tabs=E('div','pfTabs');tabs.setAttribute('role','tablist');
-    [['av','รูปโปรไฟล์'],['fr','กรอบการ์ด'],['sk','สกินการ์ด'],['bd','เหรียญตรา']].forEach(function(x){
+    [['av','รูปโปรไฟล์'],['fr','กรอบการ์ด'],['sk','สกินการ์ด'],['bd','เหรียญตรา'],['tt','ฉายา']].forEach(function(x){
       var b=E('button','pfTab',x[1]);b.type='button';b.setAttribute('role','tab');b.setAttribute('aria-selected',tab===x[0]?'true':'false');
       b.addEventListener('click',function(){tab=x[0];drawInv();if(tab==='av')loadRemote(false);if(tab==='sk')skLoad(true)});tabs.appendChild(b);
     });
     box.appendChild(tabs);
     var wrap=E('div');wrap.setAttribute('role','tabpanel');
-    (tab==='fr'?tabFrames:(tab==='bd'?tabBadges:(tab==='sk'?tabSkins:tabAvatars)))(r,wrap);
+    (tab==='tt'?tabTitles:tab==='fr'?tabFrames:(tab==='bd'?tabBadges:(tab==='sk'?tabSkins:tabAvatars)))(r,wrap);
     box.appendChild(wrap);
 
-    var det=E('details','pfDet');det.open=detOpen;det.addEventListener('toggle',function(){detOpen=det.open});
-    det.appendChild(E('summary','','สถิติและประวัติการเล่น'));
-    var tbl=E('table','pfTbl'),hr=E('tr');
-    ['โหมด','ชนะ','แพ้','รวม','Win rate'].forEach(function(x){hr.appendChild(E('th','',x))});tbl.appendChild(hr);
-    var ai=(stats.ai&&stats.ai[n])||{w:0,l:0},hh=(stats.h2h&&stats.h2h[n])||{w:0,l:0};
-    [row2('ออนไลน์',r.wins,r.losses),row2('เล่นกับ AI',ai.w,ai.l),row2('2 ผู้เล่น',hh.w,hh.l)].forEach(function(a){
-      var tr2=E('tr');a.forEach(function(x){tr2.appendChild(E('td','',String(x)))});tbl.appendChild(tr2);
-    });
-    det.appendChild(tbl);
-    det.appendChild(E('div','pfSec','ประวัติการเล่นล่าสุด'));
-    var hist=E('div','pfHist');
-    if(!r.hist.length)hist.appendChild(E('div','none','ยังไม่มีประวัติ · เล่นจบเกมแล้วจะบันทึกที่นี่'));
-    r.hist.slice(0,15).forEach(function(x){
-      var it=E('div','pfHi'),lf=E('div');lf.appendChild(E('span','',x.m||''));
-      lf.appendChild(E('small','',new Date(x.t).toLocaleString('th-TH',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})));
-      var rt=E('span',x.w?'w':'l',(x.w?'ชนะ':'แพ้')+(typeof x.d==='number'?' · '+(x.d>=0?'+':'')+rkFmt(x.d)+' ค่าหัว':''));
-      it.appendChild(lf);it.appendChild(rt);hist.appendChild(it);
-    });
-    det.appendChild(hist);box.appendChild(det);
-
+    box.scrollTop=keep;
+  }
+  function tabTitles(r,wrap){wrap.appendChild(E('p','pfNote','ฉายากำลังพัฒนา เร็ว ๆ นี้'))}
+  function pfActions(){
     var act=E('div','pfAct');
     var b3=E('button','btn','เปลี่ยนโปรไฟล์');b3.type='button';b3.addEventListener('click',function(){closeInv();drawPick();pick.hidden=false});act.appendChild(b3);
     var b5=E('button','btn','ออกจากระบบ (Guest)');b5.type='button';b5.addEventListener('click',function(){closeInv();GUEST=false;ready=false;refreshTop();drawGate();gate.hidden=false});act.appendChild(b5);
     var b4=E('button','btn start','ปิด');b4.type='button';b4.addEventListener('click',closeInv);act.appendChild(b4);
     box.appendChild(act);
-    box.scrollTop=keep;
   }
 
   /* ---------- sync with the online ranking table (authoritative for EXP) ---------- */
@@ -13610,38 +13694,8 @@ function openProf(n){
   var tr=el('div','pfTr',rk.n);tr.style.color=RK_COL[t];tr.style.fontSize='15px';info.appendChild(tr);
   var stS=el('small',isAi||!isLive?'':'olSt s-'+(ST_TX[p.st]?p.st:'play'),isAi?'AI · ผู้ท้าชิงในกระดาน':(isLive?stLabel(p.st):'ออฟไลน์'));info.appendChild(stS);
   h.appendChild(info);
-  var hc=window.cdHlCard&&window.cdHlCard(n);if(hc)h.appendChild(hc);
   pfB.appendChild(h);
-  var bar=el('div','rkBar'),fi=document.createElement('i');fi.style.width=rkPct(exp,t)+'%';bar.appendChild(fi);pfB.appendChild(bar);
-  pfB.appendChild(el('div','pfExp',rk.hi?rkFmt(exp)+' / '+rkFmt(rk.hi)+' ค่าหัว':rkFmt(exp)+' ค่าหัว (สูงสุด)'));
-  if(r)pfB.appendChild(el('div','pfExp','ออนไลน์ ชนะ '+(+r.wins||0)+' · แพ้ '+(+r.losses||0)));
-  if(isAi&&window.__aiHist){ /* สถิติ 10 เกมล่าสุดของบอต */
-    var hs=el('div','pfHist'),hh=el('div','pfExp','สถิติ 10 เกมล่าสุด · กำลังโหลด…');pfB.appendChild(hh);pfB.appendChild(hs);
-    window.__aiHist(n).then(function(L){
-      if(!L.length){hh.textContent='สถิติ 10 เกมล่าสุด · ยังไม่มีบันทึก';return}
-      var w=L.filter(function(x){return x.win}).length;
-      hh.textContent='สถิติ '+L.length+' เกมล่าสุด · ชนะ '+w+' · แพ้ '+(L.length-w);
-      L.forEach(function(x){
-        var d=new Date(x.t),tm=('0'+d.getDate()).slice(-2)+'/'+('0'+(d.getMonth()+1)).slice(-2)+' '+('0'+d.getHours()).slice(-2)+':'+('0'+d.getMinutes()).slice(-2);
-        var r=el('div','pfHi'),l=el('div');l.appendChild(el('span',x.win?'w':'l',x.win?'ชนะ':'แพ้'));
-        l.appendChild(document.createTextNode(' · '+(x.win?'เหลือ '+x.cards+' ใบ':'ศัตรูเหลือ '+x.cards+' ใบ')));
-        l.appendChild(el('small','','vs '+x.opp+' · '+tm));r.appendChild(l);hs.appendChild(r);
-      });
-    }).catch(function(){hh.textContent='สถิติ 10 เกมล่าสุด · โหลดไม่ได้'});
-  }
-  if(!isAi&&r){ /* ประวัติการเล่นล่าสุดของเพื่อน (ข้อมูลโปรไฟล์ที่ซิงก์ไว้) */
-    var fh=(Array.isArray(r.hist)?r.hist:[]).slice(0,10),hs2=el('div','pfHist');
-    var fw=fh.filter(function(x){return x&&x.w}).length;
-    pfB.appendChild(el('div','pfExp',fh.length?'ประวัติ '+fh.length+' เกมล่าสุด · ชนะ '+fw+' · แพ้ '+(fh.length-fw):'ประวัติเกมล่าสุด · ยังไม่มีบันทึก'));
-    fh.forEach(function(x){
-      if(!x)return;
-      var d=new Date(+x.t||0),tm=('0'+d.getDate()).slice(-2)+'/'+('0'+(d.getMonth()+1)).slice(-2)+' '+('0'+d.getHours()).slice(-2)+':'+('0'+d.getMinutes()).slice(-2);
-      var rw=el('div','pfHi'),l=el('div');l.appendChild(el('span',x.w?'w':'l',x.w?'ชนะ':'แพ้'));
-      l.appendChild(document.createTextNode(' · '+(x.m||'')+(typeof x.d==='number'?' · '+(x.d>=0?'+':'')+rkFmt(x.d)+' ค่าหัว':'')));
-      l.appendChild(el('small','',tm));rw.appendChild(l);hs2.appendChild(rw);
-    });
-    pfB.appendChild(hs2);
-  }
+  if(window.cdProfBody)pfB.appendChild(window.cdProfBody(n));
   var act=el('div','olPfAct');
   if(loggedIn()&&isLive&&p.st==='idle'&&n!==prof){
     var bi=el('button','btn olBtn','เชิญ');bi.type='button';
@@ -15083,7 +15137,7 @@ aiHealVal=function(i,amt){
 
 
 /* ตัวเลขเวอร์ชัน (มุมล่างซ้าย) ใช้เช็กว่าเกมที่เปิดอยู่เป็นไฟล์ล่าสุดไหม · ลบบล็อกนี้ได้เมื่อไม่ต้องใช้ */
-(function(){try{var d=document.createElement('div');d.textContent='build vs-fix2';d.style.cssText='position:fixed;left:6px;bottom:2px;z-index:99999;font:10px/1 sans-serif;color:#fff;opacity:.45;pointer-events:none';document.body.appendChild(d)}catch(e){}})();
+(function(){try{var d=document.createElement('div');d.textContent='build profile-1';d.style.cssText='position:fixed;left:6px;bottom:2px;z-index:99999;font:10px/1 sans-serif;color:#fff;opacity:.45;pointer-events:none';document.body.appendChild(d)}catch(e){}})();
 
 /* (บล็อก VS ถูกย้ายเข้าไปใน scope หลักของเกมแล้ว — อยู่ก่อนปิด IIFE หลัก) */
 </script>
