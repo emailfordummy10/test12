@@ -1216,7 +1216,7 @@ function canon(v){
   return JSON.stringify(v===undefined?null:v);
 }
 function srt(a){return Array.isArray(a)?a.slice().sort():[]}
-function sigP(r){r=r||{};var o=r.own||{};return canon([r.avatar||'default',r.frame||'default',r.art||{},srt(o.avatars),srt(o.frames),typeof r.badge==='number'?r.badge:-1,r.hist||[],r.cskin||{},r.hl||'',Math.floor((+r.pt||0)/300000)].concat(r.hls||r.medals?[r.hls||null,r.medals||null]:[]))}
+function sigP(r){r=r||{};var o=r.own||{};return canon([r.avatar||'default',r.frame||'default',r.art||{},srt(o.avatars),srt(o.frames),typeof r.badge==='number'?r.badge:-1,r.hist||[],r.cskin||{},r.hl||'',Math.floor((+r.pt||0)/300000)].concat(r.hls||r.medals?[r.hls||null,r.medals||null]:[]).concat(r.ach||r.achSeen||r.streak?[r.ach||null,r.achSeen||null,r.streak||null]:[]))}
 function sigW(c,h){return canon([Math.floor(+c)||0,h||[]])}
 function localP(){var d=rd(PK);return d&&d.p&&typeof d.p==='object'?d.p:{}}
 function localW(){var d=rd(WK);if(!d||!d.c||typeof d.c!=='object')d={c:{},h:{}};if(!d.h||typeof d.h!=='object')d.h={};return d}
@@ -1254,7 +1254,9 @@ function applyRec(r,rec){
   if(rec.cskin&&typeof rec.cskin==='object'&&!Array.isArray(rec.cskin))r.cskin=JSON.parse(JSON.stringify(rec.cskin));
   if(typeof rec.hl==='string')r.hl=rec.hl.slice(0,80); /* highlight card (character stem) */
   if(Array.isArray(rec.hls))r.hls=rec.hls.filter(function(x){return typeof x==='string'&&x}).slice(0,3).map(function(x){return x.slice(0,80)});
-  if(Array.isArray(rec.medals))r.medals=rec.medals.slice(0,3).map(function(x){x=+x;return isFinite(x)&&x>=0&&x<=r.best?x:-1});
+  ['ach','achSeen'].forEach(function(k){if(rec[k]&&typeof rec[k]==='object'){var o=r[k]||(r[k]={});Object.keys(rec[k]).forEach(function(id){o[id]=o[id]||rec[k][id]})}});
+  if(rec.streak&&typeof rec.streak==='object'&&(!r.streak||(+rec.streak.t||0)>(+r.streak.t||0)))r.streak=JSON.parse(JSON.stringify(rec.streak));
+  if(Array.isArray(rec.medals))r.medals=rec.medals.slice(0,3).map(function(x){if(typeof x==='string')return r.ach&&r.ach[x]?x:-1;x=+x;return isFinite(x)&&x>=0&&x<=r.best?x:-1});
   var b=+rec.badge;if(isFinite(b)&&(b===-1||(b>=0&&b<=r.best)))r.badge=b;
   if(Array.isArray(rec.hist))r.hist=rec.hist.slice(0,40);
   r.pt=Math.max(+r.pt||0,+rec.pt||0); /* เวลาเล่นสะสม: เอาค่าที่มากกว่า ไม่ให้หาย */
@@ -6805,16 +6807,16 @@ function rkShow(res,won,cards){
 function rankReport(w,tries){
   var me=NET.role==='guest'?'p2':'p1',nm=String(prof||PN[me]||'').trim().slice(0,14);
   if(!nm||RK_SKIP.indexOf(nm)>=0){toast('ตั้งชื่อผู้เล่นในหน้าออนไลน์ เพื่อสะสมแรงค์');return}
-  var won=(w===me),cards=0;
+  var won=(w===me),cards=0,friend=!!NET.role,rate=friend?0.8:0.3; /* Friend Match ชนะ: โบนัส 30% + 50% */
   try{G.fields[w].forEach(function(c){if(c&&!c.dying&&c.hp>0&&!tsarName(c))cards++})}catch(e){}
   cards=Math.max(1,Math.min(10,cards));
   var job;try{job=mClient().rpc('rank_apply',{p_name:nm,p_won:won,p_cards:cards})}catch(e){return}
   Promise.resolve(job).then(function(r){
     if(r.error||!r.data)throw (r.error||new Error('no data'));
-    var d=r.data;
+    var d=r.data;d.fm=friend;
     function normal(){
       if(won&&d.delta>0){ /* ชนะ: โบนัส EXP +30% */
-        var bonus=Math.round(d.delta*0.3),after=(+d.exp_after)+bonus;
+        var bonus=Math.round(d.delta*rate),after=(+d.exp_after)+bonus;
         return Promise.resolve(mClient().from('player_rank').update({exp:after}).eq('name',d.name).select('exp')).then(function(u){
           if(!u.error&&u.data&&u.data.length){d.delta+=bonus;d.exp_after=after;d.tier_after=rkTier(after)+1}
         },function(){}).then(function(){setTimeout(function(){rkShow(d,won,cards)},900)});
@@ -6824,7 +6826,7 @@ function rankReport(w,tries){
     /* ไอเทม Exp x3: ชนะ = ค่าหัวที่ได้ (รวมโบนัส +30%) x3 · แพ้ = ไม่เสียค่าหัว · ประวัติที่คนอื่นเห็น (d.hd) ใช้ค่าหัวปกติ */
     var x3=false;try{x3=!!(window.__txOn&&window.__txOn(nm))}catch(e){}
     if(!x3)return normal();
-    var e0=+d.exp_before||0,nd=+d.delta||0,nbonus=(won&&nd>0)?Math.round(nd*0.3):0,norm=nd+nbonus,tg=won?Math.max(0,e0+3*norm):e0;
+    var e0=+d.exp_before||0,nd=+d.delta||0,nbonus=(won&&nd>0)?Math.round(nd*rate):0,norm=nd+nbonus,tg=won?Math.max(0,e0+3*norm):e0;
     var why='';
     /* ตั้งค่าหัวตรงๆ ก่อน · ถ้าตารางไม่ยอมให้แก้ (RLS: ได้ 0 แถวแบบไม่ขึ้น error) ลองฟังก์ชันเซิร์ฟเวอร์ rank_set_exp แทน */
     function setExp(v){
@@ -8928,6 +8930,7 @@ $('#againBtn').addEventListener('click',function(e){if(NET.role==='host'){e.stop
       g.appendChild(item((on?'sel ':'')+(un?'':'lock ')+'med',im,un?rk.n:'🔒 '+rk.n,on?'✓ ใช้งานอยู่':(un?'แตะเพื่อใช้':rkFmt(rk.lo)+'+ ค่าหัว'),un?function(){equip('badge',i)}:null,rk.n+(un?'':' · ยังไม่ปลดล็อก')));
     });
     wrap.appendChild(g);
+    achTab(r,wrap);
   }
   /* ---------- card skins (tab "สกินการ์ด") ---------- */
   var skCur=null,skPrev=null;
@@ -9135,12 +9138,13 @@ $('#againBtn').addEventListener('click',function(e){if(NET.role==='host'){e.stop
     });
     out.appendChild(st);
     function sec(title){out.appendChild(E('div','pfSec',title));var g=E('div','pf3');out.appendChild(g);return g}
-    var med=[0,1,2].map(function(i){var v=r.medals&&r.medals[i];return typeof v==='number'&&v>=0&&RANKS[v]?v:-1});
-    function medImg(i){var im=document.createElement('img');im.alt=RANKS[i].n;rkImg(im,i);return im}
+    var med=[0,1,2].map(function(i){var v=r.medals&&r.medals[i];return (typeof v==='string'?achDef(v)&&r.ach&&r.ach[v]:typeof v==='number'&&v>=0&&RANKS[v])?v:-1});
+    function medImg(v){if(typeof v==='string')return achImg(v);var im=document.createElement('img');im.alt=RANKS[v].n;rkImg(im,v);return im}
+    function medName(v){return typeof v==='string'?achDef(v).n:RANKS[v].n}
     var mg=sec('เหรียญตรา');
     med.forEach(function(v,i){
       var c=E(own?'button':'div','pf2Med'+(own&&medPick===i?' on':''));
-      if(v>=0){c.appendChild(medImg(v));c.appendChild(E('small','',RANKS[v].n))}
+      if(v!==-1){c.appendChild(medImg(v));c.appendChild(E('small','',medName(v)))}
       else{c.appendChild(E('span','plus',own?'+':'-'));c.appendChild(E('small','','ว่าง'))}
       if(own){c.type='button';c.addEventListener('click',function(){medPick=medPick===i?-1:i;drawInv()})}
       mg.appendChild(c);
@@ -9148,7 +9152,7 @@ $('#againBtn').addEventListener('click',function(e){if(NET.role==='host'){e.stop
     if(own&&medPick>=0){
       var pk=E('div','pf2Pick');
       function choose(v){
-        var m=med.slice(),j=v>=0?m.indexOf(v):-1;if(j>=0)m[j]=m[medPick];
+        var m=med.slice(),j=v!==-1?m.indexOf(v):-1;if(j>=0)m[j]=m[medPick];
         m[medPick]=v;r.medals=m;medPick=-1;save();drawInv();
       }
       var no=E('button','pf2Med','เอาออก');no.type='button';no.addEventListener('click',function(){choose(-1)});pk.appendChild(no);
@@ -9156,6 +9160,11 @@ $('#againBtn').addEventListener('click',function(e){if(NET.role==='host'){e.stop
         if(i>(+r.best||0))return;
         var b=E('button','pf2Med');b.type='button';b.appendChild(medImg(i));b.appendChild(E('small','',x.n));
         b.addEventListener('click',function(){choose(i)});pk.appendChild(b);
+      });
+      ACH.forEach(function(d){
+        if(!r.ach||!r.ach[d.id])return;
+        var b=E('button','pf2Med');b.type='button';b.appendChild(achImg(d.id));b.appendChild(E('small','',d.n));
+        b.addEventListener('click',function(){choose(d.id)});pk.appendChild(b);
       });
       out.appendChild(pk);
     }
@@ -9187,8 +9196,11 @@ $('#againBtn').addEventListener('click',function(e){if(NET.role==='host'){e.stop
     if(window.__ailIs&&window.__ailIs(n)&&window.__aiHist){
       window.__aiHist(n).then(function(L){L.slice(0,5).forEach(function(x){line(x.win,'vs '+x.opp,x.t)});if(!L.length)none()}).catch(none);
     }else{
-      var H=(Array.isArray(r.hist)?r.hist:[]).filter(Boolean).slice(0,5);
-      H.forEach(function(x){line(x.w,(x.m||'')+(typeof x.d==='number'?' · '+(x.d>=0?'+':'')+rkFmt(x.d)+' ค่าหัว':''),x.t)});
+      var all=(Array.isArray(r.hist)?r.hist:[]).filter(Boolean);
+      /* รายการเก่า 'ออนไลน์': ถ้ามีรายการ AI เวลาใกล้กัน = Rank Match ไม่งั้น = Friend Match */
+      function kind(x){return x.m!=='ออนไลน์'?x.m:(all.some(function(y){return y.m==='เล่นกับ AI'&&Math.abs(y.t-x.t)<60000})?'Rank Match':'Friend Match')}
+      var H=all.filter(function(x){return x.m==='ออนไลน์'||x.m==='Rank Match'||x.m==='Friend Match'}).slice(0,5);
+      H.forEach(function(x){line(x.w,kind(x)+(typeof x.d==='number'?' · '+(x.d>=0?'+':'')+rkFmt(x.d)+' ค่าหัว':''),x.t)});
       if(!H.length)none();
     }
     return out;
@@ -9309,7 +9321,7 @@ $('#againBtn').addEventListener('click',function(e){if(NET.role==='host'){e.stop
       var l=res&&P.p[res.name];
       if(l){
         l.exp=+res.exp_after;l.wins=+res.wins||0;l.losses=+res.losses||0;l.best=Math.max(l.best,rkTier(l.exp));
-        pushH(res.name,{m:'ออนไลน์',w:!!won,d:+(typeof res.hd==='number'?res.hd:res.delta)});save();redrawAll();
+        pushH(res.name,{m:res.fm?'Friend Match':'Rank Match',w:!!won,d:+(typeof res.hd==='number'?res.hd:res.delta)});save();redrawAll();
       }
     }catch(e){}
     var rr0=oRkShow.apply(this,arguments);try{if(res&&res.x3){var sb=document.querySelector('#rkSub');if(sb)sb.textContent+=' · 🔥 Exp x3'}}catch(e){}return rr0;
@@ -10637,6 +10649,7 @@ function drawQuest(){
  var hd=E('div','qkHd');hd.appendChild(E('h2','','ภารกิจ'));
  var x=E('button','qkX','✕');x.type='button';x.setAttribute('aria-label','ปิด');x.addEventListener('click',function(){QM.bg.hidden=true});hd.appendChild(x);bx.appendChild(hd);
  if(!n){bx.appendChild(E('p','pfNote','Login ด้วยโปรไฟล์เพื่อทำภารกิจและรับรางวัล (Guest ไม่มีภารกิจ)'));return}
+ if(window.cdAchRows)window.cdAchRows(n,bx,function(){drawQuest();qBadge()});
  var d=ensureDq(n);
  var cd=E('div','qkCd');cd.appendChild(E('span','','⏳ ภารกิจใหม่ใน'));qkCdEl=E('b','',hms(nextReset()-Date.now()));cd.appendChild(qkCdEl);bx.appendChild(cd);
  bx.appendChild(E('div','qkSec','ภารกิจประจำวัน'));
@@ -10680,7 +10693,7 @@ var qBd=sideBtn('quest.png','📜','Quest',openQuest);
 sideBtn('event.png','🎉','Event',function(){drawEvent();EM.bg.hidden=false});
 (document.querySelector('.app')||document.body).appendChild(side);
 function qBadge(){
- var n=me(),c=n?dqCountReady(n):0;
+ var n=me(),c=n?dqCountReady(n)+(window.cdAchCount?window.cdAchCount(n):0):0;
  qBd.hidden=!c;qBd.textContent=String(c);
 }
 /* ---- นาฬิกานับถอยหลัง + อัปเดตหน้าต่างเมื่อข้อมูลเปลี่ยน + ผูกตัวนับ "เก็บจากต้นไม้" ---- */
@@ -13315,6 +13328,89 @@ setTimeout(fitSide,300);
 
 setInterval(tick,300);tick();
 })();
+  /* ---------- เหรียญพิเศษ (ปลดล็อกตามเงื่อนไข) ---------- */
+  var ACH=[
+    {id:'m30',f:'30m_medal.png',n:'30 ล้าน',c:'มีค่าหัวถึง 30,000,000'},
+    {id:'on10',f:'10onlinewin_medal.png',n:'ออนไลน์ 10 ติด',c:'ชนะติดต่อกัน 10 เกม ในโหมดออนไลน์ (Friend Match)',k:'on',max:10},
+    {id:'on5',f:'5onlinewin_medal.png',n:'ออนไลน์ 5 ติด',c:'ชนะติดต่อกัน 5 เกม ในโหมดออนไลน์ (Friend Match)',k:'on',max:5},
+    {id:'rk10',f:'10rankwin_medal.png',n:'Rank 10 ติด',c:'ชนะติดต่อกัน 10 เกม ใน Rank Match',k:'rk',max:10},
+    {id:'rk5',f:'5rankwin_medal.png',n:'Rank 5 ติด',c:'ชนะติดต่อกัน 5 เกม ใน Rank Match',k:'rk',max:5},
+    {id:'v3',f:'1v3_medal.png',n:'1 ต่อ 3',c:'ชนะโหมดใดก็ได้ โดยตอนที่เราเหลือการ์ดใบสุดท้ายครั้งแรก ศัตรูมี 3 ใบ',v:3},
+    {id:'v4',f:'1v4_medal.png',n:'1 ต่อ 4',c:'ชนะโหมดใดก็ได้ โดยตอนที่เราเหลือการ์ดใบสุดท้ายครั้งแรก ศัตรูมี 4 ใบ',v:4},
+    {id:'v5',f:'1v5_medal.png',n:'1 ต่อ 5',c:'ชนะโหมดใดก็ได้ โดยตอนที่เราเหลือการ์ดใบสุดท้ายครั้งแรก ศัตรูมี 5 ใบ',v:5}];
+  var achSrc={},achInfo='';
+  function achDef(id){return ACH.filter(function(d){return d.id===id})[0]}
+  function achImg(id){
+    var d=achDef(id),im=document.createElement('img'),k=0;im.alt=d.n;
+    var L=[d.f,sbPub('rank',d.f),sbPub('medal',d.f),sbPub('medals',d.f)];
+    im.onload=function(){achSrc[id]=im.getAttribute('src')};
+    im.onerror=function(){if(++k<L.length)im.src=L[k];else{im.onerror=null;im.style.visibility='hidden'}};
+    im.src=achSrc[id]||L[0];return im;
+  }
+  function achGive(n,id){
+    var r=P.p[n];if(!r||GUEST)return;r.ach=r.ach||{};if(r.ach[id])return;
+    r.ach[id]=Date.now();save();
+    try{toast('🏅 ปลดล็อกเหรียญ '+achDef(id).n,'ดูได้ที่หน้าภารกิจ / รับรางวัล')}catch(e){}
+  }
+  function achScan(){var n=P.cur,r=n&&P.p[n];if(ready&&!GUEST&&r&&(+r.exp||0)>=30000000)achGive(n,'m30')}
+  setInterval(achScan,3000);
+  var pushH0=pushH;pushH=function(n,h){
+    pushH0(n,h);
+    var r=P.p[n],k=h.m==='Friend Match'?'on':(h.m==='Rank Match'?'rk':'');if(!r||!k)return;
+    var st=r.streak||(r.streak={});st[k]=h.w?(+st[k]||0)+1:0;st.t=Date.now();
+    ACH.forEach(function(d){if(d.k===k&&st[k]>=d.max)achGive(n,d.id)});achScan();
+  };
+  /* 1 ต่อ N: จำจำนวนการ์ดศัตรูตอนที่แต่ละฝั่งเหลือใบเดียวครั้งแรก */
+  var TR=null;
+  function achWatch(){
+    if(!window.G&&typeof G==='undefined')return;
+    if(!G||!G.fields||!G.fields.p1||!G.fields.p2||G.test||G.aiv)return;
+    var key=(NET.code||'')+'|'+(NET.role||'')+'|'+!!G.ai,t=+G.turn||0;
+    if(!TR||TR.key!==key||t<TR.t||TR.done)TR={key:key,t:t,two:{},first:{}};
+    TR.t=t;
+    function cnt(s){return G.fields[s].filter(function(c){return c&&!c.dying&&c.hp>0&&!tsarName(c)}).length}
+    var c={p1:cnt('p1'),p2:cnt('p2')};
+    ['p1','p2'].forEach(function(s){
+      if(c[s]>=2)TR.two[s]=1;
+      else if(c[s]===1&&TR.two[s]&&TR.first[s]===undefined)TR.first[s]=c[s==='p1'?'p2':'p1'];
+    });
+  }
+  var achRender=render;render=function(){var x=achRender.apply(this,arguments);try{achWatch()}catch(e){}return x};
+  var achBegin=beginMatch;beginMatch=function(){TR=null;return achBegin.apply(this,arguments)};
+  var achRec=recordResult;recordResult=function(w){
+    try{
+      if(w&&G&&!G.test&&!G.aiv&&!GUEST){
+        achWatch();
+        var foe=TR&&TR.first[w];
+        var who=NET.role?(w===(NET.role==='guest'?'p2':'p1')?prof:''):(G.ai?(w==='p1'?prof:''):PN[w]);
+        if(who&&P.p[who])ACH.forEach(function(d){if(d.v&&d.v===foe)achGive(who,d.id)});
+        if(TR)TR.done=1;
+      }
+    }catch(e){}
+    return achRec.apply(this,arguments);
+  };
+  function achTab(r,wrap){
+    wrap.appendChild(E('div','pfSec','เหรียญพิเศษ'));
+    var d0=achDef(achInfo);
+    wrap.appendChild(E('p','pfNote',d0?d0.n+' : '+d0.c+(r.ach&&r.ach[d0.id]?' (ปลดล็อกแล้ว)':(d0.k?' · ตอนนี้ '+((r.streak&&r.streak[d0.k])||0)+'/'+d0.max:(d0.id==='m30'?' · ตอนนี้ '+rkFmt(r.exp):''))):'แตะเหรียญเพื่อดูเงื่อนไขการปลดล็อก'));
+    var g=E('div','pfGrid');
+    ACH.forEach(function(d){
+      var un=!!(r.ach&&r.ach[d.id]);
+      g.appendChild(item((un?'':'lock ')+'med',achImg(d.id),(un?'':'🔒 ')+d.n,un?'ปลดล็อกแล้ว':'ดูเงื่อนไข',function(){achInfo=d.id;drawInv()},d.n));
+    });
+    wrap.appendChild(g);
+  }
+  function achNew(n){var r=P.p[n];return r&&r.ach?ACH.filter(function(d){return r.ach[d.id]&&!(r.achSeen&&r.achSeen[d.id])}):[]}
+  window.cdAchCount=function(n){return achNew(n).length};
+  window.cdAchRows=function(n,bx,redraw){
+    achNew(n).forEach(function(d){
+      var row=E('div','qkRow ok'),t=E('div','qkTask');t.appendChild(E('div','','ปลดล็อกเหรียญ '+d.n));t.appendChild(E('small','',d.c));
+      var im=achImg(d.id);im.style.cssText='width:52px;height:52px;object-fit:contain';
+      var b=E('button','qsBtn go','รับ');b.type='button';
+      b.addEventListener('click',function(){var r=P.p[n];(r.achSeen||(r.achSeen={}))[d.id]=1;save();redraw()});
+      row.appendChild(im);row.appendChild(t);row.appendChild(b);bx.appendChild(row);
+    });
+  };
   window.__cdPfHook={P:function(){return P},save:save,redraw:function(){redrawAll();try{applyFrames()}catch(e){}}}; /* cloud sync hook */
   ensureStats();
   sync();
@@ -15137,7 +15233,7 @@ aiHealVal=function(i,amt){
 
 
 /* ตัวเลขเวอร์ชัน (มุมล่างซ้าย) ใช้เช็กว่าเกมที่เปิดอยู่เป็นไฟล์ล่าสุดไหม · ลบบล็อกนี้ได้เมื่อไม่ต้องใช้ */
-(function(){try{var d=document.createElement('div');d.textContent='build profile-1';d.style.cssText='position:fixed;left:6px;bottom:2px;z-index:99999;font:10px/1 sans-serif;color:#fff;opacity:.45;pointer-events:none';document.body.appendChild(d)}catch(e){}})();
+(function(){try{var d=document.createElement('div');d.textContent='build profile-4';d.style.cssText='position:fixed;left:6px;bottom:2px;z-index:99999;font:10px/1 sans-serif;color:#fff;opacity:.45;pointer-events:none';document.body.appendChild(d)}catch(e){}})();
 
 /* (บล็อก VS ถูกย้ายเข้าไปใน scope หลักของเกมแล้ว — อยู่ก่อนปิด IIFE หลัก) */
 </script>
