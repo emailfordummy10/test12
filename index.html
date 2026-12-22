@@ -9362,6 +9362,7 @@ var r=E('div','rlItem');r.style.setProperty('--r',tier(x[0])[0]);r.appendChild(E
 ov.appendChild(g);
 if(rec(n).nikka)ov.appendChild(E('span','','มี Nikka แล้ว ถ้าได้ซ้ำจะได้ 50,000 เบรีแทน'));
 if(rec(n).chest>0)ov.appendChild(btn('qsBtn go','เปิดกล่อง (มี '+rec(n).chest+')',function(){ov.remove();openChest(n)}));
+add10(ov,n,null);
 ov.appendChild(btn('qsBtn','กลับ',function(){ov.remove()}));
 document.body.appendChild(ov);
 }
@@ -9391,6 +9392,7 @@ win.remove();var won=cell(prize);ov.insertBefore(won,txt);txt.style.color=tier(p
 var cur=rec(n);
 ov.appendChild(btn('qsBtn go','รับ',function(){ov.remove();drawInv()}));
 if(cur.chest>0)ov.appendChild(btn('qsBtn','เปิดอีก',function(){ov.remove();drawInv();openChest(n)}));
+add10(ov,n,null);
 })(t0);
 }
 function bag(n,wrap){
@@ -9681,6 +9683,7 @@ function previewBox(n,box){
  ov.appendChild(prizeRows(boxPrizes(box)));
  ov.appendChild(E('span','',box.dupTxt||'ถ้าได้สกินที่มีอยู่แล้ว: โอกาสดรอป 1.5% ลงไปได้ 100,000 เบรี · สูงกว่านั้นได้ 50,000 เบรี'));
  if(n&&(bxMap(m)[box.id]||0)>0)ov.appendChild(btn('qsBtn go','เปิดกล่อง (มี '+bxMap(m)[box.id]+')',function(){ov.remove();openBox(n,box)}));
+ if(n)add10(ov,n,box);
  ov.appendChild(btn('qsBtn','กลับ',function(){ov.remove()}));
  document.body.appendChild(ov);
 }
@@ -9710,6 +9713,7 @@ function openBox(n,box){
   var cur=rec(n);
   ov.appendChild(btn('qsBtn go','รับ',function(){ov.remove();drawInv()}));
   if((bxMap(cur)[box.id]||0)>0)ov.appendChild(btn('qsBtn','เปิดอีก',function(){ov.remove();drawInv();openBox(n,box)}));
+  add10(ov,n,box);
  })(t0);
 }
 
@@ -9728,6 +9732,75 @@ shCss.textContent='.shGrid2{display:grid;grid-template-columns:repeat(3,minmax(0
 shCss.textContent+='.shCell .cd,.shPop .cd{position:static;height:auto;border-radius:0;background:none;box-shadow:none;display:block;width:100%;font-size:12px;line-height:1.2;color:#ff9f7a;font-weight:700;font-variant-numeric:tabular-nums;text-align:center;letter-spacing:.3px}.shPop .cd{width:auto;font-size:14px}.shPop .cdEnd{font-size:11px;color:#9fb0bb;text-align:center}';
 document.head.appendChild(shCss);
 /* ---- นับถอยหลังเวลาขาย (เวลาไทย UTC+7) ---- */
+/* ---- สุ่ม 10 ครั้ง: วงล้อแสดงเฉพาะผลที่ดีที่สุด แล้วสรุปรางวัลรวม ---- */
+function boxCount(n,box){var m=rec(n);return box?(bxMap(m)[box.id]||0):(m.chest||0)}
+function add10(ov,n,box,before){
+ if(boxCount(n,box)<10)return;
+ ov.appendChild(btn('qsBtn go','สุ่ม 10 ครั้ง',function(){ov.remove();if(before)before();drawInv();openTen(n,box)}));
+}
+function rank10(p,box){
+ if(p.nikka)return 1e10;
+ if(p.sk||p.ky){var k=p.sk||p.ky,t=box.tiers.filter(function(x){return x.s===k})[0];return (p.sk?1e9:1e8)+1/((t&&t.p)||1)}
+ return (p.dup?1e7:0)+p.a;
+}
+function pic10(p){
+ if(p.nikka){var i=nikkaImg();i.className='';return i}
+ if(p.tix)return mqImg('slot_ticket.png','🎫');
+ if(p.dc)return mqImg('doublecoin.png','🪙');
+ if(p.ky)return scrapImg(p.sc);
+ return p.sk?prizeImg(p.sk):coinIco();
+}
+function openTen(n,box){
+ if(spinning||!online())return;
+ Q=load();settle(n);var m=rec(n);
+ if(m.pend||boxCount(n,box)<10)return;
+ var got=[];
+ /* บันทึกรางวัลทีละกล่องทันที ปิดหน้ากลางคันก็ไม่หาย */
+ for(var i=0;i<10;i++){
+  m=rec(n);if(m.pend)break;
+  var lk=takeLuck(n),prize;
+  if(box){prize=rollFor(n,box,lk);bxMap(m)[box.id]--;if(bxMap(m)[box.id]<=0)delete bxMap(m)[box.id]}
+  else{prize=Math.random()<RATE*lk?(m.nikka?{a:RATE<=0.015?100000:50000,dup:1}:{nikka:1}):randBeri();m.chest--}
+  prize.dev=DEV;prize.t=Date.now();m.pend=prize;store();settle(n);got.push(prize);
+ }
+ if(!got.length)return;
+ var best=got.reduce(function(a,b){return rank10(b,box)>rank10(a,box)?b:a});
+ spinning=true;acx();
+ var WIN=45,STEP=126,ov=E('div','rlBg'),win=E('div','rlWin'),strip=E('div','rlStrip'),txt=E('b','','กำลังสุ่ม 10 กล่อง…');
+ for(var j=0;j<52;j++)strip.appendChild(cellX(j===WIN?best:box?rollRaw(box):(Math.random()<RATE?{nikka:1}:randBeri())));
+ win.appendChild(strip);ov.appendChild(win);ov.appendChild(txt);
+ document.body.appendChild(ov);
+ var mid=win.clientWidth/2,end=WIN*STEP+STEP/2+(Math.random()*90-45)-mid,T=7500,t0=performance.now(),lastI=-1;
+ (function frame(now){
+  var k=Math.max(0,Math.min(1,(now-t0)/T)),x=end*(1-Math.pow(1-k,4));
+  strip.style.transform='translateX('+(-x)+'px)';
+  var idx=Math.floor((x+mid)/STEP);
+  if(idx!==lastI){lastI=idx;tone(500+500*k,0.05,'square',0.12)}
+  if(k<1){requestAnimationFrame(frame);return}
+  win.remove();spinning=false;
+  (best.sk||best.nikka?[523,659,784,1047,1319]:[523,784]).forEach(function(f,q){tone(f,0.35,'triangle',0.3,q*0.12)});
+  txt.textContent='รางวัลที่ดีที่สุด';ov.appendChild(cellX(best));
+  ov.appendChild(E('b','','รางวัลจาก '+got.length+' กล่อง'));
+  var groups={},list=[];
+  got.forEach(function(p){
+   var key=p.nikka?'nikka':(p.sk||p.ky||'beri'),g=groups[key];
+   if(!g){g=groups[key]={p:p,count:0,sum:0};list.push(g)}
+   g.count++;g.sum+=p.a||0;
+  });
+  list.sort(function(a,b){return rank10(b.p,box)-rank10(a.p,box)});
+  var grid=E('div','rlGrid');grid.style.flex='none';
+  list.forEach(function(g){
+   var p=g.p,key=p.sk||p.ky,t=E('div','rlTile'+(p.sk&&SKX[p.sk].rb?' rb':''));
+   t.style.setProperty('--r',tierX(p)[0]);t.appendChild(pic10(p));
+   t.appendChild(E('span','',p.nikka?'Luffy Nikka':key?SKX[key].n:num(g.sum)+' เบรี'));
+   t.appendChild(E('b','','×'+g.count));grid.appendChild(t);
+  });
+  ov.appendChild(grid);
+  last='สุ่ม '+got.length+' กล่องแล้ว';
+  ov.appendChild(btn('qsBtn go','รับ',function(){ov.remove();drawInv()}));
+  add10(ov,n,box);
+ })(t0);
+}
 function cdFmt(ms){
  var s=Math.max(0,Math.floor(ms/1000)),d=Math.floor(s/86400),h=Math.floor(s%86400/3600),mi=Math.floor(s%3600/60),se=s%60;
  function z(x){return (x<10?'0':'')+x}
@@ -9803,6 +9876,7 @@ ov.appendChild(E('span','sub',(it.box&&it.box.dupTxt)||'ถ้าได้สก
   ov.appendChild(E('span','sub','จำนวน (1-99) · มีเบรี '+num(bal)));
   ov.appendChild(inp);ov.appendChild(buy);upd();
   if(own>0)ov.appendChild(btn('qsBtn','เปิดกล่อง (มี '+own+')',function(){ov.remove();sbg.hidden=true;it.open(n)}));
+  add10(ov,n,it.box,function(){sbg.hidden=true});
   ov.appendChild(btn('qsBtn','กลับ',function(){ov.remove()}));
  }
  fill();document.body.appendChild(ov);
@@ -9843,6 +9917,7 @@ function invPop(n,it){
  if(it.box){var pyS=pityEl(n,it.box);if(pyS)ov.appendChild(pyS)}
 ov.appendChild(E('span','sub',(it.box&&it.box.dupTxt)||'ถ้าได้สกินที่มีอยู่แล้ว: โอกาสดรอป 1.5% ลงไปได้ 100,000 เบรี · สูงกว่านั้นได้ 50,000 เบรี'));
  if(own>0)ov.appendChild(btn('qsBtn go','เปิดกล่อง',function(){ov.remove();it.open(n)}));
+ add10(ov,n,it.box);
  ov.appendChild(btn('qsBtn','กลับ',function(){ov.remove()}));
  document.body.appendChild(ov);
 }
