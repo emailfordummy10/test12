@@ -1420,7 +1420,12 @@ function fxOf(n){
   var rawN=String(n);if(/30[\s,._]*0{3}[\s,._]*0{3}\s*volt/i.test(rawN))return 'volt30';if(/60[\s,._]*0{3}[\s,._]*0{3}\s*volt/i.test(rawN))return 'volt60';
   n=String(n).toLowerCase().replace(/[^a-z]/g,'');
   /* Gol D Roger */
-  if(n==='phenomenal')return 'passive';
+  if(n==='phenomenal'||n==='invisible')return 'passive';
+  if(n==='shadowsword')return 'shsword';
+  if(n==='suke')return 'suke';
+  if(n==='stealthstriker')return 'sstrike';
+  if(n==='blindsight')return 'blind';
+  if(n==='raiu')return 'raiu';
   if(n==='kamusari')return 'kamusari';
   if(n==='swordace')return 'swordace';
   if(n==='voiceofallthings')return 'voat';
@@ -1695,7 +1700,8 @@ var PK={
   unarms:{t:['sengoku'],s:['unarm']},
   hancock:{t:['hancock'],s:['empress']},
   sabo:{t:['sabo'],s:['skullburner']},
-  roger:{t:['roger'],s:[]}
+  roger:{t:['roger'],s:[]},
+  shiryu:{t:['shiryu'],s:[]}
 };
 function lt(s){return String(s||'').toLowerCase().replace(/[^a-z]/g,'')}
 function has(c,k){
@@ -1853,7 +1859,9 @@ var KID_CARDS=['magnetic arm','assign','damned punk'];
 function nameMatch(a,b){
   var x=baseName(a),y=baseName(b);
   if(!x||!y)return false;
-  var RC=/kamusari|wazamono|king of pirates?/,RG=/(^| )roger( |$)/;
+  var RC=/kamusari|wazamono|king of pirates?/,RG=/(^| )roger( |$)/,SC=/injustice|manipulate|inochi/,SG=/(^| )shiryu( |$)/;
+  if(SC.test(x))return SG.test(y)||x===y;
+  if(SC.test(y))return SG.test(x)||x===y;
   if(RC.test(x))return RG.test(y)||x===y;
   if(RC.test(y))return RG.test(x)||x===y;
   if(KID_CARDS.indexOf(x)>=0&&/(^|\s)kid(\s|$)/.test(y))return true;
@@ -2103,6 +2111,9 @@ function renderDeck(){
   [[/stone\s*gaze/i,[{n:'Debuff Hunter',d:0},{n:'Stonegaze',d:0}]],[/love\s*arrow/i,[{n:'Lovesick',d:0},{n:'Mystic Stealer',d:0}]],[/emptiness/i,[{n:'Emptiness',d:0}]],[/future\s*sight/i,[{n:'Observer Haki',d:0},{n:'Observation Killing',d:80}]],[/4\s*emperor/i,[{n:'Haki Infusion',d:150},{n:'New Generation!',d:0}]],[/divine\s*departure/i,[{n:'Divine Departure',d:0}]],
     [/sky\s*walk/i,[{n:'Sky Walker',d:40},{n:'Mouton Shot',d:30}]],
     [/kamusari/i,[{n:'Kamusari',d:150}]],
+    [/injustice/i,[{n:'Shadow Sword',d:60},{n:'Suke',d:80}]],
+    [/manipulate/i,[{n:'Stealth Striker',d:35},{n:'Blind Sight',d:60}]],
+    [/inochi/i,[{n:'Raiu',d:0}]],
     [/wazamono/i,[{n:'Sword Ace',d:50},{n:'Voice of All Things',d:0}]],
     [/king\s*of\s*pirates?/i,[{n:'King of Pirates',d:0},{n:'Super Haki',d:0}]],
     [/nikk?a\s*form/i,[{n:'Thunder Catcher',d:200},{n:'Bajrang Gun',d:0}]],
@@ -2212,6 +2223,7 @@ function buffCount(z){
   return n;
 }
 function stripBuffs(z){
+  shiStrip(z);
   var n=buffCount(z);if(!z||z.dying)return 0;
   if(z.cleanSv){for(var ck in z.cleanSv)z[ck]=z.cleanSv[ck];z.cleanSv=null}
   ['refl','amp','mes','edge','rec','kaifu','shuron','surv','nonorm','chaos','smoke','hidden','mass','untar','kop','kopPerm','kopRdy'].forEach(function(k){if(z[k])z[k]=false});
@@ -2262,6 +2274,7 @@ function neutralFx(name){
 function useNeutral(side,hi){
   if(!G||!ready(side)||pend2)return;
   var h=G.hands[side][hi];if(!h||!h.neutral||h.used)return;
+  if(G.noNeu===side){toast('Blind Sight','การ์ดกลางของฝั่งคุณถูกปิดในเทิร์นนี้');return}
   if(G.skillUses>=maxSk()){toast('ใช้การ์ดสกิลครบ '+maxSk()+' ใบในเทิร์นนี้แล้ว');return}
   var fx=neutralFx(h.name);if(!fx){toast('การ์ดกลาง "'+h.name+'"','ยังไม่มีเอฟเฟค');return}
   var sp=CASTS[fx],foe=other(side);
@@ -2362,7 +2375,7 @@ function resolveNeutral(p){
     msg=pre+' · '+(ra?ra.name:'ช่องว่าง')+' สลับตำแหน่งกับ '+(rb?rb.name:'ช่องว่าง')+' ถาวร';render();
   }else if(fx==='nappear'){
     var apl=[];
-    G.fields[foe].forEach(function(z){if(z&&!z.dying&&!z.holeUntil&&!z.gone&&(z.hidden||z.smoke)){z.hidden=false;z.smoke=false;apl.push(z)}});
+    G.fields[foe].forEach(function(z){if(z&&!z.dying&&!z.holeUntil&&!z.gone&&(z.hidden||z.smoke)){shiStrip(z);z.hidden=false;z.smoke=false;apl.push(z)}});
     if(apl.length)evPush({src:fake,val:'เผย',tgts:apl});
     msg=pre+' · ลบสถานะ Invisible ของศัตรูทุกตัวทันที';render();
   }else if(fx==='ndouble'){
@@ -2561,6 +2574,7 @@ function beginTurn(){
   dotTick();
   retTick();
   var rgi=rogerTick();
+  shiFix();
   render();
   if(rgi>=0)floatText(G.current,rgi,'Phenomenal!');
   ivA.forEach(function(i){floatGood('p1',i,'Tsar Bomba!')});ivB.forEach(function(i){floatGood('p2',i,'Tsar Bomba!')});
@@ -2568,6 +2582,36 @@ function beginTurn(){
   aiSchedule(1300);
 }
 /* Gol D Roger · Phenomenal (พาสซีฟ): ทุกเทิร์นของฝ่ายตรงข้าม สุ่ม 1 ตัวใช้สกิลตัวละครไม่ได้ */
+/* Shiryu · Invisible (พาสซีฟ): ล่องหนตลอด จนกว่าจะโดนล้าง/ใช้สกิลตัวเองหลุด จนกว่าจะได้ Invisible ใหม่ */
+function shiFix(){
+  if(!G)return;
+  ['p1','p2'].forEach(function(sd){G.fields[sd].forEach(function(z){
+    if(z&&alive(z)&&!z.gone&&!z.holeUntil&&has(z,'shiryu')&&!z.shiOff)z.hidden=true;
+  })});
+  /* ต้นเทิร์นของเจ้าของ: พาสซีฟพา Shiryu กลับสู่ Invisible ถ้าพาสซีฟไม่ถูกลบ และไม่ถูก Freeze */
+  var cs=G.current;
+  G.fields[cs].forEach(function(z,i){
+    if(z&&alive(z)&&!z.gone&&!z.holeUntil&&has(z,'shiryu')&&z.shiOff&&!z.frozen&&!(z.frzLeft>0)){
+      z.shiOff=false;z.smoke=false;z.hidden=true;if(z.raiu)shiRaiu(cs,i,z);
+    }
+  });
+}
+function shiStrip(z){if(z&&has(z,'shiryu')&&(z.hidden||z.smoke))z.shiOff=true}
+function shiRaiu(side,i,z){
+  var foe=other(side),h=[];
+  visibleFoes(foe).forEach(function(j){var t=G.fields[foe][j];if(t&&alive(t)&&!t.holeUntil&&!t.gone)h.push({ts:foe,ti:j,dmg:25,via:'skill'})});
+  floatGood(side,i,'Invisible!');
+  if(h.length)applyHits(h,'Raiu ('+z.name+')',side,'ได้ Invisible อีกครั้ง');
+}
+/* ได้ Invisible ใหม่ (ผ่าน smoke) หลังหลุดไปแล้ว */
+function shiCheck(side){
+  if(!G||G.over)return;
+  G.fields[side].forEach(function(z,i){
+    if(!z||!alive(z)||z.gone||z.holeUntil||!has(z,'shiryu')||!z.shiOff||!z.smoke)return;
+    z.shiOff=false;z.smoke=false;z.hidden=true;
+    if(z.raiu)shiRaiu(side,i,z);
+  });
+}
 function rogerTick(){
   if(!G.fields[other(G.current)].some(function(z){return alive(z)&&!z.gone&&has(z,'roger')}))return -1;
   var el=[];G.fields[G.current].forEach(function(z,i){if(alive(z)&&!z.gone&&!z.holeUntil)el.push(i)});
@@ -2575,7 +2619,7 @@ function rogerTick(){
   var i=el[Math.floor(Math.random()*el.length)],z=G.fields[G.current][i];z.noSkill=true;
   msg='Phenomenal (Roger): '+z.name+' ใช้สกิลตัวละครไม่ได้ในเทิร์นนี้';return i;
 }
-function mkChar(c){var hp=c.hp>0?c.hp:BASE_HP;return {name:c.name,moves:(c.moves||[]).filter(cdMvOk).map(function(m){return {n:m.n,d:ksD(m.n,m.d,c.name)}}).concat(/(^|[^a-z])roger([^a-z]|$)/i.test(c.name)&&!(c.moves||[]).some(function(m){return /phenomenal/i.test(m.n)})?[{n:'Phenomenal',d:0}]:[]),src:c.src,hp:hp,max:hp,charge:null,attacked:false,hit:false,dying:false}}
+function mkChar(c){var hp=c.hp>0?c.hp:BASE_HP;return {name:c.name,moves:(c.moves||[]).filter(cdMvOk).map(function(m){return {n:m.n,d:ksD(m.n,m.d,c.name)}}).concat(/(^|[^a-z])roger([^a-z]|$)/i.test(c.name)&&!(c.moves||[]).some(function(m){return /phenomenal/i.test(m.n)})?[{n:'Phenomenal',d:0}]:(/(^|[^a-z])shiryu([^a-z]|$)/i.test(c.name)&&!(c.moves||[]).some(function(m){return /^invisible$/i.test(m.n)})?[{n:'Invisible',d:0}]:[])),src:c.src,hp:hp,max:hp,charge:null,attacked:false,hit:false,dying:false}}
 var lastMode='classic',lastAiv=false,lastActSide='';
 function askMode(ai){$('#modeModal').dataset.ai=ai?'1':'';$('#modeModal').hidden=false}
 function startGame(ai,mode,aiv){
@@ -2983,7 +3027,9 @@ function endTurn(){
   (G.jus||[]).filter(function(e){return e.side===G.current}).forEach(function(e){if(alive(e.c)&&(G.fields.p1.indexOf(e.c)>=0||G.fields.p2.indexOf(e.c)>=0)){e.c.hp+=e.loss;e.c.jusLoss=Math.max(0,(e.c.jusLoss||0)-e.loss)}});
   G.jus=(G.jus||[]).filter(function(e){return e.side!==G.current});
   G.fields.p1.concat(G.fields.p2).forEach(function(c){if(c&&c.temp!==undefined&&c.tempT>0){c.tempT--;if(c.tempT<=0){c.max=Math.max(1,c.max-(c.temp||0));c.hp=Math.max(1,c.hp-(c.temp||0));c.temp=0}}});
-  G.fields[G.current].forEach(function(c){if(c){if(c.moves&&c.moves.some(function(m){return m.lib}))c.moves=c.moves.filter(function(m){return !m.lib});c.ryB=0;if(c.xExp&&c.xExp<=G.turn){c.xAtk=0;c.xExp=0}if(c.tsT>0){c.tsT--;if(c.tsT<=0)c.tsM=0}c.charge=null;c.raiB=0;c.guard=false;c.noBasic=false;c.noSkill=false;c.delPass=false;c.maser=false;c.noHeal=false;c.tempo=0;c.noq=false;if(c.silLeft>1){c.silLeft--}else{c.silenced=false;c.silLeft=0}if(c.frzLeft>1){c.frzLeft--}else{c.frozen=false;c.frzLeft=0}if(c.immLeft>0){if(c.immFresh)c.immFresh=false;else c.immLeft--}if(c.kfLeft>0){if(c.kfFresh)c.kfFresh=false;else c.kfLeft--}if(c.smoke){c.hidden=true;c.smoke=false}}});
+  var shiRg=[];
+  G.fields[G.current].forEach(function(c){if(c){if(c.moves&&c.moves.some(function(m){return m.lib}))c.moves=c.moves.filter(function(m){return !m.lib});c.ryB=0;if(c.xExp&&c.xExp<=G.turn){c.xAtk=0;c.xExp=0}if(c.tsT>0){c.tsT--;if(c.tsT<=0)c.tsM=0}c.charge=null;c.raiB=0;c.guard=false;c.noBasic=false;c.noSkill=false;c.delPass=false;c.maser=false;c.noHeal=false;c.tempo=0;c.noq=false;if(c.silLeft>1){c.silLeft--}else{c.silenced=false;c.silLeft=0}if(c.frzLeft>1){c.frzLeft--}else{c.frozen=false;c.frzLeft=0}if(c.immLeft>0){if(c.immFresh)c.immFresh=false;else c.immLeft--}if(c.kfLeft>0){if(c.kfFresh)c.kfFresh=false;else c.kfLeft--}if(c.shiDrop){c.shiDrop=0;c.shiOff=true;c.hidden=false}if(c.smoke){if(c.shiOff&&has(c,'shiryu')){c.shiOff=false;c.hidden=true;c.smoke=false;shiRg.push(c)}else{c.hidden=true;c.smoke=false}}}});
+  shiRg.forEach(function(z){var si=G.fields[G.current].indexOf(z);if(si>=0&&z.raiu)shiRaiu(G.current,si,z)});
   G.fields.p1.concat(G.fields.p2).forEach(function(c){if(c){c.vuln=false;c.mark2=false;c.hk=0}});
   G.fields[other(G.current)].forEach(function(c){if(c){if(c.logia>0)c.logia--;c.kaifu=false;c.shuron=false;c.amp=false;c.mes=false;c.refl=false;c.rec=false;c.edge=false;c.untar=!!c.kopPerm;c.surv=false;c.ftB=false;if(c.kop){if(!c.kopPerm)c.kop=false;c.kopRdy=true}c.nonorm=false;if(c.pch&&!c.dying)c.pch.left--}});
   if(G.exp)G.exp[other(G.current)]=null;if(G.plg)G.plg[other(G.current)]=null;
@@ -2992,6 +3038,7 @@ function endTurn(){
   if(G.kpa)G.kpa[G.current]=0;
   zombieEnd();if(G.over)return;
   if(G.peace===G.current)G.peace=null;
+  if(G.noNeu===G.current)G.noNeu=null;
   G.turn++;G.current=other(G.current);
   beginTurn();
   toast('เทิร์น '+G.turn+' · '+PN[G.current]);
@@ -3200,6 +3247,12 @@ function chooseAtk(k){
 }
 var CASTS={gdivide:{pool:'enemy',need:2,dmg:true},lhero:{pool:'none',need:0,dmg:false},bhole:{pool:'enemy',need:1,dmg:true},gimpact:{pool:'none',need:0,dmg:true},sparking:{pool:'none',need:0,dmg:true},experiment:{pool:'none',need:0,dmg:false},plague:{pool:'none',need:0,dmg:false},pcoll:{pool:'enemy',need:1,dmg:false},interv:{pool:'none',need:0,dmg:false},pcharge:{pool:'none',need:0,dmg:false},sentinel:{pool:'none',need:0,dmg:false},pguard:{pool:'none',need:0,dmg:false},pheal:{pool:'ally',need:1,dmg:false},nemesis:{pool:'none',need:0,dmg:false},xguild:{pool:'ally',need:2,dmg:false},lucky:{pool:'none',need:0,dmg:false},vboost:{pool:'none',need:0,dmg:true},redraw:{pool:'none',need:0,dmg:false},bwheel:{pool:'none',need:0,dmg:false},bbomb:{pool:'enemy',need:1,dmg:true},kari:{pool:'enemy',need:2,dmg:true},raigo:{pool:'enemy',need:1,dmg:true},volt30:{pool:'none',need:0,dmg:true},volt60:{pool:'enemy',need:1,dmg:true},chaos:{pool:'none',need:0,dmg:false},omori:{pool:'none',need:0,dmg:true},clearl:{pool:'enemy',need:1,dmg:true},bird:{pool:'none',need:0,dmg:false},fsword:{pool:'enemy',need:1,dmg:true},wingb:{pool:'none',need:0,dmg:true},nika:{pool:'none',need:0,dmg:false},rewind:{pool:'none',need:0,dmg:false},timelapse:{pool:'none',need:0,dmg:false},nde:{pool:'enemy',need:2,dmg:true},bigfist:{pool:'enemy',need:1,dmg:true},parasite:{pool:'enemy',need:1,dmg:true},recov:{pool:'none',need:0,dmg:false},untch:{pool:'none',need:0,dmg:false},pforce:{pool:'enemy',need:2,dmg:true},edgec:{pool:'none',need:0,dmg:false},rebirth:{pool:'ally',need:1,dmg:false,dual:true},cfire:{pool:'enemy',need:1,dmg:true},shira:{pool:'enemy',need:2,dmg:true},fheal:{pool:'none',need:0,dmg:true},fpillar:{pool:'none',need:0,dmg:true},femp:{pool:'none',need:0,dmg:false},pcdio:{pool:'enemy',need:1,dmg:true},metalm:{pool:'enemy',need:1,dmg:true},mpol:{pool:'enemy',need:1,dmg:true},mflight:{pool:'none',need:0,dmg:true},dpunk:{pool:'ally',need:1,dmg:true,dual:true},bwhite:{pool:'enemy',need:2,dmg:true},bblack:{pool:'enemy',need:1,dmg:true},breakw:{pool:'enemy',need:2,dmg:true},gthread:{pool:'none',need:0,dmg:false},heal:{pool:'ally',need:1,dmg:false},heal2:{pool:'ally',need:2,dmg:false},tatsu:{pool:'enemy',need:2,dmg:true},cold:{pool:'enemy',need:1,dmg:true},thunder:{pool:'none',need:0,dmg:true},smoke:{pool:'ally',need:1,dmg:false},vuln:{pool:'enemy',need:1,dmg:false},silence:{pool:'enemy',need:1,dmg:false},delit:{pool:'enemy',need:1,dmg:false},theal:{pool:'none',need:0,dmg:false},bshock:{pool:'none',need:0,dmg:true},bless:{pool:'none',need:0,dmg:false},clutch:{pool:'enemy',need:1,dmg:false},lava:{pool:'none',need:0,dmg:true,front:true},precis:{pool:'none',need:0,dmg:false,front:true},freeze:{pool:'enemy',need:1,dmg:false},consume:{pool:'enemy',need:1,dmg:true,lim:1},karyu:{pool:'enemy',need:1,dmg:true,lim:1},mantra:{pool:'enemy',need:1,dmg:true,lim:2},punisher:{pool:'enemy',need:1,dmg:true},fulgora:{pool:'enemy',need:2,dmg:true},punk:{pool:'ally',need:1,dmg:true,dual:true},shamble:{pool:'ally',need:1,dmg:false,dual:true},observer:{pool:'enemy',need:1,dmg:false},obskill:{pool:'none',need:0,dmg:true},infuse:{pool:'enemy',need:1,dmg:true},newgen:{pool:'none',need:0,dmg:false},divine:{pool:'enemy',need:1,dmg:true},skywalk:{pool:'enemy',need:1,dmg:true},mouton:{pool:'none',need:0,dmg:true},catcher:{pool:'none',need:0,dmg:true},bajrang:{pool:'enemy',need:1,dmg:true},halve:{pool:'none',need:0,dmg:false},cull:{pool:'none',need:0,dmg:false},guardpt:{pool:'enemy',need:1,dmg:false},diable:{pool:'enemy',need:1,dmg:true},monster:{pool:'none',need:0,dmg:false},ocho:{pool:'enemy',need:1,dmg:true},cien:{pool:'none',need:0,dmg:false},spider:{pool:'none',need:0,dmg:true,front:true},demonio:{pool:'enemy',need:1,dmg:true},cannon:{pool:'enemy',need:1,dmg:true},super:{pool:'none',need:0,dmg:false},repair:{pool:'none',need:0,dmg:false},tank:{pool:'ally',need:1,dmg:false},aubade:{pool:'ally',need:1,dmg:false},revive:{pool:'none',need:0,dmg:false},milky:{pool:'none',need:0,dmg:false},fortune:{pool:'none',need:0,dmg:false},tempo:{pool:'ally',need:1,dmg:false},mirage:{pool:'enemy',need:3,dmg:true},tstrike:{pool:'enemy',need:3,dmg:true},cmd:{pool:'enemy',need:1,dmg:false},iceblock:{pool:'none',need:0,dmg:false},icewave:{pool:'none',need:0,dmg:false},freezing:{pool:'none',need:0,dmg:false},abszero:{pool:'none',need:0,dmg:false},donut:{pool:'none',need:0,dmg:true},mblast:{pool:'none',need:0,dmg:true},mpunch:{pool:'none',need:0,dmg:true,front:true},mrain:{pool:'none',need:0,dmg:true},ryusei:{pool:'enemy',need:2,dmg:true},removal:{pool:'enemy',need:1,dmg:false},selfrem:{pool:'ally',need:1,dmg:false},explode:{pool:'none',need:0,dmg:false},idial:{pool:'enemy',need:1,dmg:true},bomb:{pool:'enemy',need:1,dmg:false},fmk:{pool:'enemy',need:1,dmg:true},jus:{pool:'enemy',need:1,dmg:false},gawara:{pool:'enemy',need:1,dmg:true},ofa:{pool:'none',need:0,dmg:false},callsea:{pool:'none',need:0,dmg:false},lib:{pool:'enemy',need:1,dmg:false},shock:{pool:'none',need:0,dmg:true},hole:{pool:'enemy',need:1,dmg:false},eq:{pool:'none',need:0,dmg:true},yata:{pool:'enemy',need:1,dmg:true},amalow:{pool:'enemy',need:2,dmg:true},tensho:{pool:'enemy',need:1,dmg:true},amahigh:{pool:'enemy',need:2,dmg:true},logia:{pool:'none',need:0,dmg:true},gmanip:{pool:'none',need:0,dmg:false},grepel:{pool:'none',need:0,dmg:true},grev:{pool:'enemy',need:1,dmg:true},garea:{pool:'none',need:0,dmg:true},wthorn:{pool:'none',need:0,dmg:false},tconsume:{pool:'none',need:0,dmg:false},transf:{pool:'none',need:0,dmg:false},hakai:{pool:'none',need:0,dmg:false},boro:{pool:'enemy',need:1,dmg:true},kaifu:{pool:'none',need:0,dmg:false},dd:{pool:'enemy',need:1,dmg:false},shuron:{pool:'none',need:0,dmg:false},dragond:{pool:'none',need:0,dmg:true},rengoku:{pool:'none',need:0,dmg:true},bufb:{pool:'none',need:0,dmg:true},hellmem:{pool:'enemy',need:1,dmg:true},amput:{pool:'ally',need:1,dmg:false},mes:{pool:'ally',need:1,dmg:false},lswap:{pool:'enemy',need:2,dmg:true},kroom:{pool:'none',need:0,dmg:true},gfinal:{pool:'ally',need:1,dmg:false,dual:true},eshake:{pool:'none',need:0,dmg:true},shsmash:{pool:'enemy',need:2,dmg:true},seis:{pool:'enemy',need:2,dmg:true},tect:{pool:'enemy',need:2,dmg:true},manem:{pool:'none',need:0,dmg:true},peerless:{pool:'none',need:0,dmg:true},massacre:{pool:'none',need:0,dmg:false},basher:{pool:'enemy',need:1,dmg:true},dtap:{pool:'none',need:0,dmg:false},critical:{pool:'enemy',need:1,dmg:true},kamaa:{pool:'none',need:0,dmg:false},sandst:{pool:'enemy',need:1,dmg:true},spada:{pool:'enemy',need:2,dmg:true},dryseason:{pool:'none',need:0,dmg:true},dgrande:{pool:'enemy',need:1,dmg:true},doa:{pool:'enemy',need:1,dmg:true},doakill:{pool:'enemy',need:1,dmg:false},kokuto:{pool:'enemy',need:2,dmg:true},yoru:{pool:'enemy',need:1,dmg:true},supreme:{pool:'enemy',need:1,dmg:true},cognac:{pool:'enemy',need:1,dmg:true},napo:{pool:'enemy',need:1,dmg:true},maser:{pool:'enemy',need:1,dmg:true},hela:{pool:'none',need:0,dmg:false},obo:{pool:'enemy',need:1,dmg:false},nheal:{pool:'ally',need:1,dmg:false},ncleanse:{pool:'ally',need:1,dmg:false},nrepos:{pool:'ally',need:2,dmg:false},nappear:{pool:'none',need:0,dmg:false},ndouble:{pool:'ally',need:1,dmg:false},nsmoke:{pool:'ally',need:1,dmg:false},narmor:{pool:'enemy',need:1,dmg:false},ndinner:{pool:'none',need:0,dmg:false},nrevive:{pool:'none',need:0,dmg:false},aging:{pool:'enemy',need:1,dmg:true},zrush:{pool:'none',need:0,dmg:false},sclash:{pool:'enemy',need:1,dmg:false},scontrol:{pool:'enemy',need:1,dmg:true},bheal:{pool:'ally',need:1,dmg:true,dual:true},ymine:{pool:'none',need:0,dmg:false},nmflame:{pool:'none',need:0,dmg:false},nluck:{pool:'none',need:0,dmg:false},npoison:{pool:'enemy',need:1,dmg:false},nfreeze:{pool:'enemy',need:1,dmg:false},nsoul:{pool:'enemy',need:2,dmg:false},nrelife:{pool:'none',need:0,dmg:false},mtrans:{pool:'none',need:0,dmg:false},evol:{pool:'none',need:0,dmg:false},fdest:{pool:'none',need:0,dmg:false},nhaki:{pool:'none',need:0,dmg:false},nbball:{pool:'enemy',need:1,dmg:true},nryuo:{pool:'ally',need:1,dmg:false},kop:{pool:'none',need:0,dmg:false},kopx:{pool:'enemy',need:1,dmg:false},nikyu:{pool:'enemy',need:1,dmg:false},tskip:{pool:'ally',need:1,dmg:false},kpain:{pool:'enemy',need:1,dmg:true},famt:{pool:'none',need:0,dmg:false},hpump:{pool:'ally',need:1,dmg:false},ladyb:{pool:'none',need:0,dmg:true},lgbt:{pool:'ally',need:1,dmg:false},dwink:{pool:'enemy',need:2,dmg:true},lhorm:{pool:'ally',need:1,dmg:false},rfield:{pool:'none',need:0,dmg:false},hofp:{pool:'ally',need:1,dmg:false}};
 CASTS.fpunch={pool:'enemy',need:2,dmg:true};CASTS.fwall={pool:'none',need:0,dmg:false};CASTS.ryuso={pool:'enemy',need:2,dmg:true};CASTS.moeru={pool:'none',need:0,dmg:true,front:true};CASTS.femper={pool:'none',need:0,dmg:true};
+CAST_LABEL.shsword='เลือกศัตรู 1 ตัว โดน 60 · ถ้า Invisible เป้าหมายโดนเจาะเกราะ (×2 ครั้งถัดไป) · ผู้ใช้หลุด Invisible';CAST_SHORT.shsword='60 + เจาะเกราะ';
+CAST_LABEL.suke='ศัตรูที่ HP น้อยสุด โดน 80 · ถ้า Invisible เป้าหมายโดนเจาะเกราะ · ผู้ใช้หลุด Invisible';CAST_SHORT.suke='80 HP ต่ำสุด';
+CAST_LABEL.sstrike='ศัตรูทุกตัวโดน 35 · เลือกเพื่อน 1 ตัวให้ Invisible · ผู้ใช้หลุด Invisible';CAST_SHORT.sstrike='35 ทุกตัว + มอบ Invisible';
+CAST_LABEL.blind='เลือกศัตรู 1 ตัว โดน 60 · ศัตรูใช้การ์ดกลางไม่ได้ 1 เทิร์น';CAST_SHORT.blind='60 + ปิดการ์ดกลาง';
+CAST_LABEL.raiu='นับจากนี้ ทุกครั้งที่ Shiryu ได้ Invisible อีกครั้ง ศัตรูทุกตัวโดน 25';CAST_SHORT.raiu='Invisible → 25 ทุกตัว';
+Object.assign(CASTS,{shsword:{pool:'enemy',need:1,dmg:true},suke:{pool:'none',need:0,dmg:true},sstrike:{pool:'ally',need:1,dmg:true},blind:{pool:'enemy',need:1,dmg:true},raiu:{pool:'none',need:0,dmg:false}});
 Object.assign(CASTS,{kamusari:{pool:'none',need:0,dmg:true},swordace:{pool:'enemy',need:3,dmg:true},voat:{pool:'ally',need:3,dmg:false},kpirates:{pool:'none',need:0,dmg:false},shaki:{pool:'none',need:0,dmg:false}});
 Object.assign(CASTS,{dhunt:{pool:'none',need:0,dmg:true},sgaze:{pool:'enemy',need:1,dmg:true},lsick:{pool:'ally',need:1,dmg:true,dual:true},mstealer:{pool:'ally',need:1,dmg:false,dual:true},empt:{pool:'none',need:0,dmg:true}});
 /* ---- Boa Hancock: ตัวช่วยนับ/ล้าง Debuff และติดตามจำนวน Debuff ทั้งเกม ---- */
@@ -3329,7 +3382,7 @@ function castEligible(p){
     if(p.fx==='mstealer'&&p.pool==='enemy'&&!(buffCount(c)>0))return;
     if(p.pool==='enemy'&&p.psid===p.side&&i===p.si)return;
     if(p.pool==='enemy'&&c.hidden&&!(p.fx==='nappear'&&!c.holeUntil&&!c.gone))return;
-    if((p.fx==='heal'||p.fx==='tempo'||p.fx==='pheal')&&i===p.si)return;
+    if((p.fx==='heal'||p.fx==='tempo'||p.fx==='pheal'||p.fx==='sstrike')&&i===p.si)return;
     if(p.fx==='hpump'&&!(c.hp<75))return;
     if(p.fx==='sclash'&&!(c.hp>100))return;
     if(p.fx==='demonio'&&!(c.hp<cc.hp))return;
@@ -3572,7 +3625,7 @@ function mantraTick(side,si){
   applyHits(tg.map(function(i){return {ts:foe,ti:i,dmg:5,via:'skill'}}),c.name+' · Mantra (พาสซีฟ) ใช้การ์ดสกิล → ศัตรูทุกตัวโดน 5 ดาเมจ',side);
 }
 var popSkip=false;
-function resolveCast(p){if(!p._pd&&G&&!G.aiv&&!window.__noPopDelay&&!p.own&&!p.combo&&p.hi>=0&&G.hands[p.side]&&G.hands[p.side][p.hi]&&!G.hands[p.side][p.hi].used&&(p.neutral||p.chosen!==undefined)&&!(p.fx==='clutch'&&p.stage!=='target')){var hh=G.hands[p.side][p.hi],GG=G;p._pd=1;playedBig(hh.src,hh.name,(p.k>=0&&hh.skills&&hh.skills[p.k])?hh.skills[p.k].n:'',PN[p.side]);busy=true;setTimeout(function(){busy=false;if(G!==GG||!G||G.over)return;popSkip=true;try{resolveCast(p)}finally{popSkip=false}},1100);return}if(p.neutral){resolveNeutral(p);return}if(p.combo){resolveCombo(p);return}var c0=(G&&G.fields[p.side])?G.fields[p.side][p.si]:null,sn=G?evSnap():null;var hc=(!p.own&&p.hi>=0&&G&&G.hands[p.side])?G.hands[p.side][p.hi]:null,cs=hc?{src:hc.src,name:hc.name}:null;if(cs)evFake=cs;aoeCtx=AOE_FX.indexOf(p.fx)>=0;try{resolveCast0(p)}finally{aoeCtx=false}if(sn&&c0)evDiff(cs||c0,sn);if(cs)evFake=null;if(hc&&hc.used&&!p.own&&c0&&G&&G.fields[p.side][p.si]===c0)mantraTick(p.side,p.si)}
+function resolveCast(p){if(!p._pd&&G&&!G.aiv&&!window.__noPopDelay&&!p.own&&!p.combo&&p.hi>=0&&G.hands[p.side]&&G.hands[p.side][p.hi]&&!G.hands[p.side][p.hi].used&&(p.neutral||p.chosen!==undefined)&&!(p.fx==='clutch'&&p.stage!=='target')){var hh=G.hands[p.side][p.hi],GG=G;p._pd=1;playedBig(hh.src,hh.name,(p.k>=0&&hh.skills&&hh.skills[p.k])?hh.skills[p.k].n:'',PN[p.side]);busy=true;setTimeout(function(){busy=false;if(G!==GG||!G||G.over)return;popSkip=true;try{resolveCast(p)}finally{popSkip=false}},1100);return}if(p.neutral){resolveNeutral(p);return}if(p.combo){resolveCombo(p);return}var c0=(G&&G.fields[p.side])?G.fields[p.side][p.si]:null,sn=G?evSnap():null;var hc=(!p.own&&p.hi>=0&&G&&G.hands[p.side])?G.hands[p.side][p.hi]:null,cs=hc?{src:hc.src,name:hc.name}:null;if(cs)evFake=cs;aoeCtx=AOE_FX.indexOf(p.fx)>=0;try{resolveCast0(p)}finally{aoeCtx=false}try{shiCheck(p.side)}catch(e){}if(sn&&c0)evDiff(cs||c0,sn);if(cs)evFake=null;if(hc&&hc.used&&!p.own&&c0&&G&&G.fields[p.side][p.si]===c0)mantraTick(p.side,p.si)}
 function resolveCast0(p){
   var side=p.side,foe=other(side),h=p.own?null:G.hands[side][p.hi],c=G.fields[side][p.si],sp=CASTS[p.fx],VIA=p.own?'skill':'card';
   if(G.gt&&sp.pool==='enemy'&&p.psid&&p.psid!==foe)foe=p.psid;
@@ -3805,6 +3858,29 @@ function resolveCast0(p){
     G.fields[side].forEach(function(z,i){if(z&&alive(z)&&!z.gone&&!z.holeUntil){z.hpB=(z.hpB||0)+15;if(isKuma(z))z.ftB=true;else z.smoke=true;kg.push(i)}});
     msg=pre+' · ทีมเรา '+kg.length+' ตัว โจมตีปกติ +15 และล่องหนในเทิร์นหน้าของศัตรู';render();
     kg.forEach(function(i){floatGood(side,i,'ATK +15')});
+  }else if(fx==='shsword'||fx==='suke'){
+    var shT=fx==='shsword'?p.chosen[0]:-1,shInv=!!(c.hidden||c.smoke),shD=fx==='shsword'?60:80;
+    if(fx==='suke'){var shB=1e9;visibleFoes(foe).forEach(function(i){var z=G.fields[foe][i];if(alive(z)&&!z.holeUntil&&!z.gone&&!blockReason(c,foe,i,VIA)&&z.hp<shB){shB=z.hp;shT=i}})}
+    if(shT<0||!G.fields[foe][shT]){msg=pre+' · ไม่มีเป้าหมาย';render()}
+    else{
+      c.shiDrop=has(c,'shiryu')?1:0;
+      var shS=shT;
+      applyHits([{ts:foe,ti:shT,dmg:shD,via:VIA}],pre,side,shInv?'เป้าหมายโดนเจาะเกราะ (×2) · '+c.name+' จะหลุด Invisible':c.name+' จะหลุด Invisible',function(){
+        var tz=G.fields[foe][shS];if(shInv&&tz&&alive(tz)&&!tz.kaifu&&!(tz.logia>0)&&!(tz.immLeft>0)){tz.empV=true;floatGood(foe,shS,'เจาะเกราะ ×2!')}
+      });
+    }
+  }else if(fx==='sstrike'){
+    var ssT=visibleFoes(foe).filter(function(i){return !blockReason(c,foe,i,VIA)}),ssA=G.fields[side][p.chosen[0]];
+    if(ssA&&alive(ssA)){ssA.smoke=true;floatGood(side,p.chosen[0],'Invisible')}
+    c.shiDrop=has(c,'shiryu')?1:0;
+    if(!ssT.length){msg=pre+' · ไม่มีศัตรูให้โดน · มอบ Invisible ให้ '+(ssA?ssA.name:'');render()}
+    else applyHits(ssT.map(function(i){return {ts:foe,ti:i,dmg:35,via:VIA}}),pre,side,'มอบ Invisible ให้ '+(ssA?ssA.name:'')+' · '+c.name+' จะหลุด Invisible');
+  }else if(fx==='blind'){
+    G.noNeu=foe;
+    applyHits([{ts:foe,ti:p.chosen[0],dmg:60,via:VIA}],pre,side,'ศัตรูใช้การ์ดกลางไม่ได้ใน 1 เทิร์น');
+  }else if(fx==='raiu'){
+    c.raiu=true;floatGood(side,p.si,'Raiu!');
+    msg=pre+' · นับจากนี้ ทุกครั้งที่ '+c.name+' ได้ Invisible อีกครั้ง ศัตรูทุกตัวโดน 25';render();
   }else if(fx==='shaki'){
     G.peace=foe;
     msg=pre+' · Super Haki: ศัตรูทั้งหมดโจมตีไม่ได้ในเทิร์นหน้า';render();
@@ -4975,6 +5051,13 @@ function aiCardCands(hi,si,k,h,c,mv,cost,add){
     else pairs(el,function(a,b){return aiHealVal(a,amt)+aiHealVal(b,amt)-cost});
     return;
   }
+  if(fx==='shsword'||fx==='suke'){var inv=!!(c.hidden||c.smoke),dd=fx==='shsword'?60:80;
+    if(fx==='shsword'){el.forEach(function(j){add(V(j,dd)+(inv?V(j,dd)*0.5:0)-cost,'.'+j,cast([j]))})}
+    else{var lw=-1;visibleFoes(F).forEach(function(j){if(blockReason(c,F,j,vv))return;if(lw<0||G.fields[F][j].hp<G.fields[F][lw].hp)lw=j});if(lw>=0)add(V(lw,dd)+(inv?V(lw,dd)*0.5:0)-cost,'',cast([]))}
+    return}
+  if(fx==='sstrike'){var sv=0;visibleFoes(F).forEach(function(j){if(!blockReason(c,F,j,vv))sv+=V(j,35)});el.forEach(function(j){var z=G.fields[S][j];if(z&&!z.hidden&&!z.smoke)add(sv+15-cost,'.'+j,cast([j]))});return}
+  if(fx==='blind'){el.forEach(function(j){add(V(j,60)+(G.hands[F]&&G.hands[F].some(function(x){return x.neutral&&!x.used})?12:0)-cost,'.'+j,cast([j]))});return}
+  if(fx==='raiu'){if(!c.raiu)add(35-cost,'',cast([]));return}
   if(fx==='kamusari'){var kv=0;visibleFoes(F).forEach(function(j){if(!blockReason(c,F,j,vv))kv+=V(j,225)*0.8});if(kv>0)add(kv-cost,'',cast([]));return}
   if(fx==='swordace'){var sa3=el.slice().sort(function(a,b){return V(b,50)-V(a,50)}).slice(0,3);if(sa3.length)add(sa3.reduce(function(t,j){return t+V(j,50)},0)+15-cost,'',cast(sa3));return}
   if(fx==='voat'){var va=el.filter(function(j){return aiCanNormal(j)}).slice(0,3);if(va.length)add(20+20*va.length-cost,'',cast(va));return}
@@ -5177,6 +5260,7 @@ function aiGtAct(){
   G.ff=S;attack(S,best.i,best.j,{n:best.mv.n,d:best.mv.d});return true;
 }
 function aiNeutralPlan(h,hi){
+  if(G.noNeu===AI_S)return null;
   var fx=neutralFx(h.name),sp=fx&&CASTS[fx];if(!sp)return null;
   var S=AI_S,F=AI_F,p={kind:'cast',fx:fx,side:S,hi:hi,si:-1,k:0,pool:sp.pool,need:sp.need,chosen:[],psid:sp.pool==='ally'?S:F,dual:false,own:false,neutral:true,mvn:h.name};
   var el=sp.pool==='none'?[]:castEligible(p);if(sp.pool!=='none'&&el.length<sp.need)return null;
@@ -9395,12 +9479,18 @@ var BOXES=[
 {id:'allskin',name:'OP - All skin Box',img:'opu_all_skin_box.png',price:1000,sale:true,dupTxt:'ถ้าได้สกินที่มีอยู่แล้ว แปลงเป็นเบรี: Epic 3,000 · Rare 5,000 · Legendary 100,000 · Limited 100,000 · Mystical 500,000',until:Date.UTC(2026,11,30,16,59,59,999),tiers:[
  {s:'grp_mystical',p:0.0001},{s:'grp_limited',p:0.0005},{s:'grp_legendary',p:0.001},{s:'grp_rare',p:0.005},{s:'grp_epic',p:0.01},
  {s:'scrap_gold_2',p:0.035},{s:'scrap_gold_1',p:0.05},{s:'scrap_silver_2',p:0.065},{s:'scrap_silver_1',p:0.08}]},
+{id:'sibling',name:'3 Sibling Box',img:'3brother_box.png',price:5000,sale:true,until:Date.UTC(2026,11,23,16,59,59,999),pity:{n:500,s:'luffy_manga_legendary',ss:['luffy_manga_legendary','ace_manga_legendary','sabo_manga_legendary']},tiers:[
+ {s:'luffy_manga_legendary',p:0.005},{s:'ace_manga_legendary',p:0.005},{s:'sabo_manga_legendary',p:0.005},{s:'ticket_1',p:0.02},{s:'dc_1',p:0.02},
+ {s:'scrap_gold_2',p:0.025},{s:'scrap_gold_1',p:0.03}]},
 {id:'kaido',name:'Kaido Illustrator Box',img:'kaido_box.png',price:3000,sale:true,until:Date.UTC(2026,11,22,16,59,59,999),pity:{n:300,s:'kaido_illustrator'},tiers:[
  {s:'kaido_illustrator',p:0.005},{s:'jewery_bonney_rare',p:0.01},{s:'katakuri_rare',p:0.01},{s:'dc_1',p:0.015},{s:'ticket_1',p:0.02},
  {s:'scrap_gold_2',p:0.025},{s:'scrap_gold_1',p:0.03},{s:'scrap_silver_2',p:0.035},{s:'scrap_silver_1',p:0.04}]},
 {id:'test',name:'Test',img:'zoro_treasure.png',price:2000,noMoney:true,tiers:[
  {s:'luffy_limited1',p:1}]}];
 var SKX={
+ luffy_manga_legendary:{n:'Luffy Manga',c:'#ffd700',t:'ตำนาน'},
+ ace_manga_legendary:{n:'Ace Manga',c:'#ffd700',t:'ตำนาน'},
+ sabo_manga_legendary:{n:'Sabo Manga',c:'#ffd700',t:'ตำนาน'},
  kaido_illustrator:{n:'Kaido Illustrator',c:'#ff4dd8',t:'Illustrator',rb:1},
  jewery_bonney_rare:{n:'Jewery Bonney Rare',c:'#4b8bff',t:'หายาก'},
  katakuri_rare:{n:'Katakuri Rare',c:'#4b8bff',t:'หายาก'},
@@ -9526,7 +9616,7 @@ var xSettle0=settle;settle=function(n){
    การันตีได้ครั้งเดียว: หลังกล่องที่ 50 ระบบนี้จบ ไม่นับใหม่ (สุ่มได้เองก่อนครบไม่รีเซ็ต) · ตัวนับเก็บใน rec(ชื่อ).pt และซิงก์ขึ้นเซิร์ฟเวอร์
    ปิดระบบ: ลบบรรทัดของชื่อนั้นออกจาก PITY (หรือลบทั้งก้อนนี้) */
 var PITY={Jek:{mihawk:{n:50,s:'dracule_mihawk_mystical'}}};
-function pyCfg(n,box){var c=n&&PITY[n]&&PITY[n][box.id];if(c)return c;if(box.pity)return {n:box.pity.n,s:box.pity.s,g:1};return null} /* g:1 = การันตีระดับกล่อง (ทุกคน): ได้สกินนั้นก่อนครบ = จบระบบ ตัวนับหาย */
+function pyCfg(n,box){var c=n&&PITY[n]&&PITY[n][box.id];if(c)return c;if(box.pity)return {n:box.pity.n,s:box.pity.s,ss:box.pity.ss,g:1};return null} /* g:1 = การันตีระดับกล่อง (ทุกคน): ได้สกินนั้นก่อนครบ = จบระบบ ตัวนับหาย */
 function ptMap(m){if(!m.pt||typeof m.pt!=='object'||Array.isArray(m.pt))m.pt={};return m.pt}
 var pyData0=data;data=function(r){var o=pyData0(r);r=r||{};var d={};
  if(r.pt&&typeof r.pt==='object')Object.keys(r.pt).forEach(function(k){var x=r.pt[k];if(x&&+x.c>=0)d[k]={c:Math.floor(+x.c)||0,t:+x.t||0,d:x.d?1:0}});
@@ -9537,11 +9627,12 @@ var pyMerge0=merge;merge=function(loc,base,rem){var o=pyMerge0(loc,base,rem),d={
 var pyRoll0=rollFor;rollFor=function(n,box,mult){
  var cfg=pyCfg(n,box);if(!cfg)return pyRoll0(n,box,mult);
  var m=rec(n),pm=ptMap(m);if(pm[box.id]&&pm[box.id].d)return pyRoll0(n,box,mult); /* ใช้การันตีไปแล้ว = จบ ไม่นับใหม่ */
- if(cfg.g&&skMapOf(m)[cfg.s]){pm[box.id]={c:(pm[box.id]&&pm[box.id].c)||0,t:Date.now(),d:1};return pyRoll0(n,box,mult)} /* มีสกินนี้อยู่แล้ว = จบการันตี */
+ var PS=cfg.ss||[cfg.s],own0=PS.filter(function(x){return !skMapOf(m)[x]});
+ if(cfg.g&&!own0.length){pm[box.id]={c:(pm[box.id]&&pm[box.id].c)||0,t:Date.now(),d:1};return pyRoll0(n,box,mult)} /* มีสกินนี้อยู่แล้ว = จบการันตี */
  var c=((pm[box.id]&&pm[box.id].c)||0)+1,force=c>=cfg.n,p;
- if(force)p=skMapOf(m)[cfg.s]?{a:100000,bx:box.id,dup:1,dk:cfg.s}:{sk:cfg.s,bx:box.id};
+ if(force)p=own0.length?{sk:own0[Math.floor(Math.random()*own0.length)],bx:box.id}:{a:100000,bx:box.id,dup:1,dk:cfg.s};
  else p=pyRoll0(n,box,mult);
- var done=force||(cfg.g&&p.sk===cfg.s); /* สุ่มได้เองก่อนครบ = จบการันตี ตัวนับหาย */
+ var done=force||(cfg.g&&PS.indexOf(p.sk)>=0); /* สุ่มได้เองก่อนครบ = จบการันตี ตัวนับหาย */
  pm[box.id]={c:c,t:Date.now(),d:done?1:0};
  p.pt={c:c,n:cfg.n,g:force?1:0};
  if(force)note(n,'การันตี '+box.name+' กล่องที่ '+c+' · ได้รางวัลสูงสุด');
