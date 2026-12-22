@@ -1670,7 +1670,7 @@ CAST_LABEL.swordace='เลือกศัตรู 3 ตัว โดน 50 · 
 CAST_LABEL.voat='สุ่มการ์ดกลาง 1 ใบ · เลือกเพื่อน 3 ตัว โจมตีปกติ +20 จนจบเทิร์น';CAST_SHORT.voat='การ์ดกลาง + ATK 20';
 CAST_LABEL.bgrock='ศัตรู 1 ตัวโดน 60 · ตัวติดกันโดน 30';CAST_SHORT.bgrock='60 + ข้าง 30';
 CAST_LABEL.bgelbow='ศัตรู 1 ตัวโดน 50 และใช้สกิลตัวละคร/การ์ดสกิลไม่ได้ในเทิร์นถัดไป';CAST_SHORT.bgelbow='50 · ห้ามใช้สกิล';
-CAST_LABEL.bgmad='ศัตรูด้านหน้าโดน 90 · ตัวติดกันโดน 45 และใช้สกิลตัวละครไม่ได้ในเทิร์นถัดไป';CAST_SHORT.bgmad='หน้า 90 ข้าง 45';
+CAST_LABEL.bgmad='ศัตรูด้านหน้าโดน 65 · ตัวติดกันโดน 35 และใช้สกิลตัวละครไม่ได้ในเทิร์นถัดไป';CAST_SHORT.bgmad='หน้า 65 ข้าง 35';
 CAST_LABEL.bgover='ศัตรูทั้งหมดโดน 25 · เสีย 100 HP แล้วได้ 150 HP เทิร์นถัดไปของเรา';CAST_SHORT.bgover='25 ทั้งหมด';
 CAST_LABEL.bgworld='พลังโจมตี +30 ถาวร · ไม่รับผลการ์ดกลางของศัตรู';CAST_SHORT.bgworld='ATK +30';
 CAST_LABEL.kpirates='ทั้งทีมโจมตีปกติ +5 ถาวร และ Invisible ในเทิร์นถัดไปของศัตรู';CAST_SHORT.kpirates='ทีม ATK +5 + ล่องหน';
@@ -2106,7 +2106,7 @@ function fillSkills(root){
 var AUTO_MOVES=[[/cooker/i,'Cooker',25],[/tatsumaki/i,'Tatsumaki',25],[/smoke/i,'Smoke Star',0],[/doc[a-z]*\s*stage|stage/i,'Docter Stage',50],[/uchimizu/i,'Uchimizu',0],[/franky/i,'General Franky',0],[/cold\s*soul/i,'Cold Soul',10],[/thunder\s*tempo/i,'Thunder Tempo',10],[/clutch/i,'Clutch',0],[/lava/i,'Lava Surge',50],[/light\s*speed/i,'Light Speed',10],[/ice\s*age/i,'Ice Age',0],[/consume/i,'Consume',15],[/preci[a-z]*\s*strike|presicion/i,'Presicion Strike',0],[/punk\s*clash/i,'Punk Clash',50],[/punisher/i,'Punisher',35],[/mantra/i,'Mantra',50],[/shamble/i,'Shamble!',0],[/karyudon/i,'Karyudon',15],[/fulgora/i,'Fulgora',50]];
 /* Burgess: ใส่ท่าให้เสมอ แม้เคยบันทึกค่าการ์ดในหน้าจัดการไว้ */
 function bgFix(){
-  var T=[[/versus[\s_]*burgess/i,[['Rock Throws',60],['Surge Elbow',50]]],[/berserker/i,[['Madness',90],['Overwhelming',25]]],[/world[\s_]*champions?/i,[['World Champions',0]]]];
+  var T=[[/versus[\s_]*burgess/i,[['Rock Throws',60],['Surge Elbow',50]]],[/berserker/i,[['Madness',65],['Overwhelming',25]]],[/world[\s_]*champions?/i,[['World Champions',0]]]];
   var mv=function(l){return l.map(function(x){return {n:x[0],d:x[1]}})};
   deck.skills.forEach(function(c){T.forEach(function(r){if(r[0].test(c.name))c.moves=mv(r[1])})});
   deck.chars.forEach(function(c){if(/burgess/i.test(c.name))c.moves=mv([['โจมตีปกติ',50],['Durable Body',0]])});
@@ -2116,7 +2116,7 @@ function renderDeck(){
   [/rainbow\s*emperor/i,[{n:'Dead Wink',d:0},{n:'Lady Hormone',d:0}]],[/last\s*lady\s*boy/i,[{n:'Rainbow Field',d:0}]],[/lady\s*boy/i,[{n:'Lady Boy Assemble',d:0},{n:'LGBTQ+',d:0}]],[/hand\s*of\s*pain/i,[{n:'Hand of Pain',d:0}]],[/king\s*of\s*pain/i,[{n:'King of Pain',d:0}]],[/nikyu/i,[{n:'Nikyu',d:0},{n:'Time-Skip',d:0}]],[/journey/i,[{n:'K-Pain',d:0},{n:'Family Time',d:0}]],[/healing\s*factor/i,[{n:'Recovery',d:0},{n:'Untouchable',d:0}]],[/counter[\s-]*attack/i,[{n:'Phoenix Force',d:75},{n:'Edge-Counter',d:0}]],[/rebirth/i,[{n:'Rebirth',d:0}]],[/hotarubi/i,[{n:'Cross Fire',d:0},{n:'Shiranui',d:0}]],[/flame\s*flight/i,[{n:'Flame Healer',d:25},{n:'Flame Pillar',d:50}]],[/flame\s*emperor/i,[{n:'Flame Emperor',d:0}]],[/damned\s*punk/i,[{n:'Damned Punk',d:0}]],[/\bassign\b/i,[{n:'Punk Corna Dio',d:50},{n:'Metal Manipulation',d:60}]],[/magnetic\s*arm/i,[{n:'Magnetic Polarity',d:35},{n:'Magnetic Flight',d:5}]],[/five\s*color/i,[{n:'Goshikito',d:0},{n:'Billow White',d:50}]],[/off\s*white/i,[{n:'Break White',d:50},{n:'Billow Black',d:50}]],[/god\s*thread/i,[{n:'God Thread',d:0}]],[/massacre/i,[{n:'Massacre',d:0}]],[/zanshu/i,[{n:'Basher',d:40},{n:'Double tap',d:0}]],[/killer[^\n]*sonic|^\s*sonic\b/i,[{n:'Critical',d:40},{n:'Kamaa Sonic',d:0}]],
   [/sables/i,[{n:'Sandstorm',d:30},{n:'Desert la Spada',d:50}]],[/ground\s*secco/i,[{n:'Dry Season',d:50}]],[/ground\s*death/i,[{n:'Desert Grande',d:100}]],
   [/dead\s*or\s*alive/i,[{n:'Dead or Alive',d:200}]],[/chi\s*o\s*zangeki/i,[{n:'Kokuto Kogetsu',d:40}]],[/kogatana/i,[{n:'Yoru',d:50},{n:'Supreme',d:75}]],
-  [/versus[\s_]*burgess/i,[{n:'Rock Throws',d:60},{n:'Surge Elbow',d:50}]],[/berserker/i,[{n:'Madness',d:90},{n:'Overwhelming',d:25}]],[/world[\s_]*champions?/i,[{n:'World Champions',d:0}]],[/ikoku/i,[{n:'Cognac',d:70},{n:'Napoleon',d:70}]],[/napoleon\s*strike/i,[{n:'Maser Saber',d:50},{n:'Hela\'s Thunderbolt',d:0}]],[/executioner/i,[{n:'One by one',d:0}]],
+  [/versus[\s_]*burgess/i,[{n:'Rock Throws',d:60},{n:'Surge Elbow',d:50}]],[/berserker/i,[{n:'Madness',d:65},{n:'Overwhelming',d:25}]],[/world[\s_]*champions?/i,[{n:'World Champions',d:0}]],[/ikoku/i,[{n:'Cognac',d:70},{n:'Napoleon',d:70}]],[/napoleon\s*strike/i,[{n:'Maser Saber',d:50},{n:'Hela\'s Thunderbolt',d:0}]],[/executioner/i,[{n:'One by one',d:0}]],
   [/amputate/i,[{n:'Amputate',d:0},{n:'Mes (Scalpel)',d:0}]],[/law[^\n]*swap|^\s*swap\s*!?\s*$/i,[{n:'Swap!',d:25},{n:'K-ROOM',d:100}]],[/death\s*room/i,[{n:'Grand Final',d:0}]],[/earth\s*sh[ao]ck/i,[{n:'Earth Shaker',d:0}]],[/gura\s*gura/i,[{n:'Shockwave Smash',d:50}]],[/seismic\s*slam/i,[{n:'Seismic Shockwave',d:40},{n:'Tectonic Disruption',d:40}]],
   [/yasakani/i,[{n:'Yata no Kagami',d:60},{n:'Ama no Murakumo',d:35}]],[/pika\s*pika/i,[{n:'Tensho Kogeki',d:60},{n:'Ama no Murakuma',d:35}]],[/yellow\s*monkey/i,[{n:'Logia Instangibility',d:0}]],[/gravity\s*manip/i,[{n:'Gravity Manipulate',d:0}]],[/jigoku\s*tabi/i,[{n:'Gravity Repulsion',d:30}]],[/zushi\s*zushi/i,[{n:'Gravity Reversal',d:80},{n:'Area Control',d:20}]],[/aramaki/i,[{n:'Wooden Thorns',d:0}]],[/green\s*consumption/i,[{n:'Tree Consumption',d:0}]],[/tree\s*form/i,[{n:'Tranformation',d:0}]],[/shoryu|kaen\s*hakke/i,[{n:'Hakai',d:0}]],[/dragon\s*form/i,[{n:'Boro Breath',d:65},{n:'Kaifu',d:0}]],[/ragnaraku/i,[{n:'Death Destroyer',d:0},{n:'Shuron Hakke',d:0}]],[/king\s*of\s*hell/i,[{n:'Dragon Damnation',d:300},{n:'Rengoku Oni Giri',d:120}]],[/concass/i,[{n:'Boeuf Burst',d:200},{n:'Hell Memories',d:300}]],
   [/radical\s*beam/i,[{n:'General Cannon',d:75}]],[/super/i,[{n:'SUPER!!',d:0},{n:'Repair Station',d:0}]],[/general\s*franky\s*!/i,[{n:'Tank Control',d:0}]],[/three[\s-]*verse/i,[{n:'Aubade Coup Droit',d:0}]],[/res+ur+e?c+t/i,[{n:'Resurrection',d:0}]],[/milky\s*road/i,[{n:'Milky Road',d:0},{n:'Fortune',d:0}]],[/our\s*tempo/i,[{n:'Our Tempo',d:0},{n:'Mirage Tempo',d:30}]],[/god\s*of\s*sacrifice/i,[{n:'Removal',d:0},{n:'Self Remove',d:0}]],[/observer\s*haki/i,[{n:'King of Observer',d:0},{n:'Explode!',d:0}]],[/rage\s*stinger/i,[{n:'Impact Dial',d:100},{n:'Bombadian',d:0}]],[/fi(ah|sh)\s*man\s*special/i,[{n:'Fish Man Karate',d:80},{n:'Jujutsu',d:0}]],[/king\s*of\s*the\s*sea/i,[{n:'Gawara Seiken',d:40}]],[/triump/i,[{n:'One for All',d:0},{n:'Call of the Sea',d:0}]],[/yami\s*yami/i,[{n:'Liberation',d:0}]],[/gura\s*gura/i,[{n:'Shockwave',d:40}]],[/dual\s*power/i,[{n:'Blackhole',d:0},{n:'Earthquake',d:0}]],[/zeus/i,[{n:'Thunder Strike',d:100},{n:'Nami Commander',d:0}]],[/winter\s*curse/i,[{n:'Ice Block',d:0}]],[/ice\s*shock/i,[{n:'Ice Wave',d:0},{n:'Freezing',d:0}]],[/absolute\s*zero/i,[{n:'Absolute Zero',d:0}]],[/end\s*of\s*era/i,[{n:'Donut Strike',d:0},{n:'Peerless Donut',d:20}]],[/v[ao]l?canic\s*body/i,[{n:'Magma Blast',d:70},{n:'Magma Punch',d:100}]],[/magu\s*magu/i,[{n:'Magma Rain',d:50},{n:'Ryusei Kazan',d:0}]]].forEach(function(r){
@@ -3731,8 +3731,8 @@ function resolveCast0(p){
       visibleFoes(foe).forEach(function(i){bgAdd(i,25)});
       c.hp=Math.max(1,c.hp-100);c.bgHeal=150;
     }else{
-      bgAdd(bgT,fx==='bgrock'?60:(fx==='bgelbow'?50:90));
-      if(fx!=='bgelbow'){bgAdd(bgT-1,fx==='bgrock'?30:45);bgAdd(bgT+1,fx==='bgrock'?30:45)}
+      bgAdd(bgT,fx==='bgrock'?60:(fx==='bgelbow'?50:65));
+      if(fx!=='bgelbow'){bgAdd(bgT-1,fx==='bgrock'?30:35);bgAdd(bgT+1,fx==='bgrock'?30:35)}
       if(fx==='bgelbow'&&bgH.length){var se=G.fields[foe][bgT];se.silenced=true;se.noSkill=true}
     }
     if(!bgH.length){msg=pre+' · ไม่มีเป้าหมาย';render()}else applyHits(bgH,pre,side,CAST_LABEL[fx]);
@@ -9566,9 +9566,16 @@ var BOXES=[
 {id:'kaido',name:'Kaido Illustrator Box',img:'kaido_box.png',price:3000,sale:true,until:Date.UTC(2026,11,22,16,59,59,999),pity:{n:300,s:'kaido_illustrator'},tiers:[
  {s:'kaido_illustrator',p:0.005},{s:'jewery_bonney_rare',p:0.01},{s:'katakuri_rare',p:0.01},{s:'dc_1',p:0.015},{s:'ticket_1',p:0.02},
  {s:'scrap_gold_2',p:0.025},{s:'scrap_gold_1',p:0.03},{s:'scrap_silver_2',p:0.035},{s:'scrap_silver_1',p:0.04}]},
+{id:'swordman',name:'Legendary Swordman Box',img:'swordman_box.png',price:5000,sale:true,until:Date.UTC(2026,11,25,16,59,59,999),pity:{n:500,s:'gol_d_roger_mystical'},tiers:[
+ {s:'gol_d_roger_mystical',p:0.0001},{s:'shank_gold_legendary',p:0.0025},{s:'dracule_mihawk_gold_legendary',p:0.0025},{s:'zoro_gold_legendary',p:0.0025},
+ {s:'scrap_gold_2',p:0.035},{s:'scrap_gold_1',p:0.05},{s:'scrap_silver_2',p:0.065},{s:'scrap_silver_1',p:0.08}]},
 {id:'test',name:'Test',img:'zoro_treasure.png',price:2000,noMoney:true,tiers:[
  {s:'luffy_limited1',p:1}]}];
 var SKX={
+  gol_d_roger_mystical:{n:'Gol D. Roger Mystical',c:'#ff4dd8',t:'Mystic',rb:1},
+  shank_gold_legendary:{n:'Shank Gold Legendary',c:'#ffd700',t:'ตำนาน'},
+  dracule_mihawk_gold_legendary:{n:'Dracule Mihawk Gold Legendary',c:'#ffd700',t:'ตำนาน'},
+  zoro_gold_legendary:{n:'Zoro Gold Legendary',c:'#ffd700',t:'ตำนาน'},
  luffy_manga_legendary:{n:'Luffy Manga',c:'#ffd700',t:'ตำนาน'},
  portgas_d_ace_manga_legendary:{n:'Ace Manga',c:'#ffd700',t:'ตำนาน'},
  sabo_manga_legendary:{n:'Sabo Manga',c:'#ffd700',t:'ตำนาน'},
@@ -10618,15 +10625,16 @@ window.addEventListener('cd-skins',function(){try{if(!QM.bg.hidden)drawQuest()}c
    ปรับตัวเลขต่าง ๆ ได้ที่ตัวแปร EV ด้านล่าง
    =================================================================================================== */
 var EV={
- name:'Sanji Legendary Skin',
+ name:'Golden Berries',
  end:Date.UTC(2026,11,26,16,59,59,999), /* สิ้นสุด 26/12/2026 23:59:59 เวลาไทย (UTC+7) */
  endTxt:'26/12/2026',
  need:300,
  gold:{id:'ev_gold',name:'Gold Scraps',file:'gold_pale.png',color:'#ffd34d'},
  silver:{id:'ev_silver',name:'Silver Scraps',file:'silver_pale.png',color:'#cfd8e3'},
- rw:[
-  {id:'sanji_legendary',name:'Sanji Legendary',cur:'gold',c:'#ffd700',t:'Legendary'},
-  {id:'nico_robin_rare',name:'Nico Robin Rare',cur:'silver',c:'#4b8bff',t:'Rare'}],
+ /* แลกชิ้นส่วนเป็นเบรี (แลกซ้ำได้จนจบกิจกรรม) */
+ ex:[{cur:'gold',need:100,beri:300000},{cur:'silver',need:100,beri:50000}],
+ rw:[],
+ old:['sanji_legendary','nico_robin_rare'], /* สกินกิจกรรมเดิม: ยังกันไม่ให้หลุดไปเป็นรางวัลสุ่มภารกิจ */
  /* [จำนวนชิ้น, โอกาส] — แต่ละบรรทัดสุ่มแยกกัน และ Gold / Silver ดรอปพร้อมกันได้ */
  game:{gold:[[1,.40],[2,.20],[3,.05]],silver:[[1,.80],[2,.40],[3,.10]]},
  food:{gold:[[1,.30],[2,.10]],silver:[[1,.60],[2,.25],[3,.05]]},
@@ -10643,12 +10651,12 @@ var evData0=data;data=function(r){var o=evData0(r);r=r||{};o.fd=Math.max(0,Math.
 var evMerge0=merge;merge=function(loc,base,rem){var o=evMerge0(loc,base,rem);o.fd=Math.max(o.fd||0,(loc&&loc.fd)||0);return o};
 
 /* ---- กันไม่ให้สกินอีเวนต์หลุดไปเป็นรางวัลสุ่มของภารกิจรายวัน + ข้อความล็อก ---- */
-var evRes0=reservedStem;reservedStem=function(st){return evRes0(st)||EV.rw.some(function(r){return skStemOfFile(r.id+'.png')===st})};
+var evRes0=reservedStem;reservedStem=function(st){return evRes0(st)||EV.old.some(function(id){return skStemOfFile(id+'.png')===st})};
 var evSM0=drawSkinModal;drawSkinModal=function(){
  evSM0();if(!skCur)return;
  var list=skFor(skCur),btns=skPanel.querySelectorAll('.skOpt');
  list.forEach(function(k,i){var b=btns[i+1],st=skStemOfFile(k.file);
-  if(b&&!skinOk(invName,k.file)&&EV.rw.some(function(r){return skStemOfFile(r.id+'.png')===st})){var s=b.querySelector('small');if(s)s.textContent='🔒 แลกได้จากอีเวนต์ '+EV.name}});
+  if(b&&!skinOk(invName,k.file)&&EV.old.some(function(id){return skStemOfFile(id+'.png')===st})){var s=b.querySelector('small');if(s)s.textContent='🔒 กิจกรรมแลกสกินนี้จบแล้ว'}});
 };
 
 /* ---- รูป ---- */
@@ -10829,25 +10837,19 @@ var evEl={},evSigV='';
 function evSig(n){
  if(!n)return 'x'+evOn();
  var st=fdState(n);
- return canon([scN(n,'gold'),scN(n,'silver'),EV.rw.map(function(r){return evHas(n,r)}),st.k,st.start,evOn(),SKN.list.length]);
+ return canon([scN(n,'gold'),scN(n,'silver'),st.k,st.start,evOn()]);
 }
 function redeem(n,r){
- if(!online())return;
- Q=load();
- if(!evOn()){toast('อีเวนต์สิ้นสุดแล้ว','ไม่สามารถแลกรางวัลได้');return}
- if(evHas(n,r))return;
- if(scN(n,r.cur)<EV.need){toast('ชิ้นส่วนยังไม่ครบ',EV[r.cur].name+' '+scN(n,r.cur)+' / '+EV.need);return}
- scAdd(n,r.cur,-EV.need);skMapOf(rec(n))[r.id]=1;
- note(n,'แลกรางวัลอีเวนต์: '+r.name+' (-'+EV.need+' '+EV[r.cur].name+')');store();
- try{window.dispatchEvent(new Event('cd-skins'))}catch(e){}
- var ov=E('div','rlBg');
- ov.appendChild(E('b','','🎉 แลกสำเร็จ!'));
- var im=skinImg(r.id,'shImg');im.style.width='170px';im.style.height='220px';ov.appendChild(im);
- ov.appendChild(E('b','',r.name));
- ov.appendChild(E('span','','สกินนี้อยู่ในรายการสกินของตัวละครแล้ว — เลือกสวมได้ที่โปรไฟล์ › สกิน'));
- ov.appendChild(btn('qsBtn go','ตกลง',function(){ov.remove()}));
- document.body.appendChild(ov);
- drawEvent();evBadge();
+  if(!online())return;
+  Q=load();
+  if(!evOn()){toast('อีเวนต์สิ้นสุดแล้ว','ไม่สามารถแลกรางวัลได้');return}
+  if(scN(n,r.cur)<r.need){toast('ชิ้นส่วนยังไม่ครบ',EV[r.cur].name+' '+scN(n,r.cur)+' / '+r.need);return}
+  /* คำขึ้นต้น "รางวัลภารกิจ" ทำให้บันทึกรายจ่ายไม่แสดงรายการซ้ำ */
+  if(!window.cdCoins||!window.cdCoins.add(n,r.beri,'รางวัลภารกิจ '+EV.name))return;
+  scAdd(n,r.cur,-r.need);
+  note(n,EV.name+': '+r.need+' '+EV[r.cur].name+' → +'+num(r.beri)+' เบรี');store();
+  toast('🎉 แลกสำเร็จ','+'+num(r.beri)+' เบรี');
+  drawEvent();evBadge();
 }
 var evDraw0=drawEvent;
 drawEvent=function(){
@@ -10871,22 +10873,23 @@ drawEvent=function(){
   var t=E('div','');t.appendChild(E('small','',EV[k].name));t.appendChild(E('b','',n?String(scN(n,k)):'–'));c.appendChild(t);cur.appendChild(c);
  });
  bx.appendChild(cur);
- /* รางวัล */
- bx.appendChild(E('div','qkSec','รางวัล'));
- EV.rw.forEach(function(r){
-  var have=n?scN(n,r.cur):0,own=evHas(n,r),ok=!!n&&!own&&evOn()&&have>=EV.need;
-  var row=E('div','evRw'+(ok?' ok':'')+(own?' own':''));
-  row.appendChild(skinImg(r.id,'evSk'));
-  var inf=E('div','evInfo'),nm=E('b','',r.name),tg=E('span','evTag',r.t);tg.style.background=r.c;nm.appendChild(tg);inf.appendChild(nm);
-  var cost=E('div','evCost');cost.appendChild(E('span','','แลกด้วย '+EV.need+' ×'));cost.appendChild(scrapImg(r.cur));inf.appendChild(cost);
-  var bar=E('div','evBar'),fi=document.createElement('i');fi.style.width=Math.min(100,Math.round((own?EV.need:have)*100/EV.need))+'%';bar.appendChild(fi);inf.appendChild(bar);
-  inf.appendChild(E('small','',(own?EV.need:Math.min(have,EV.need))+' / '+EV.need));
-  var b=E('button','qsBtn'+(ok?' go':''),own?'ได้รับแล้ว':(ok?'แลก':'🔒'));b.type='button';b.disabled=!ok;b.style.width='100%';
+ /* แลกเบรี */
+ bx.appendChild(E('div','qkSec','แลกเป็นเบรี'));
+ EV.ex.forEach(function(r){
+  var have=n?scN(n,r.cur):0,ok=!!n&&evOn()&&have>=r.need;
+  var row=E('div','evRw'+(ok?' ok':''));
+  row.appendChild(scrapImg(r.cur,'evSk'));
+  var inf=E('div','evInfo');inf.appendChild(E('b','',num(r.beri)+' เบรี'));
+  var cost=E('div','evCost');cost.appendChild(E('span','','ใช้ '+EV[r.cur].name+' '+r.need+' อัน'));inf.appendChild(cost);
+  var bar=E('div','evBar'),fi=document.createElement('i');fi.style.width=Math.min(100,Math.floor(have*100/r.need))+'%';bar.appendChild(fi);inf.appendChild(bar);
+  inf.appendChild(E('small','','มี '+have+' / '+r.need));
+  var b=E('button','qsBtn'+(ok?' go':''),ok?'แลก':'🔒');b.type='button';b.disabled=!ok;b.style.width='100%';
   b.addEventListener('click',function(){redeem(n,r)});inf.appendChild(b);
   row.appendChild(inf);bx.appendChild(row);
  });
  evTickUi();
 };
+
 function evTickUi(){
  var n=me();
  if(evEl.cd){var ms=EV.end-Date.now();evEl.cd.textContent=ms>0?'เหลือ '+Math.floor(ms/DAY)+' วัน '+hms(ms%DAY):'สิ้นสุดแล้ว'}
@@ -10904,7 +10907,7 @@ function scrapPop(n,k){
  ov.appendChild(E('b','',EV[k].name));
  var im=scrapImg(k,'shImg');ov.appendChild(im);
  ov.appendChild(E('span','sub','มี '+scN(n,k)+' ชิ้น'));
- ov.appendChild(E('span','sub','ไอเทมอีเวนต์ '+EV.name+' · ใช้แลกสกินได้ถึง '+EV.endTxt));
+ ov.appendChild(E('span','sub','ไอเทมอีเวนต์ '+EV.name+' · ใช้แลกเบรีได้ถึง '+EV.endTxt));
  ov.appendChild(btn('qsBtn go','ไปที่อีเวนต์',function(){ov.remove();drawEvent();EM.bg.hidden=false}));
  ov.appendChild(btn('qsBtn','กลับ',function(){ov.remove()}));
  document.body.appendChild(ov);
@@ -11369,6 +11372,7 @@ function openSlotGame(n){
   var pg=document.createElement('div');pg.id='slPage';
   var fr=document.createElement('iframe');fr.title='One Piece Casino';
   var alive=true,dropped=false,poll=0,msg=null,t0=0;
+  var ld=E('div','slMsg','กำลังโหลดเกมสล็อต…');ld.appendChild(btn('qsBtn','กลับ',close));
   function rc(){Q=load();return rec(n)}
   function quota(){var i=mgInfo(n,'ms');return {tries:i.tries,next:i.next,full:i.full,max:MG_MAX}}
   function close(){
@@ -11400,6 +11404,7 @@ function openSlotGame(n){
   function linked(){try{return !!fr.contentWindow.__slotWallet()}catch(e){return false}}
   function fail(why){
     if(!alive||msg)return;
+    ld.remove();
     msg=E('div','slMsg');msg.appendChild(E('div','','โหลดเกมสล็อตไม่สำเร็จ'));
     msg.appendChild(E('div','sub',why));
     msg.appendChild(btn('qsBtn go','ลองใหม่',load2));msg.appendChild(btn('qsBtn','กลับ',close));
@@ -11408,10 +11413,11 @@ function openSlotGame(n){
   function load2(){
     if(msg){msg.remove();msg=null}
     t0=Date.now();clearInterval(poll);
+    pg.appendChild(ld);
     fr.src=SL_FILE;
     poll=setInterval(function(){
       if(!alive){clearInterval(poll);return}
-      if(ready()){clearInterval(poll);if(msg){msg.remove();msg=null}if(!linked())fail('เชื่อมกระเป๋าเบรี/ตั๋วกับเกมไม่สำเร็จ ต้องเปิดเว็บผ่านเซิร์ฟเวอร์เดียวกับไฟล์ '+SL_FILE);return}
+      if(ready()){clearInterval(poll);ld.remove();if(msg){msg.remove();msg=null}if(!linked())fail('เชื่อมกระเป๋าเบรี/ตั๋วกับเกมไม่สำเร็จ ต้องเปิดเว็บผ่านเซิร์ฟเวอร์เดียวกับไฟล์ '+SL_FILE);return}
       if(!msg&&Date.now()-t0>30000)fail('ไม่พบไฟล์ '+SL_FILE+' หรืออินเทอร์เน็ตช้าเกินไป · ตรวจว่าอัปโหลดไว้โฟลเดอร์เดียวกับ index.html แล้ว');
     },300);
   }
@@ -13208,7 +13214,7 @@ function evBadge(){
  var n=me(),c=0;
  if(n&&evOn()){
   if(qReady&&fdState(n).k>0)c++;
-  EV.rw.forEach(function(r){if(!evHas(n,r)&&scN(n,r.cur)>=EV.need)c++});
+  EV.ex.forEach(function(r){if(scN(n,r.cur)>=r.need)c++});
  }
  evBd.hidden=!c;evBd.textContent=String(c);
 }
