@@ -1669,9 +1669,9 @@ CAST_LABEL.kamusari='ศัตรูทุกตัว 150 ดาเมจ · �
 CAST_LABEL.swordace='เลือกศัตรู 3 ตัว โดน 50 · ผู้ใช้ Invisible (3 เทิร์นรวมเทิร์นที่ใช้)';CAST_SHORT.swordace='50 ×3 + Invisible';
 CAST_LABEL.voat='สุ่มการ์ดกลาง 1 ใบ · เลือกเพื่อน 3 ตัว โจมตีปกติ +20 จนจบเทิร์น';CAST_SHORT.voat='การ์ดกลาง + ATK 20';
 CAST_LABEL.bgrock='ศัตรู 1 ตัวโดน 60 · ตัวติดกันโดน 30';CAST_SHORT.bgrock='60 + ข้าง 30';
-CAST_LABEL.bgelbow='ศัตรู 1 ตัวโดน 50 · เทิร์นถัดไปศัตรูใช้การ์ดสกิลไม่ได้';CAST_SHORT.bgelbow='50 · ล็อกการ์ดศัตรู';
+CAST_LABEL.bgelbow='ศัตรู 1 ตัวโดน 50 และใช้สกิลตัวละคร/การ์ดสกิลไม่ได้ในเทิร์นถัดไป';CAST_SHORT.bgelbow='50 · ห้ามใช้สกิล';
 CAST_LABEL.bgmad='ศัตรูด้านหน้าโดน 90 · ตัวติดกันโดน 45 และใช้สกิลตัวละครไม่ได้ในเทิร์นถัดไป';CAST_SHORT.bgmad='หน้า 90 ข้าง 45';
-CAST_LABEL.bgover='ศัตรูทั้งหมดโดน 25 · เสีย 100 HP แล้วได้ 200 HP เทิร์นถัดไปของเรา';CAST_SHORT.bgover='25 ทั้งหมด';
+CAST_LABEL.bgover='ศัตรูทั้งหมดโดน 25 · เสีย 100 HP แล้วได้ 150 HP เทิร์นถัดไปของเรา';CAST_SHORT.bgover='25 ทั้งหมด';
 CAST_LABEL.bgworld='พลังโจมตี +30 ถาวร · ไม่รับผลการ์ดกลางของศัตรู';CAST_SHORT.bgworld='ATK +30';
 CAST_LABEL.kpirates='ทั้งทีมโจมตีปกติ +5 ถาวร และ Invisible ในเทิร์นถัดไปของศัตรู';CAST_SHORT.kpirates='ทีม ATK +5 + ล่องหน';
 CAST_LABEL.shaki='ศัตรูทั้งหมดโจมตีไม่ได้ในเทิร์นถัดไปของศัตรู';CAST_SHORT.shaki='ศัตรูห้ามโจมตี';
@@ -2192,7 +2192,7 @@ CAST_LABEL.aging='เลือกศัตรู 1 ตัว · ดาเมจ 
 CAST_SHORT.zrush='ชุบจากสุสาน 1 เทิร์น';CAST_SHORT.sclash='HP −100 ชั่วคราว';CAST_SHORT.scontrol='ตีซ้าย-ขวา';CAST_SHORT.bheal='ดูดตาม ATK';CAST_SHORT.ymine='ชุบ 350 HP';
 /* พลังโจมตีของตัวละคร = ดาเมจสูงสุดของท่าโจมตี + โบนัสถาวร/ชั่วคราวของโจมตีปกติ */
 function atkPower(z){
-  if(!z)return 0;var m=0;
+  if(!z||tsarName(z))return 0;var m=0;
   (z.moves||[]).forEach(function(mv){if(mv.d>0||/^(\d)/.test(String(mv.n)))m=Math.max(m,mdmg(z,mv))});
   m+=(z.oboAtk||0)+(z.nemAtk||0)+(z.hpB||0)+(z.ryB||0);
   if(z.tsM>1)m*=z.tsM;
@@ -3407,7 +3407,7 @@ function slotEl(side,i){return document.querySelector('#field-'+side+' .slot[dat
 function floatGood(side,idx,text){var s=slotEl(side,idx);if(!s)return;if(text==='ชุบ!')vpillar(vpos(side,idx),'#fff3a0');else if(/^\+/.test(text))vrise(vpos(side,idx),'#6bff9c',10);var f=document.createElement('span');f.className='float good';f.textContent=text;s.appendChild(f);f.addEventListener('animationend',function(){f.remove()})}
 function visibleFoes(side){var o=[];G.fields[side].forEach(function(c,i){if(c&&!c.dying&&!c.hidden&&!isUntar(c))o.push(i)});return o}
 function hasMate(side,i){return visibleFoes(side).some(function(j){return j!==i})}
-function xMoves(x){return (x.moves&&x.moves.length)?x.moves:[{n:'โจมตีปกติ',d:BASIC_DMG}]}
+function xMoves(x){if(x&&tsarName(x))return [{n:'Tsar Bomba',d:0}];return (x.moves&&x.moves.length)?x.moves:[{n:'โจมตีปกติ',d:BASIC_DMG}]}
 function castEligible(p){
   var out=[],sp=CASTS[p.fx],cc=G.fields[p.side][p.si];
   G.fields[p.psid].forEach(function(c,i){
@@ -3729,11 +3729,11 @@ function resolveCast0(p){
     var bgAdd=function(i,d){var z=G.fields[foe][i];if(z&&alive(z)&&!z.holeUntil&&!z.gone&&!blockReason(c,foe,i,VIA)){bgH.push({ts:foe,ti:i,dmg:d,via:VIA});if(fx==='bgmad'&&i!==bgT)z.noSkill=true}};
     if(fx==='bgover'){
       visibleFoes(foe).forEach(function(i){bgAdd(i,25)});
-      c.hp=Math.max(1,c.hp-100);c.bgHeal=200;
+      c.hp=Math.max(1,c.hp-100);c.bgHeal=150;
     }else{
       bgAdd(bgT,fx==='bgrock'?60:(fx==='bgelbow'?50:90));
       if(fx!=='bgelbow'){bgAdd(bgT-1,fx==='bgrock'?30:45);bgAdd(bgT+1,fx==='bgrock'?30:45)}
-      if(fx==='bgelbow'){G.bgLock=G.bgLock||{};G.bgLock[foe]=1}
+      if(fx==='bgelbow'&&bgH.length){var se=G.fields[foe][bgT];se.silenced=true;se.noSkill=true}
     }
     if(!bgH.length){msg=pre+' · ไม่มีเป้าหมาย';render()}else applyHits(bgH,pre,side,CAST_LABEL[fx]);
   }else if(fx==='bgworld'){
@@ -4920,7 +4920,7 @@ function aiVal(t,base,via,instant){
 }
 function aiFoes(c,via){return visibleFoes(AI_F).filter(function(j){return !blockReason(c,AI_F,j,via)})}
 function aiCanAct(i){var c=G.fields[AI_S][i];return !!c&&!c.dying&&!c.gone&&(!c.attacked||c.xAtk>0)&&!c.frozen&&!c.locked&&!c.charge}
-function aiCanNormal(i){return G.peace!==AI_S&&aiCanAct(i)&&!G.fields[AI_S][i].noBasic&&!unarmed(AI_S,i)&&(G.attacks<maxAtk()||tempoFree(G.fields[AI_S][i]))}
+function aiCanNormal(i){return !(G.fields[AI_S][i]&&tsarName(G.fields[AI_S][i]))&&G.peace!==AI_S&&aiCanAct(i)&&!G.fields[AI_S][i].noBasic&&!unarmed(AI_S,i)&&(G.attacks<maxAtk()||tempoFree(G.fields[AI_S][i]))}
 function aiBestNormal(c,i){
   if(!aiCanNormal(i))return 0;
   var best=0;
@@ -5385,6 +5385,7 @@ function attack(side,from,to,mv,to2){
   var use=a.charge||mv||{n:'โจมตีปกติ',d:BASIC_DMG},fx=use.fx||'',fromCard=!!a.charge&&!a.charge.own,via=fromCard?'card':(fx?'skill':'normal');
   if(blockReason(a,foe,to,via))return;
   if(via==='normal'&&unarmed(side,from))return;
+  if(tsarName(a))return;
   if(maserHit(side,from))return;
   if(fx==='multi2'&&to2===undefined){
     var others=[];
