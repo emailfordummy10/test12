@@ -1423,6 +1423,8 @@ var EXEC_HP=100;
 function fxOf(n){
   var rawN=String(n);if(/30[\s,._]*0{3}[\s,._]*0{3}\s*volt/i.test(rawN))return 'volt30';if(/60[\s,._]*0{3}[\s,._]*0{3}\s*volt/i.test(rawN))return 'volt60';
   n=String(n).toLowerCase().replace(/[^a-z]/g,'');
+  if(n==='durablebody')return 'passive';
+  var bgf={rockthrows:'bgrock',surgeelbow:'bgelbow',madness:'bgmad',overwhelming:'bgover',worldchampions:'bgworld'}[n];if(bgf)return bgf;
   /* Gol D Roger */
   if(n==='phenomenal'||n==='invisible')return 'passive';
   if(n==='shadowsword')return 'shsword';
@@ -1666,6 +1668,11 @@ var CAST_SHORT={hofp:'ลบดีบัฟ → ATK +5/อัน',hpump:'กั�
 CAST_LABEL.kamusari='ศัตรูทุกตัว 150 ดาเมจ · โอกาส 50% Critical ×2 (สุ่มแยกทุกตัว)';CAST_SHORT.kamusari='150 ทั้งหมด · Crit 50%';
 CAST_LABEL.swordace='เลือกศัตรู 3 ตัว โดน 50 · ผู้ใช้ Invisible (3 เทิร์นรวมเทิร์นที่ใช้)';CAST_SHORT.swordace='50 ×3 + Invisible';
 CAST_LABEL.voat='สุ่มการ์ดกลาง 1 ใบ · เลือกเพื่อน 3 ตัว โจมตีปกติ +20 จนจบเทิร์น';CAST_SHORT.voat='การ์ดกลาง + ATK 20';
+CAST_LABEL.bgrock='ศัตรู 1 ตัวโดน 60 · ตัวติดกันโดน 30';CAST_SHORT.bgrock='60 + ข้าง 30';
+CAST_LABEL.bgelbow='ศัตรู 1 ตัวโดน 50 · เทิร์นถัดไปศัตรูใช้การ์ดสกิลไม่ได้';CAST_SHORT.bgelbow='50 · ล็อกการ์ดศัตรู';
+CAST_LABEL.bgmad='ศัตรูด้านหน้าโดน 90 · ตัวติดกันโดน 45 และใช้สกิลตัวละครไม่ได้ในเทิร์นถัดไป';CAST_SHORT.bgmad='หน้า 90 ข้าง 45';
+CAST_LABEL.bgover='ศัตรูทั้งหมดโดน 25 · เสีย 100 HP แล้วได้ 200 HP เทิร์นถัดไปของเรา';CAST_SHORT.bgover='25 ทั้งหมด';
+CAST_LABEL.bgworld='พลังโจมตี +30 ถาวร · ไม่รับผลการ์ดกลางของศัตรู';CAST_SHORT.bgworld='ATK +30';
 CAST_LABEL.kpirates='ทั้งทีมโจมตีปกติ +5 ถาวร และ Invisible ในเทิร์นถัดไปของศัตรู';CAST_SHORT.kpirates='ทีม ATK +5 + ล่องหน';
 CAST_LABEL.shaki='ศัตรูทั้งหมดโจมตีไม่ได้ในเทิร์นถัดไปของศัตรู';CAST_SHORT.shaki='ศัตรูห้ามโจมตี';
 CAST_LABEL.dhunt='ทำดาเมจ 50 ใส่ศัตรูทุกตัวที่ติด Debuff';
@@ -1863,6 +1870,9 @@ var KID_CARDS=['magnetic arm','assign','damned punk'];
 function nameMatch(a,b){
   var x=baseName(a),y=baseName(b);
   if(!x||!y)return false;
+  var BG=/(^| )(versus burgess|berserker|world champions?)( |$)/;
+  if(BG.test(x))return /burgess/.test(y)||x===y;
+  if(BG.test(y))return /burgess/.test(x)||x===y;
   var RC=/kamusari|wazamono|king of pirates?/,RG=/(^| )roger( |$)/,SC=/injustice|manipulate|inochi/,SG=/(^| )shiryu( |$)/;
   if(SC.test(x))return SG.test(y)||x===y;
   if(SC.test(y))return SG.test(x)||x===y;
@@ -2094,12 +2104,19 @@ function fillSkills(root){
   });
 }
 var AUTO_MOVES=[[/cooker/i,'Cooker',25],[/tatsumaki/i,'Tatsumaki',25],[/smoke/i,'Smoke Star',0],[/doc[a-z]*\s*stage|stage/i,'Docter Stage',50],[/uchimizu/i,'Uchimizu',0],[/franky/i,'General Franky',0],[/cold\s*soul/i,'Cold Soul',10],[/thunder\s*tempo/i,'Thunder Tempo',10],[/clutch/i,'Clutch',0],[/lava/i,'Lava Surge',50],[/light\s*speed/i,'Light Speed',10],[/ice\s*age/i,'Ice Age',0],[/consume/i,'Consume',15],[/preci[a-z]*\s*strike|presicion/i,'Presicion Strike',0],[/punk\s*clash/i,'Punk Clash',50],[/punisher/i,'Punisher',35],[/mantra/i,'Mantra',50],[/shamble/i,'Shamble!',0],[/karyudon/i,'Karyudon',15],[/fulgora/i,'Fulgora',50]];
+/* Burgess: ใส่ท่าให้เสมอ แม้เคยบันทึกค่าการ์ดในหน้าจัดการไว้ */
+function bgFix(){
+  var T=[[/versus[\s_]*burgess/i,[['Rock Throws',60],['Surge Elbow',50]]],[/berserker/i,[['Madness',90],['Overwhelming',25]]],[/world[\s_]*champions?/i,[['World Champions',0]]]];
+  var mv=function(l){return l.map(function(x){return {n:x[0],d:x[1]}})};
+  deck.skills.forEach(function(c){T.forEach(function(r){if(r[0].test(c.name))c.moves=mv(r[1])})});
+  deck.chars.forEach(function(c){if(/burgess/i.test(c.name))c.moves=mv([['โจมตีปกติ',50],['Durable Body',0]])});
+}
 function renderDeck(){
   [[/graveyard/i,[{n:'Zombie Rush',d:0},{n:'Shadow Clash',d:0}]],[/thriller\s*bark/i,[{n:'Shadow Control',d:0},{n:'Blood Healer',d:0}]],[/kage\s*kage/i,[{n:'You\'re Mine!',d:0}]],[/goat\s*of\s*sengoku/i,[{n:'Delete it',d:0},{n:'Craker eater',d:0}]],[/buddha\s*shock/i,[{n:'Buddha Shock wave!',d:35}]],[/buddha\s*bless/i,[{n:'Buddha Bless!',d:0}]],[/sango/i,[{n:'Kari',d:35},{n:'Raigo',d:50}]],[/vortex/i,[{n:'30,000,000 Volt',d:0},{n:'60,000,000 Volt',d:0}]],[/amaru/i,[{n:'Chaos Lightning',d:0}]],[/omori/i,[{n:'Omori Karyudon',d:0}]],[/flame\s*protector/i,[{n:'Clear Lance',d:30},{n:'Bird Dance',d:0}]],[/flaming\s*sword/i,[{n:'Flaming Sword',d:50},{n:'Wing Blade',d:10}]],[/nikk?a[\s-]*like/i,[{n:'Nika',d:0},{n:'Rewind',d:0}]],[/time[\s-]*lapse/i,[{n:'Time Lapse',d:0}]],[/where\s*i\s*am/i,[{n:'NDE',d:15},{n:'Big Fist Smash',d:0}]],[/mochi\s*ginchaku/i,[{n:'Mochi Anemone',d:30}]],[/awakening/i,[{n:'Mochi Transformation',d:0},{n:'Evolution',d:0}]],[/final\s*destination/i,[{n:'Final Destination',d:0}]],
   [/rainbow\s*emperor/i,[{n:'Dead Wink',d:0},{n:'Lady Hormone',d:0}]],[/last\s*lady\s*boy/i,[{n:'Rainbow Field',d:0}]],[/lady\s*boy/i,[{n:'Lady Boy Assemble',d:0},{n:'LGBTQ+',d:0}]],[/hand\s*of\s*pain/i,[{n:'Hand of Pain',d:0}]],[/king\s*of\s*pain/i,[{n:'King of Pain',d:0}]],[/nikyu/i,[{n:'Nikyu',d:0},{n:'Time-Skip',d:0}]],[/journey/i,[{n:'K-Pain',d:0},{n:'Family Time',d:0}]],[/healing\s*factor/i,[{n:'Recovery',d:0},{n:'Untouchable',d:0}]],[/counter[\s-]*attack/i,[{n:'Phoenix Force',d:75},{n:'Edge-Counter',d:0}]],[/rebirth/i,[{n:'Rebirth',d:0}]],[/hotarubi/i,[{n:'Cross Fire',d:0},{n:'Shiranui',d:0}]],[/flame\s*flight/i,[{n:'Flame Healer',d:25},{n:'Flame Pillar',d:50}]],[/flame\s*emperor/i,[{n:'Flame Emperor',d:0}]],[/damned\s*punk/i,[{n:'Damned Punk',d:0}]],[/\bassign\b/i,[{n:'Punk Corna Dio',d:50},{n:'Metal Manipulation',d:60}]],[/magnetic\s*arm/i,[{n:'Magnetic Polarity',d:35},{n:'Magnetic Flight',d:5}]],[/five\s*color/i,[{n:'Goshikito',d:0},{n:'Billow White',d:50}]],[/off\s*white/i,[{n:'Break White',d:50},{n:'Billow Black',d:50}]],[/god\s*thread/i,[{n:'God Thread',d:0}]],[/massacre/i,[{n:'Massacre',d:0}]],[/zanshu/i,[{n:'Basher',d:40},{n:'Double tap',d:0}]],[/killer[^\n]*sonic|^\s*sonic\b/i,[{n:'Critical',d:40},{n:'Kamaa Sonic',d:0}]],
   [/sables/i,[{n:'Sandstorm',d:30},{n:'Desert la Spada',d:50}]],[/ground\s*secco/i,[{n:'Dry Season',d:50}]],[/ground\s*death/i,[{n:'Desert Grande',d:100}]],
   [/dead\s*or\s*alive/i,[{n:'Dead or Alive',d:200}]],[/chi\s*o\s*zangeki/i,[{n:'Kokuto Kogetsu',d:40}]],[/kogatana/i,[{n:'Yoru',d:50},{n:'Supreme',d:75}]],
-  [/ikoku/i,[{n:'Cognac',d:70},{n:'Napoleon',d:70}]],[/napoleon\s*strike/i,[{n:'Maser Saber',d:50},{n:'Hela\'s Thunderbolt',d:0}]],[/executioner/i,[{n:'One by one',d:0}]],
+  [/versus[\s_]*burgess/i,[{n:'Rock Throws',d:60},{n:'Surge Elbow',d:50}]],[/berserker/i,[{n:'Madness',d:90},{n:'Overwhelming',d:25}]],[/world[\s_]*champions?/i,[{n:'World Champions',d:0}]],[/ikoku/i,[{n:'Cognac',d:70},{n:'Napoleon',d:70}]],[/napoleon\s*strike/i,[{n:'Maser Saber',d:50},{n:'Hela\'s Thunderbolt',d:0}]],[/executioner/i,[{n:'One by one',d:0}]],
   [/amputate/i,[{n:'Amputate',d:0},{n:'Mes (Scalpel)',d:0}]],[/law[^\n]*swap|^\s*swap\s*!?\s*$/i,[{n:'Swap!',d:25},{n:'K-ROOM',d:100}]],[/death\s*room/i,[{n:'Grand Final',d:0}]],[/earth\s*sh[ao]ck/i,[{n:'Earth Shaker',d:0}]],[/gura\s*gura/i,[{n:'Shockwave Smash',d:50}]],[/seismic\s*slam/i,[{n:'Seismic Shockwave',d:40},{n:'Tectonic Disruption',d:40}]],
   [/yasakani/i,[{n:'Yata no Kagami',d:60},{n:'Ama no Murakumo',d:35}]],[/pika\s*pika/i,[{n:'Tensho Kogeki',d:60},{n:'Ama no Murakuma',d:35}]],[/yellow\s*monkey/i,[{n:'Logia Instangibility',d:0}]],[/gravity\s*manip/i,[{n:'Gravity Manipulate',d:0}]],[/jigoku\s*tabi/i,[{n:'Gravity Repulsion',d:30}]],[/zushi\s*zushi/i,[{n:'Gravity Reversal',d:80},{n:'Area Control',d:20}]],[/aramaki/i,[{n:'Wooden Thorns',d:0}]],[/green\s*consumption/i,[{n:'Tree Consumption',d:0}]],[/tree\s*form/i,[{n:'Tranformation',d:0}]],[/shoryu|kaen\s*hakke/i,[{n:'Hakai',d:0}]],[/dragon\s*form/i,[{n:'Boro Breath',d:65},{n:'Kaifu',d:0}]],[/ragnaraku/i,[{n:'Death Destroyer',d:0},{n:'Shuron Hakke',d:0}]],[/king\s*of\s*hell/i,[{n:'Dragon Damnation',d:300},{n:'Rengoku Oni Giri',d:120}]],[/concass/i,[{n:'Boeuf Burst',d:200},{n:'Hell Memories',d:300}]],
   [/radical\s*beam/i,[{n:'General Cannon',d:75}]],[/super/i,[{n:'SUPER!!',d:0},{n:'Repair Station',d:0}]],[/general\s*franky\s*!/i,[{n:'Tank Control',d:0}]],[/three[\s-]*verse/i,[{n:'Aubade Coup Droit',d:0}]],[/res+ur+e?c+t/i,[{n:'Resurrection',d:0}]],[/milky\s*road/i,[{n:'Milky Road',d:0},{n:'Fortune',d:0}]],[/our\s*tempo/i,[{n:'Our Tempo',d:0},{n:'Mirage Tempo',d:30}]],[/god\s*of\s*sacrifice/i,[{n:'Removal',d:0},{n:'Self Remove',d:0}]],[/observer\s*haki/i,[{n:'King of Observer',d:0},{n:'Explode!',d:0}]],[/rage\s*stinger/i,[{n:'Impact Dial',d:100},{n:'Bombadian',d:0}]],[/fi(ah|sh)\s*man\s*special/i,[{n:'Fish Man Karate',d:80},{n:'Jujutsu',d:0}]],[/king\s*of\s*the\s*sea/i,[{n:'Gawara Seiken',d:40}]],[/triump/i,[{n:'One for All',d:0},{n:'Call of the Sea',d:0}]],[/yami\s*yami/i,[{n:'Liberation',d:0}]],[/gura\s*gura/i,[{n:'Shockwave',d:40}]],[/dual\s*power/i,[{n:'Blackhole',d:0},{n:'Earthquake',d:0}]],[/zeus/i,[{n:'Thunder Strike',d:100},{n:'Nami Commander',d:0}]],[/winter\s*curse/i,[{n:'Ice Block',d:0}]],[/ice\s*shock/i,[{n:'Ice Wave',d:0},{n:'Freezing',d:0}]],[/absolute\s*zero/i,[{n:'Absolute Zero',d:0}]],[/end\s*of\s*era/i,[{n:'Donut Strike',d:0},{n:'Peerless Donut',d:20}]],[/v[ao]l?canic\s*body/i,[{n:'Magma Blast',d:70},{n:'Magma Punch',d:100}]],[/magu\s*magu/i,[{n:'Magma Rain',d:50},{n:'Ryusei Kazan',d:0}]]].forEach(function(r){
@@ -2108,6 +2125,7 @@ function renderDeck(){
       r[1].forEach(function(m,i){c.moves[i]={n:m.n,d:m.d}});
     });
   });
+  bgFix();
   deck.skills.forEach(function(c){
     if(c.sample||metaHas('skills',c)||!c.moves||c.moves[0].n!=='สกิล 1')return;
     for(var i=0;i<AUTO_MOVES.length;i++){if(AUTO_MOVES[i][0].test(c.name)){c.moves[0]={n:AUTO_MOVES[i][1],d:AUTO_MOVES[i][2]};break}}
@@ -2350,7 +2368,16 @@ function nReviveRun(side,apply){
   if(apply)G.dots=(G.dots||[]).filter(function(d){return !(d.ts===side&&d.ss!==side&&!d.kill&&d.fx!=='bomb'&&d.fx!=='omori')});
   return apply?{n:n,hit:hit}:n;
 }
+/* World Champions: คืนสภาพตัวที่ไม่รับผลการ์ดกลาง */
 function resolveNeutral(p){
+  var keep=[];G.fields.p1.concat(G.fields.p2).forEach(function(z){if(z&&z.bgImm&&G.fields[p.side].indexOf(z)<0)keep.push([z,Object.assign({},z),(G.dots||[]).filter(function(d){return d.tgt===z})])});
+  resolveNeutral0(p);
+  if(!keep.length||!G)return;
+  keep.forEach(function(k){var z=k[0];Object.keys(z).forEach(function(x){if(!(x in k[1]))delete z[x]});Object.assign(z,k[1]);
+    if(G.dots)G.dots=G.dots.filter(function(d){return d.tgt!==z||k[2].indexOf(d)>=0})});
+  render();
+}
+function resolveNeutral0(p){
   var side=p.side,foe=other(side),h=G.hands[side][p.hi];
   if(!h||h.used)return;
   h.used=true;h.choice=0;G.skillUses++;expQ(side);showPlayed(h,side,-1);
@@ -2560,6 +2587,9 @@ function beginTurn(){
   G.fields.p1.concat(G.fields.p2).forEach(function(z){if(z){z.hpPrev=z.hpCur;z.hpCur=z.hp}});
   doCmd();
   G.skillUses=0;G.attacks=0;G.skillCap=0;msg='';
+  /* Jesus Burgess: ผลค้างของเทิร์นก่อน */
+  if(G.bgLock&&G.bgLock[G.current]){G.bgLock[G.current]=0;G.skillUses=maxSk()}
+  G.fields[G.current].forEach(function(z){if(!z)return;if(z.bgHeal&&alive(z)){z.hp+=z.bgHeal;z.bgHeal=0}});
   G.fields[G.current].forEach(function(c){if(c){c.attacked=false;c.cardAttacked=false;c.casting=false;c.charge=null;c.hidden=false;c.atkN=0;c.dealtT=0;if(c.store>0){c.raiB=(c.raiB||0)+c.store;msg='Shuron Hakke: เก็บดาเมจไว้ '+c.store+' → Raimei Hakke +'+c.store+' ในเทิร์นนี้';c.store=0}}});
   if(G.test){G.hands[G.current].forEach(function(h){h.used=false;h.choice=-1})}else {var cnt=(G.cut&&G.cut[G.current])||3;if(G.cut)G.cut[G.current]=0;G.hands[G.current]=drawSkills(G.current,cnt);addNeutral(G.current,true)}
   G.kpa=G.kpa||{p1:0,p2:0};G.kpp=G.kpp||{p1:0,p2:0};G.kpp[G.current]=G.kpa[G.current]||0;G.kpa[G.current]=0;
@@ -3264,7 +3294,7 @@ CAST_LABEL.sstrike='ศัตรูทุกตัวโดน 35 · เลื�
 CAST_LABEL.blind='เลือกศัตรู 1 ตัว โดน 60 · ศัตรูใช้การ์ดกลางไม่ได้ 1 เทิร์น';CAST_SHORT.blind='60 + ปิดการ์ดกลาง';
 CAST_LABEL.raiu='นับจากนี้ ทุกครั้งที่ Shiryu ได้ Invisible อีกครั้ง ศัตรูทุกตัวโดน 25';CAST_SHORT.raiu='Invisible → 25 ทุกตัว';
 Object.assign(CASTS,{shsword:{pool:'enemy',need:1,dmg:true},suke:{pool:'none',need:0,dmg:true},sstrike:{pool:'ally',need:1,dmg:true},blind:{pool:'enemy',need:1,dmg:true},raiu:{pool:'none',need:0,dmg:false}});
-Object.assign(CASTS,{kamusari:{pool:'none',need:0,dmg:true},swordace:{pool:'enemy',need:3,dmg:true},voat:{pool:'ally',need:3,dmg:false},kpirates:{pool:'none',need:0,dmg:false},shaki:{pool:'none',need:0,dmg:false}});
+Object.assign(CASTS,{kamusari:{pool:'none',need:0,dmg:true},swordace:{pool:'enemy',need:3,dmg:true},voat:{pool:'ally',need:3,dmg:false},kpirates:{pool:'none',need:0,dmg:false},bgrock:{pool:'enemy',need:1,dmg:true},bgelbow:{pool:'enemy',need:1,dmg:true},bgmad:{pool:'none',need:0,dmg:true},bgover:{pool:'none',need:0,dmg:true},bgworld:{pool:'none',need:0,dmg:false},shaki:{pool:'none',need:0,dmg:false}});
 Object.assign(CASTS,{dhunt:{pool:'none',need:0,dmg:true},sgaze:{pool:'enemy',need:1,dmg:true},lsick:{pool:'ally',need:1,dmg:true,dual:true},mstealer:{pool:'ally',need:1,dmg:false,dual:true},empt:{pool:'none',need:0,dmg:true}});
 /* ---- Boa Hancock: ตัวช่วยนับ/ล้าง Debuff และติดตามจำนวน Debuff ทั้งเกม ---- */
 function hcDeb(z){
@@ -3694,6 +3724,20 @@ function resolveCast0(p){
     G.fields[side].forEach(function(z,i){if(!alive(z)||z.holeUntil||z.gone)return;var g=healAt(side,i,25);if(g<0)thx.push(z.name+' ไม่รับ heal');else{thx.push(z.name+' +'+g+' HP');if(g>0)thl.push([i,'+'+g])}});
     msg=pre+' · Heal ทั้งทีม 25 HP · '+thx.join(' · ');render();
     thl.forEach(function(f){floatGood(side,f[0],f[1])});
+  }else if(fx==='bgrock'||fx==='bgelbow'||fx==='bgmad'||fx==='bgover'){
+    var bgH=[],bgT=(fx==='bgrock'||fx==='bgelbow')?p.chosen[0]:p.si;
+    var bgAdd=function(i,d){var z=G.fields[foe][i];if(z&&alive(z)&&!z.holeUntil&&!z.gone&&!blockReason(c,foe,i,VIA)){bgH.push({ts:foe,ti:i,dmg:d,via:VIA});if(fx==='bgmad'&&i!==bgT)z.noSkill=true}};
+    if(fx==='bgover'){
+      visibleFoes(foe).forEach(function(i){bgAdd(i,25)});
+      c.hp=Math.max(1,c.hp-100);c.bgHeal=200;
+    }else{
+      bgAdd(bgT,fx==='bgrock'?60:(fx==='bgelbow'?50:90));
+      if(fx!=='bgelbow'){bgAdd(bgT-1,fx==='bgrock'?30:45);bgAdd(bgT+1,fx==='bgrock'?30:45)}
+      if(fx==='bgelbow'){G.bgLock=G.bgLock||{};G.bgLock[foe]=1}
+    }
+    if(!bgH.length){msg=pre+' · ไม่มีเป้าหมาย';render()}else applyHits(bgH,pre,side,CAST_LABEL[fx]);
+  }else if(fx==='bgworld'){
+    c.hpB=(c.hpB||0)+30;c.bgImm=true;msg=pre+' · พลังโจมตี +30 ถาวร ไม่รับผลการ์ดกลางของศัตรู';render();floatGood(side,p.si,'ATK +30');
   }else if(fx==='bshock'){
     var bsh=[];visibleFoes(foe).forEach(function(i){var z=G.fields[foe][i];if(alive(z)&&!z.holeUntil&&!z.gone&&!blockReason(c,foe,i,VIA))bsh.push({ts:foe,ti:i,dmg:35,via:VIA})});
     if(!bsh.length){msg=pre+' · ไม่มีเป้าหมาย';render()}else applyHits(bsh,pre,side,'ศัตรูทั้งหมดโดน 35 ดาเมจ');
@@ -5936,7 +5980,11 @@ function evSync(){
   if(NET.role!=='guest'&&tk!==evTurn){evTurn=tk;evs.push({sep:'เทิร์น '+G.turn+' · ตาของ'+PN[G.current]})}
   evDraw();
 }
-function render(){emptyCheck();if(G)capHp();try{trackDebs()}catch(e){}renderField('p1');renderField('p2');renderHand('p1');renderHand('p2');renderStatus();decorate();evSync()}
+/* Durable Body: ไม่ติดแช่แข็งและดาเมจ ×2 */
+function durable(){if(!G||!G.fields)return;G.fields.p1.concat(G.fields.p2).forEach(function(z){
+  if(!z||!/burgess/i.test(z.name)||z.noPassive||z.delPass)return;
+  z.frozen=false;z.frzLeft=0;z.vuln=false;z.mark2=false;z.empV=false;if(z.win)z.win.dmx=null})}
+function render(){emptyCheck();durable();if(G)capHp();try{trackDebs()}catch(e){}renderField('p1');renderField('p2');renderHand('p1');renderHand('p2');renderStatus();decorate();evSync()}
 
 /* ---------- wiring ---------- */
 $('#fileChar').addEventListener('change',function(e){addFiles('chars',e.target.files);e.target.value=''});
