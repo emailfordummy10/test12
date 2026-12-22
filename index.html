@@ -5383,7 +5383,7 @@ function attack(side,from,to,mv,to2){
 function skillTargets(side,hand){
   var out=[];if(hand.neutral)return out;
   G.fields[side].forEach(function(c,i){
-    if(c&&!c.dying&&(!c.charge||c.charge.own)&&!c.silenced&&!c.frozen&&!c.locked&&!c.hidden&&!isSealed(side,i)&&nameMatch(c.name,hand.name))out.push(i);
+    if(c&&!c.dying&&(!c.charge||c.charge.own)&&!c.silenced&&!c.frozen&&!c.locked&&(!c.hidden||(!c.gone&&!c.holeUntil))&&!isSealed(side,i)&&nameMatch(c.name,hand.name))out.push(i);
   });
   return out;
 }
