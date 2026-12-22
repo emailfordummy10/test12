@@ -225,7 +225,7 @@ function list(dir){
   }
   return go();
 }
-var medals=['medal_1_newbie.png','medal_2_pirate.png','medal_3_rookie.png','medal_4_supernova.png','medal_5_sword.png','medal_6_7warlord.png','medal_7_4emperor.png','medal_8_king_of_pirate.png'].map(function(f){return pub('rank',f)});
+var medals=['medal_1_newbie.webp','medal_2_pirate.webp','medal_3_rookie.webp','medal_4_supernova.webp','medal_5_sword.webp','medal_6_7warlord.webp','medal_7_4emperor.webp','medal_8_king_of_pirate.webp'].map(function(f){return pub('rank',f)});
 function run(urls){
   total=urls.length;paint();tx.textContent='';
   var i=0,act=0,MAX=8;
@@ -1666,7 +1666,7 @@ var CAST_SHORT={hofp:'ลบดีบัฟ → ATK +5/อัน',hpump:'กั�
 CAST_LABEL.kamusari='ศัตรูทุกตัว 150 ดาเมจ · โอกาส 50% Critical ×2 (สุ่มแยกทุกตัว)';CAST_SHORT.kamusari='150 ทั้งหมด · Crit 50%';
 CAST_LABEL.swordace='เลือกศัตรู 3 ตัว โดน 50 · ผู้ใช้ Invisible (3 เทิร์นรวมเทิร์นที่ใช้)';CAST_SHORT.swordace='50 ×3 + Invisible';
 CAST_LABEL.voat='สุ่มการ์ดกลาง 1 ใบ · เลือกเพื่อน 3 ตัว โจมตีปกติ +20 จนจบเทิร์น';CAST_SHORT.voat='การ์ดกลาง + ATK 20';
-CAST_LABEL.kpirates='ทั้งทีมโจมตีปกติ +15 ถาวร และ Invisible ในเทิร์นถัดไปของศัตรู';CAST_SHORT.kpirates='ทีม ATK +15 + ล่องหน';
+CAST_LABEL.kpirates='ทั้งทีมโจมตีปกติ +5 ถาวร และ Invisible ในเทิร์นถัดไปของศัตรู';CAST_SHORT.kpirates='ทีม ATK +5 + ล่องหน';
 CAST_LABEL.shaki='ศัตรูทั้งหมดโจมตีไม่ได้ในเทิร์นถัดไปของศัตรู';CAST_SHORT.shaki='ศัตรูห้ามโจมตี';
 CAST_LABEL.dhunt='ทำดาเมจ 50 ใส่ศัตรูทุกตัวที่ติด Debuff';
 CAST_LABEL.sgaze='เลือกศัตรู 1 ตัว โดน 50 และถูกแช่แข็ง (Freezing) ในเทิร์นถัดไป';
@@ -3866,9 +3866,9 @@ function resolveCast0(p){
     vg.forEach(function(i){floatGood(side,i,'ATK +20')});
   }else if(fx==='kpirates'){
     var kg=[];
-    G.fields[side].forEach(function(z,i){if(z&&alive(z)&&!z.gone&&!z.holeUntil){z.hpB=(z.hpB||0)+15;if(isKuma(z))z.ftB=true;else z.smoke=true;kg.push(i)}});
-    msg=pre+' · ทีมเรา '+kg.length+' ตัว โจมตีปกติ +15 และล่องหนในเทิร์นหน้าของศัตรู';render();
-    kg.forEach(function(i){floatGood(side,i,'ATK +15')});
+    G.fields[side].forEach(function(z,i){if(z&&alive(z)&&!z.gone&&!z.holeUntil){z.hpB=(z.hpB||0)+5;if(isKuma(z))z.ftB=true;else z.smoke=true;kg.push(i)}});
+    msg=pre+' · ทีมเรา '+kg.length+' ตัว โจมตีปกติ +5 และล่องหนในเทิร์นหน้าของศัตรู';render();
+    kg.forEach(function(i){floatGood(side,i,'ATK +5')});
   }else if(fx==='shsword'||fx==='suke'){
     var shT=fx==='shsword'?p.chosen[0]:-1,shInv=!!(c.hidden||c.smoke),shD=fx==='shsword'?60:80;
     if(fx==='suke'){var shB=1e9;visibleFoes(foe).forEach(function(i){var z=G.fields[foe][i];if(alive(z)&&!z.holeUntil&&!z.gone&&!blockReason(c,foe,i,VIA)&&z.hp<shB){shB=z.hp;shT=i}})}
@@ -6118,7 +6118,7 @@ document.addEventListener('click',function(e){
   }
   if(suppressClick||drag||picking)return;
   var box=e.target.closest&&e.target.closest('.cardbox[data-cap],.timg');
-  if(box){if(box.dataset.act&&!box.classList.contains('draggable')){openAct(box.dataset.act);return}openZoom(box)}
+  if(box){if(box.dataset.act){openAct(box.dataset.act);return}openZoom(box)}
 });
 /* ---------- tap a character: choose its attack / skill ---------- */
 var actCtx=null;
@@ -6140,6 +6140,11 @@ function openAct(key){
     b.addEventListener('click',function(e){e.stopPropagation();pickAct(k)});
     box.appendChild(b);
   });
+  if(c.charge&&c.charge.own){
+    var cx=document.createElement('button');cx.type='button';cx.className='btn';cx.textContent='ยกเลิกท่าที่เลือก ('+c.charge.n+')';
+    cx.addEventListener('click',function(e){e.stopPropagation();closeAct();if(!ready(side)||!c.charge||!c.charge.own)return;c.charge=null;msg=c.name+' ยกเลิกท่าโจมตีแล้ว';render()});
+    box.appendChild(cx);
+  }
   $('#actModal').hidden=false;
 }
 function pickAct(k){
@@ -6147,6 +6152,7 @@ function pickAct(k){
   var side=x.side,c=G.fields[side][x.si];if(!c||!ready(side)||c.dying)return;
   var mv=xMoves(c)[k];if(!mv)return;
   var fx=fxOf(mv.n);
+  if(fx!=='passive'&&c.charge&&c.charge.own){c.charge=null;msg='';render()} /* เปลี่ยนใจ: ทิ้งท่าที่เลือกไว้ก่อน */
   if(fx==='passive'){toast('สกิลนี้ติดตัวตลอด','กดใช้งานไม่ได้');return}
   if(fx&&c.noSkill){toast('ถูก Milky Road','ใช้สกิลตัวละครไม่ได้ในเทิร์นนี้ (โจมตีและการ์ดสกิลใช้ได้)');return}
   if(fx==='phoenix'){startPhoenix(side,-1,x.si,k,true,mv.n);return}
@@ -6674,14 +6680,14 @@ statLoad();
 
 /* ================= Online ranking ================= */
 var RANKS=[
- {n:'Newbie',lo:0,hi:100000,win:5000,f:'medal_1_newbie.png'},
- {n:'Pirate',lo:100000,hi:300000,win:10000,f:'medal_2_pirate.png'},
- {n:'Rookie',lo:300000,hi:800000,win:20000,f:'medal_3_rookie.png'},
- {n:'Supernova',lo:800000,hi:1500000,win:40000,f:'medal_4_supernova.png'},
- {n:'S.W.O.R.D',lo:1500000,hi:4500000,win:65000,f:'medal_5_sword.png'},
- {n:'7 Warlord',lo:4500000,hi:10000000,win:90000,f:'medal_6_7warlord.png'},
- {n:'4 Emperor',lo:10000000,hi:20000000,win:150000,f:'medal_7_4emperor.png'},
- {n:'King of Pirate',lo:20000000,hi:0,win:200000,f:'medal_8_king_of_pirate.png'}];
+ {n:'Newbie',lo:0,hi:100000,win:5000,f:'medal_1_newbie.webp'},
+ {n:'Pirate',lo:100000,hi:300000,win:10000,f:'medal_2_pirate.webp'},
+ {n:'Rookie',lo:300000,hi:800000,win:20000,f:'medal_3_rookie.webp'},
+ {n:'Supernova',lo:800000,hi:1500000,win:40000,f:'medal_4_supernova.webp'},
+ {n:'S.W.O.R.D',lo:1500000,hi:4500000,win:65000,f:'medal_5_sword.webp'},
+ {n:'7 Warlord',lo:4500000,hi:10000000,win:90000,f:'medal_6_7warlord.webp'},
+ {n:'4 Emperor',lo:10000000,hi:20000000,win:150000,f:'medal_7_4emperor.webp'},
+ {n:'King of Pirate',lo:20000000,hi:0,win:200000,f:'medal_8_king_of_pirate.webp'}];
 var RK_SKIP=['เจ้าของห้อง','เพื่อน','คุณ'];
 function rkFmt(n){return Number(n).toLocaleString('en-US')}
 function rkTier(e){var t=0;RANKS.forEach(function(r,i){if(e>=r.lo)t=i});return t}
