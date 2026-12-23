@@ -8990,7 +8990,7 @@ $('#againBtn').addEventListener('click',function(e){if(NET.role==='host'){e.stop
   var skPanel=E('div','skPanel');skPanel.setAttribute('role','dialog');skPanel.setAttribute('aria-modal','true');skPanel.setAttribute('aria-label','เลือกสกินการ์ด');
   sm.appendChild(skPanel);document.body.appendChild(sm);
   sm.addEventListener('click',function(e){if(e.target===sm)closeSkin()});
-  function skMap(r){return (r&&r.cskin&&typeof r.cskin==='object'&&!Array.isArray(r.cskin))?r.cskin:{}}
+  function skMap(r){var ai=window.__cdAiSkins&&window.__cdAiSkins(r);if(ai)return ai;return (r&&r.cskin&&typeof r.cskin==='object'&&!Array.isArray(r.cskin))?r.cskin:{}}
   function charList(){return (deck.chars||[]).filter(function(c){return c&&c.src})}
   function charStem(c){return skStemOfFile(c.file||c.orig||'')}
   function worn(r,cs){var f=skMap(r)[cs];return (typeof f==='string'&&f&&skHas(f))?f:''}
@@ -12864,16 +12864,19 @@ function aiH(s){var h=2166136261;for(var i=0;i<s.length;i++){h^=s.charCodeAt(i);
 function aiRar(tag){return /legend|limited|mythic|special|nikka|gear/.test(tag)?5:/manga/.test(tag)?4:/epic/.test(tag)?3:/rare/.test(tag)?2:1}
 function aiAllSkins(n,a){
  var by={},out={};
- SKN.list.forEach(function(f){var st=skStemOfFile(f),cs=aiStemOf(st);if(!cs)return;(by[cs]=by[cs]||[]).push({f:f,r:aiRar(st.slice(cs.length+1))})});
- var cov=Math.max(0.15,Math.min(1,((a.pw||6)-3)/7));
- Object.keys(by).forEach(function(cs){
-  if(aiH(n+'|'+cs)>=cov)return;
-  var c=by[cs].sort(function(x,y){return y.r-x.r});
-  var pick=(a.pw||6)>=8?c[0]:c[Math.floor(aiH(n+'#'+cs)*c.length)];
-  out[cs]=pick.f;
- });
+ SKN.list.forEach(function(f){var cs=aiStemOf(skStemOfFile(f));if(cs)(by[cs]=by[cs]||[]).push(f)});
+ /* AI มีทุกสกิน: ทุกตัวละครเลือกใส่ 1 ใบ (สุ่มคงที่ต่อบอต) */
+ Object.keys(by).forEach(function(cs){var c=by[cs].sort();out[cs]=c[Math.floor(aiH(n+'#'+cs)*c.length)]});
+ /* สกินโปรดใน AI_PROF ใส่เสมอ */
+ a.skins.forEach(function(sk){var cs=aiStemOf(sk),f=aiSkinFile(sk);if(cs&&f)out[cs]=f});
  return out;
 }
+/* คำนวณสดทุกครั้ง ไม่พึ่ง cskin ที่เก็บไว้ (อาจถูกลบหรือเขียนทับ) */
+window.__cdAiSkins=function(r){
+ var hk=window.__cdPfHook,P=hk&&hk.P();if(!r||!P||!P.p)return null;
+ var n=Object.keys(AI_PROF).filter(function(k){return P.p[k]===r})[0];
+ return n?aiAllSkins(n,AI_PROF[n]):null;
+};
 /* การ์ดไฮไลท์ 3 ใบ + เหรียญตราของ AI: ใบแรก = ตัวละครหลัก ตามด้วยตัวละครที่ใส่สกินโปรด · เหรียญ = แรงค์ปัจจุบันและ 2 ระดับก่อนหน้า (ค่าหัวถึง 30 ล้าน ได้เหรียญ 30 ล้านด้วย) */
 function aiEquip(n,a,r){
  var seen={},hls=[a.hl].concat(a.skins.map(aiStemOf),Object.keys(r.cskin||{}).sort(function(x,y){return aiH(n+'~'+x)-aiH(n+'~'+y)}),skCharStems()).filter(function(k){if(!k||seen[k]||!aiChar(k))return false;return seen[k]=true}).slice(0,3);
