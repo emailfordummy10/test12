@@ -2630,6 +2630,7 @@ function shiFix(){
   })});
   /* ต้นเทิร์นของเจ้าของ: พาสซีฟพา Shiryu กลับสู่ Invisible ถ้าพาสซีฟไม่ถูกลบ และไม่ถูก Freeze */
   var cs=G.current;
+  G.fields[cs].forEach(function(z){if(z)z.shiLock=false});
   G.fields[cs].forEach(function(z,i){
     if(z&&alive(z)&&!z.gone&&!z.holeUntil&&has(z,'shiryu')&&z.shiOff&&!z.frozen&&!(z.frzLeft>0)){
       z.shiOff=false;z.smoke=false;z.hidden=true;if(z.raiu)shiRaiu(cs,i,z);
@@ -2638,7 +2639,7 @@ function shiFix(){
 }
 function shiStrip(z){if(z&&has(z,'shiryu')&&(z.hidden||z.smoke))z.shiOff=true}
 /* โจมตีแล้วหลุด Invisible ทันที จนถึงต้นเทิร์นถัดไปของเจ้าของ (หลังจบเทิร์นศัตรู) */
-function shiAtk(z){if(z&&has(z,'shiryu')){z.shiOff=true;z.hidden=false}}
+function shiAtk(z){if(z&&has({name:z.name},'shiryu')){z.shiOff=true;z.shiLock=true;z.hidden=false;z.smoke=false}}
 function shiRaiu(side,i,z){
   var foe=other(side),h=[];
   visibleFoes(foe).forEach(function(j){var t=G.fields[foe][j];if(t&&alive(t)&&!t.holeUntil&&!t.gone)h.push({ts:foe,ti:j,dmg:25,via:'skill'})});
@@ -2650,6 +2651,7 @@ function shiCheck(side){
   if(!G||G.over)return;
   G.fields[side].forEach(function(z,i){
     if(!z||!alive(z)||z.gone||z.holeUntil||!has(z,'shiryu')||!z.shiOff||!z.smoke)return;
+    if(z.shiLock){z.smoke=false;return}
     z.shiOff=false;z.smoke=false;z.hidden=true;
     if(z.raiu)shiRaiu(side,i,z);
   });
@@ -3077,7 +3079,7 @@ function endTurn(){
   G.jus=(G.jus||[]).filter(function(e){return e.side!==G.current});
   G.fields.p1.concat(G.fields.p2).forEach(function(c){if(c&&c.temp!==undefined&&c.tempT>0){c.tempT--;if(c.tempT<=0){c.max=Math.max(1,c.max-(c.temp||0));c.hp=Math.max(1,c.hp-(c.temp||0));c.temp=0}}});
   var shiRg=[];
-  G.fields[G.current].forEach(function(c){if(c){if(c.moves&&c.moves.some(function(m){return m.lib}))c.moves=c.moves.filter(function(m){return !m.lib});c.ryB=0;if(c.xExp&&c.xExp<=G.turn){c.xAtk=0;c.xExp=0}if(c.tsT>0){c.tsT--;if(c.tsT<=0)c.tsM=0}c.charge=null;c.raiB=0;c.guard=false;c.noBasic=false;c.noSkill=false;c.delPass=false;c.maser=false;c.noHeal=false;c.tempo=0;c.noq=false;if(c.silLeft>1){c.silLeft--}else{c.silenced=false;c.silLeft=0}if(c.frzLeft>1){c.frzLeft--}else{c.frozen=false;c.frzLeft=0}if(c.immLeft>0){if(c.immFresh)c.immFresh=false;else c.immLeft--}if(c.kfLeft>0){if(c.kfFresh)c.kfFresh=false;else c.kfLeft--}if(c.shiDrop){c.shiDrop=0;c.shiOff=true;c.hidden=false}if(c.smoke){if(c.shiOff&&has(c,'shiryu')){c.shiOff=false;c.hidden=true;c.smoke=false;shiRg.push(c)}else{c.hidden=true;c.smoke=false}}}});
+  G.fields[G.current].forEach(function(c){if(c){if(c.moves&&c.moves.some(function(m){return m.lib}))c.moves=c.moves.filter(function(m){return !m.lib});c.ryB=0;if(c.xExp&&c.xExp<=G.turn){c.xAtk=0;c.xExp=0}if(c.tsT>0){c.tsT--;if(c.tsT<=0)c.tsM=0}c.charge=null;c.raiB=0;c.guard=false;c.noBasic=false;c.noSkill=false;c.delPass=false;c.maser=false;c.noHeal=false;c.tempo=0;c.noq=false;if(c.silLeft>1){c.silLeft--}else{c.silenced=false;c.silLeft=0}if(c.frzLeft>1){c.frzLeft--}else{c.frozen=false;c.frzLeft=0}if(c.immLeft>0){if(c.immFresh)c.immFresh=false;else c.immLeft--}if(c.kfLeft>0){if(c.kfFresh)c.kfFresh=false;else c.kfLeft--}if(c.shiDrop){c.shiDrop=0;c.shiOff=true;c.hidden=false}if(c.shiLock)c.smoke=false;if(c.smoke){if(c.shiOff&&has(c,'shiryu')){c.shiOff=false;c.hidden=true;c.smoke=false;shiRg.push(c)}else{c.hidden=true;c.smoke=false}}}});
   shiRg.forEach(function(z){var si=G.fields[G.current].indexOf(z);if(si>=0&&z.raiu)shiRaiu(G.current,si,z)});
   G.fields.p1.concat(G.fields.p2).forEach(function(c){if(c){c.vuln=false;c.mark2=false;c.hk=0}});
   G.fields[other(G.current)].forEach(function(c){if(c){if(c.logia>0)c.logia--;c.kaifu=false;c.shuron=false;c.amp=false;c.mes=false;c.refl=false;c.rec=false;c.edge=false;c.untar=!!c.kopPerm;c.surv=false;c.ftB=false;if(c.kop){if(!c.kopPerm)c.kop=false;c.kopRdy=true}c.nonorm=false;if(c.pch&&!c.dying)c.pch.left--}});
