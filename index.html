@@ -2635,6 +2635,8 @@ function shiFix(){
   });
 }
 function shiStrip(z){if(z&&has(z,'shiryu')&&(z.hidden||z.smoke))z.shiOff=true}
+/* โจมตีแล้วหลุด Invisible ทันที จนถึงต้นเทิร์นถัดไปของเจ้าของ (หลังจบเทิร์นศัตรู) */
+function shiAtk(z){if(z&&has(z,'shiryu')){z.shiOff=true;z.hidden=false}}
 function shiRaiu(side,i,z){
   var foe=other(side),h=[];
   visibleFoes(foe).forEach(function(j){var t=G.fields[foe][j];if(t&&alive(t)&&!t.holeUntil&&!t.gone)h.push({ts:foe,ti:j,dmg:25,via:'skill'})});
@@ -3922,20 +3924,20 @@ function resolveCast0(p){
     if(fx==='suke'){var shB=1e9;visibleFoes(foe).forEach(function(i){var z=G.fields[foe][i];if(alive(z)&&!z.holeUntil&&!z.gone&&!blockReason(c,foe,i,VIA)&&z.hp<shB){shB=z.hp;shT=i}})}
     if(shT<0||!G.fields[foe][shT]){msg=pre+' · ไม่มีเป้าหมาย';render()}
     else{
-      c.shiDrop=has(c,'shiryu')?1:0;
+      shiAtk(c);
       var shS=shT;
-      applyHits([{ts:foe,ti:shT,dmg:shD,via:VIA}],pre,side,shInv?'เป้าหมายโดนเจาะเกราะ (×2) · '+c.name+' จะหลุด Invisible':c.name+' จะหลุด Invisible',function(){
+      applyHits([{ts:foe,ti:shT,dmg:shD,via:VIA}],pre,side,shInv?'เป้าหมายโดนเจาะเกราะ (×2) · '+c.name+' หลุด Invisible':c.name+' หลุด Invisible',function(){
         var tz=G.fields[foe][shS];if(shInv&&tz&&alive(tz)&&!tz.kaifu&&!(tz.logia>0)&&!(tz.immLeft>0)){tz.empV=true;floatGood(foe,shS,'เจาะเกราะ ×2!')}
       });
     }
   }else if(fx==='sstrike'){
     var ssT=visibleFoes(foe).filter(function(i){return !blockReason(c,foe,i,VIA)}),ssA=G.fields[side][p.chosen[0]];
     if(ssA&&alive(ssA)){ssA.smoke=true;floatGood(side,p.chosen[0],'Invisible')}
-    c.shiDrop=has(c,'shiryu')?1:0;
+    shiAtk(c);
     if(!ssT.length){msg=pre+' · ไม่มีศัตรูให้โดน · มอบ Invisible ให้ '+(ssA?ssA.name:'');render()}
-    else applyHits(ssT.map(function(i){return {ts:foe,ti:i,dmg:35,via:VIA}}),pre,side,'มอบ Invisible ให้ '+(ssA?ssA.name:'')+' · '+c.name+' จะหลุด Invisible');
+    else applyHits(ssT.map(function(i){return {ts:foe,ti:i,dmg:35,via:VIA}}),pre,side,'มอบ Invisible ให้ '+(ssA?ssA.name:'')+' · '+c.name+' หลุด Invisible');
   }else if(fx==='blind'){
-    G.noNeu=foe;
+    G.noNeu=foe;shiAtk(c);
     applyHits([{ts:foe,ti:p.chosen[0],dmg:60,via:VIA}],pre,side,'ศัตรูใช้การ์ดกลางไม่ได้ใน 1 เทิร์น');
   }else if(fx==='raiu'){
     c.raiu=true;floatGood(side,p.si,'Raiu!');
@@ -5401,6 +5403,7 @@ function attack(side,from,to,mv,to2){
   var tfree=!fromCard&&!fx&&(tempoFree(a)||!!a.noq);
   var useX=!fromCard&&!fx&&a.xAtk>0&&(a.attacked||G.attacks>=maxAtk());
   if(useX){a.xAtk=Math.max(0,(+a.xAtk||0)-1);tfree=true}
+  shiAtk(a);
   a.charge=null;a.attacked=true;if(!tfree&&!(fromCard&&G.attacks>=maxAtk()))G.attacks++;
   if(via==='normal'&&G.plg&&G.plg[other(side)])fxQueue('plg',side,20,other(side),G.plg[other(side)].u);
   var capN=Math.max(soloDragon(side)?5:1,a.tempo||1);
