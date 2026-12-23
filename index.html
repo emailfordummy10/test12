@@ -197,7 +197,7 @@ html.cdLoading .app,html.cdLoading .pfPick,html.cdGate .app{visibility:hidden!im
 var U='https://qsjzrffomlbvqlqnwjbs.supabase.co',K='sb_publishable_AyDilEb6c_gHPfNXB6PsIg_qr3zyIm7',B='card-assets';
 var scr=document.getElementById('ldScr'),bar=document.getElementById('ldBar'),pc=document.getElementById('ldPc'),tx=document.getElementById('ldTx'),wh=document.getElementById('ldWh');
 var total=0,done=0,fin=false,shown=0;
-function pub(d,n){return U+'/storage/v1/object/public/'+B+'/'+(d+'/'+n).split('/').map(encodeURIComponent).join('/')}
+function pub(d,n){return U+'/storage/v1/object/public/'+B+'/'+(d+'/'+n).replace(/\.(png|jpe?g)$/i,'.webp').split('/').map(encodeURIComponent).join('/')}
 function paint(){var v=total?Math.min(99,Math.floor(done*100/total)):0;if(fin)v=100;if(v<shown)v=shown;shown=v;bar.style.width=v+'%';wh.style.left=v+'%';pc.textContent='กำลังโหลดทรัพยากร '+v+'%';scr.setAttribute('aria-valuenow',v)}
 function finish(){
   if(fin)return;fin=true;shown=100;bar.style.width='100%';wh.style.left='100%';pc.textContent='โหลดเสร็จแล้ว 100%';tx.textContent='พร้อมเล่น';
@@ -6427,13 +6427,14 @@ function metaLoad(){
       return metaMigrate(dbMeta).catch(function(){}).then(function(){
         /* database wins over the local cache */
         ['chars','skills','neutral'].forEach(function(k){Object.keys(dbMeta[k]).forEach(function(f){meta[k][f]=dbMeta[k][f]})});
+        ['chars','skills','neutral'].forEach(function(k){Object.keys(meta[k]||{}).forEach(function(f){var w=f.replace(/\.(png|jpe?g)$/,'.webp');if(w!==f&&!meta[k][w])meta[k][w]=meta[k][f]})});
         saveMeta();metaSubscribe();end(true);
       });
     }).catch(function(e){end(false)});
   });
 }
 
-function sbPub(dir,name){return SB.url+'/storage/v1/object/public/'+SB.bucket+'/'+(dir+'/'+name).split('/').map(encodeURIComponent).join('/')}
+function sbPub(dir,name){return SB.url+'/storage/v1/object/public/'+SB.bucket+'/'+(dir+'/'+name).replace(/\.(png|jpe?g)$/i,'.webp').split('/').map(encodeURIComponent).join('/')}
 function sbList(dir){
   var h={apikey:SB.key,Authorization:'Bearer '+SB.key,'Content-Type':'application/json'};
   return fetch(SB.url+'/storage/v1/object/list/'+SB.bucket,{method:'POST',headers:h,body:JSON.stringify({prefix:dir,limit:1000,offset:0,sortBy:{column:'name',order:'asc'}})})
@@ -8089,7 +8090,7 @@ $('#againBtn').addEventListener('click',function(e){if(NET.role==='host'){e.stop
   function has(r,id){return !!r&&!!r.own&&r.own.frames.indexOf(id)>=0&&!SEALED[id]}
   FRAME_DEFS.forEach(function(f){CAT.frames[f.id]={n:f.n,img:true,free:!!f.free}});
   function frameUrl(id){
-    var f=FRAME_FOLDER+'/'+id+'.png';
+    var f=FRAME_FOLDER+'/'+id+'.webp';
     try{var u=mClient().storage.from(SB.bucket).getPublicUrl(f);if(u&&u.data&&u.data.publicUrl)return u.data.publicUrl}catch(e){}
     return sbPub(FRAME_FOLDER,id+'.png');
   }
@@ -8765,7 +8766,7 @@ $('#againBtn').addEventListener('click',function(e){if(NET.role==='host'){e.stop
   }
   function artUrl(file){return sbPub(SB.dirs.chars,file)}
   function charName(file){
-    var k=fkey(file),c=deck.chars.filter(function(x){return x.file===k})[0];
+    var k=fkey(file),c=deck.chars.filter(function(x){return stripExt(x.file)===stripExt(k)})[0];
     if(c)return c.name;
     return (meta.chars[k]&&meta.chars[k].name)||tidy(stripExt(file))||file;
   }
