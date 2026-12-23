@@ -2179,7 +2179,7 @@ function toast(t,sub){announce(t,sub||'',1900)}
 /* ---------- game flow ---------- */
 
 /* ===== การ์ดกลางชุดใหม่ (Mother Flame / Luck Draw / Poison Gum / Freezing Area / Soul Stole / Re-Life) ===== */
-CAST_LABEL.nmflame='ลบสถานะบวก (Buff) ของศัตรูทั้งหมด · ถ้า Law สลับตำแหน่งอยู่ ให้การ์ดที่ถูกสลับกลับที่เดิม';
+CAST_LABEL.nmflame='ลบสถานะบวก (Buff) ของศัตรูทั้งหมด · ถ้า Law สลับตำแหน่งอยู่ ให้การ์ดที่ถูกสลับกลับที่เดิม (ใช้ได้ทีมละ 2 ครั้ง)';
 CAST_LABEL.nluck='เทิร์นถัดไปของเรา สุ่มได้การ์ดกลาง 2 ใบ';
 CAST_LABEL.npoison='เลือกศัตรู 1 ตัว ติดพิษ 3 เทิร์น · โดน 20 ในเทิร์นของศัตรู';
 CAST_LABEL.nfreeze='เลือกศัตรู 1 ตัว แช่แข็ง 1 เทิร์นของศัตรู';
@@ -2217,7 +2217,7 @@ function zombieEnd(){
   });
   if(any)checkOver(s);
 }
-var NEUTRAL_ONCE={nsoul:1,nrelife:1};
+var NEUTRAL_MAX={nmflame:2,nsoul:1,nrelife:1}; /* จำนวนครั้งที่ใช้ได้ต่อฝั่งต่อเกม */
 var NEUTRAL_BUILTIN=[
   {fx:'nmflame',name:'Mother Flame',c1:'#ff8a3d',c2:'#7a1d0a',ic:'\uD83D\uDD25',sub:'ลบ Buff ศัตรู'},
   {fx:'nluck',name:'Luck Draw',c1:'#ffd45c',c2:'#7a5a0a',ic:'\uD83C\uDF40',sub:'เทิร์นหน้าได้ 2 ใบ'},
@@ -2238,7 +2238,8 @@ function neutralPool(){
   });
   return base;
 }
-function nUsedBy(side,fx){return !!(G&&G.nUsed&&G.nUsed[side]&&G.nUsed[side][fx])}
+function nUsedBy(side,fx){return +(G&&G.nUsed&&G.nUsed[side]&&G.nUsed[side][fx])||0}
+function nMaxed(side,fx){return !!NEUTRAL_MAX[fx]&&nUsedBy(side,fx)>=NEUTRAL_MAX[fx]}
 /* รายการสถานะบวกที่ตัวละครมีอยู่ (ใช้ทั้งลบจริงและให้ AI ประเมิน) */
 var BUFF_KEYS=['refl','amp','mes','edge','rec','kaifu','shuron','surv','nonorm','chaos','fe','tempo','kfLeft','raiB','ryB','tsM','temp','nemAtk','hpB','oboAtk','swBonus','mtB','smoke','hidden'];
 function buffCount(z){
@@ -2303,6 +2304,7 @@ function useNeutral(side,hi){
   if(G.noNeu===side){toast('Blind Sight','การ์ดกลางของฝั่งคุณถูกปิดในเทิร์นนี้');return}
   if(G.skillUses>=maxSk()){toast('ใช้การ์ดสกิลครบ '+maxSk()+' ใบในเทิร์นนี้แล้ว');return}
   var fx=neutralFx(h.name);if(!fx){toast('การ์ดกลาง "'+h.name+'"','ยังไม่มีเอฟเฟค');return}
+  if(nMaxed(side,fx)){toast(h.name,'ฝั่งนี้ใช้ครบ '+NEUTRAL_MAX[fx]+' ครั้งแล้ว');return}
   var sp=CASTS[fx],foe=other(side);
   var p={kind:'cast',fx:fx,side:side,hi:hi,si:-1,k:0,pool:sp.pool,need:sp.need,chosen:[],fresh:true,psid:sp.pool==='ally'?side:foe,dual:false,own:false,neutral:true,mvn:h.name};
   if(fx==='nrelife'){
@@ -2385,7 +2387,7 @@ function resolveNeutral0(p){
   var side=p.side,foe=other(side),h=G.hands[side][p.hi];
   if(!h||h.used)return;
   h.used=true;h.choice=0;G.skillUses++;expQ(side);showPlayed(h,side,-1);
-  G.nUsed=G.nUsed||{p1:{},p2:{}};G.nUsed[side][p.fx]=true;
+  G.nUsed=G.nUsed||{p1:{},p2:{}};G.nUsed[side][p.fx]=nUsedBy(side,p.fx)+1;
   var fx=p.fx,fake={src:h.src,name:h.name},sn=evSnap(),pre='การ์ดกลาง '+h.name;
   evFake=fake;curSrc=null;
   var A=function(i){return G.fields[side][i]},E=function(i){return G.fields[foe][i]};
@@ -2503,7 +2505,7 @@ function maserHit(side,i){
   return !!z.dying;
 }
 function addNeutral(side,fromBegin){
-  var pool=neutralPool().filter(function(c){var fx=neutralFx(c.name);return !(NEUTRAL_ONCE[fx]&&nUsedBy(side,fx))});
+  var pool=neutralPool().filter(function(c){var fx=neutralFx(c.name);return !nMaxed(side,fx)});
   if(!pool.length)return;
   var n=1;
   if(fromBegin&&G.luck2&&G.luck2[side]){n=2;G.luck2[side]=false}
@@ -5322,7 +5324,7 @@ function aiGtAct(){
 }
 function aiNeutralPlan(h,hi){
   if(G.noNeu===AI_S)return null;
-  var fx=neutralFx(h.name),sp=fx&&CASTS[fx];if(!sp)return null;
+  var fx=neutralFx(h.name),sp=fx&&CASTS[fx];if(!sp||nMaxed(AI_S,fx))return null;
   var S=AI_S,F=AI_F,p={kind:'cast',fx:fx,side:S,hi:hi,si:-1,k:0,pool:sp.pool,need:sp.need,chosen:[],psid:sp.pool==='ally'?S:F,dual:false,own:false,neutral:true,mvn:h.name};
   var el=sp.pool==='none'?[]:castEligible(p);if(sp.pool!=='none'&&el.length<sp.need)return null;
   var rt=function(i){var z=G.fields[S][i];return z.hp/z.max},sc=0,ch=[];
@@ -6934,6 +6936,8 @@ var AIL=[
  {n:'JoeyGhana',pw:9,st:{s:.97,nz:.4,thr:2,wO:1,wC:1.2,wN:1.2,smart:1}},
  {n:'youngxaou',pw:6,st:{s:.9,nz:.9,thr:5,wO:1.2,wC:.8,wN:1,smart:1}}
 ];
+/* ปรับฝีมือ AI (23 ธ.ค. 2026): ทุกตัวคิดแม่นขึ้น พลาดน้อยลง · pw 8 ขึ้นไปใช้โหมด elite */
+AIL.forEach(function(a){var s=a.st;s.s=Math.max(s.s,.97);s.nz=Math.min(s.nz,.3);s.thr=Math.min(s.thr,2);if(a.pw>=8)s.elite=1});
 var AIL_CAP=30,AIL_SLOTS=340,AIL_DAY=86400000,AIL_TZ=25200000,AIL_STALE=6*3600000;
 window.__ailIs=function(n){return AIL.some(function(a){return a.n===n})};
 /* โควตาเกมต่อวันของ AI แต่ละตัว: 20-30 เกม สุ่มคงที่ตามชื่อ+วัน (ทุกเครื่องได้เลขเดียวกัน) */
@@ -7068,12 +7072,25 @@ if(AIL_SIM){
       var B=oth[Math.floor(Math.random()*Math.min(3,oth.length))];
       return Math.random()<.5?[A,B]:[B,A];
     }
+    /* ค่าหัวสูงสุดของผู้เล่นจริง (จำไว้ 60 วิ) ใช้ให้ AI ที่ตามหลังไล่ทัน */
+    var topV=0,topAt=0;
+    function topHuman(){
+      if(Date.now()-topAt<60000)return P_(topV);
+      return P_(mClient().from('player_rank').select('name,exp').order('exp',{ascending:false}).limit(100)).then(function(r){
+        if(r.error)return topV;
+        var h=(r.data||[]).filter(function(x){return !window.__ailIs(x.name)&&x.name!=='Guest'})[0];
+        topV=h?+h.exp||0:0;topAt=Date.now();return topV;
+      }).catch(function(){return topV});
+    }
     function rankOne(name,won,cards){
-      return P_(mClient().rpc('rank_apply',{p_name:name,p_won:won,p_cards:cards})).then(function(r){
+      var top=0;
+      return topHuman().then(function(t){top=t;return mClient().rpc('rank_apply',{p_name:name,p_won:won,p_cards:cards})}).then(function(r){
         if(r.error||!r.data)throw (r.error||new Error('no data'));
         var d=r.data;
         /* บอตทุกตัวมุ่งไต่แรงค์สูงสุด: ชนะได้ EXP เพิ่ม · แพ้เสียน้อยลง */
-        var ex=won?(d.delta>0?Math.round(d.delta*0.8):0):(d.delta<0?Math.round(-d.delta*0.6):0);
+        /* ตามหลังเป้า (pw 10 = เท่าผู้เล่นอันดับ 1 · pw 5 = ครึ่งหนึ่ง) : ชนะได้โบนัส 2 เท่าของที่ได้ · แพ้คืนให้ 90% */
+        var a=ailByName(name),behind=!!a&&+d.exp_after<top*Math.min(1,a.pw/10);
+        var ex=won?(d.delta>0?Math.round(d.delta*(behind?2:0.8)):0):(d.delta<0?Math.round(-d.delta*(behind?0.9:0.6)):0);
         if(ex>0){var after=(+d.exp_after)+ex;return P_(mClient().from('player_rank').update({exp:after}).eq('name',d.name))}
       });
     }
@@ -7137,7 +7154,8 @@ if(AIL_SIM){
     function rvSt(a){
       if(!a||RIV.indexOf(a)<0)return a&&a.st;
       var un=rvName(),db=rvLoad();if(!un||!db[un])return a.st;
-      return rvStyle(a.st,rvGet(db,un));
+      var r=rvStyle(a.st,rvGet(db,un)),b=a.st; /* คู่แข่งต้องไม่อ่อนกว่าฝีมือพื้นฐานของตัวเอง */
+      r.s=Math.max(r.s,b.s);r.nz=Math.min(r.nz,b.nz);r.thr=Math.min(r.thr,b.thr);if(b.elite)r.elite=1;return r;
     }
     function rvXp(un,amt,fn){
       var db=rvLoad(),p=rvGet(db,un),b=rvLv(p);if(fn)fn(p);p.xp+=amt;rvSave(db);
@@ -12856,6 +12874,18 @@ function aiAllSkins(n,a){
  });
  return out;
 }
+/* การ์ดไฮไลท์ 3 ใบ + เหรียญตราของ AI: ใบแรก = ตัวละครหลัก ตามด้วยตัวละครที่ใส่สกินโปรด · เหรียญ = แรงค์ปัจจุบันและ 2 ระดับก่อนหน้า (ค่าหัวถึง 30 ล้าน ได้เหรียญ 30 ล้านด้วย) */
+function aiEquip(n,a,r){
+ var seen={},hls=[a.hl].concat(a.skins.map(aiStemOf),Object.keys(r.cskin||{}).sort(function(x,y){return aiH(n+'~'+x)-aiH(n+'~'+y)}),skCharStems()).filter(function(k){if(!k||seen[k]||!aiChar(k))return false;return seen[k]=true}).slice(0,3);
+ var ch=false;
+ if(hls.length&&JSON.stringify(r.hls)!==JSON.stringify(hls)){r.hls=hls;r.hl=hls[0];ch=true}
+ if(!window.__cdFr)return ch;
+ var t=window.__cdFr.tier(n),med=[t,t-1,t-2].map(function(v){return v>=0?v:-1});
+ if((+r.exp||0)>=30000000){r.ach=r.ach||{};if(!r.ach.m30){r.ach.m30=Date.now();ch=true}med=['m30',med[0],med[1]]}
+ if((+r.best||0)<t){r.best=t;ch=true}
+ if(JSON.stringify(r.medals)!==JSON.stringify(med)){r.medals=med;ch=true}
+ return ch;
+}
 function aiInject(){
  var hk=window.__cdPfHook,PP_=hk&&hk.P();if(!PP_||!PP_.p)return false;
  if(!(deck.chars&&deck.chars.length&&SKN.at))return false;
@@ -12869,6 +12899,7 @@ function aiInject(){
    if(a.hl&&aiChar(a.hl))r.hl=a.hl;
    ch=true;
   }
+  if(aiEquip(n,a,r))ch=true;
   /* รูปโปรไฟล์ (รอรายชื่อไฟล์จากโฟลเดอร์ profile) */
   if(r.avatar==='default'&&PF_FILES&&PF_FILES.length){
    var nzf=function(x){return String(x).replace(/\.[^.]+$/,'').toLowerCase().replace(/[\s_\-]+/g,'')},want=nzf(a.av),word=String(a.av).toLowerCase().split(/[\s_\-]+/)[0],
