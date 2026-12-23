@@ -1816,6 +1816,7 @@ function hitChar(ts,ti,base,via,hostile,instant){
   var lost=b0-tt.hp;if(lost>0&&tt.shuron&&hostile!==false)tt.store=(tt.store||0)+lost;
   if(lost>0&&hostile!==false&&!direct&&via!=='reflect'&&!isKuma(tt)){G.kpa=G.kpa||{p1:0,p2:0};G.kpa[ts]=(G.kpa[ts]||0)+lost}
   if(lost>0&&hostile!==false&&curSrc&&curSrc.s!==ts&&G.fields[curSrc.s]){var dsu=G.fields[curSrc.s][curSrc.i];if(dsu)dsu.dealtT=(dsu.dealtT||0)+lost}
+  if(hostile!==false&&lost+kpL>0){G.dmgTot=G.dmgTot||{p1:0,p2:0};G.dmgTot[other(ts)]+=lost+kpL}
   if(lost>0){tt.hit=true;if(tt.temp>0)tt.temp=Math.max(0,tt.temp-lost)}
   if(tt.hp<=0){tt.hp=0;tt.dying=true}
   return {ti:ti,lost:lost,dead:tt.dying,name:tt.name,refl:rfAmt,edge:edAmt,imm:(d===0&&!rfAmt&&(base>0||!!instant)),inst:!!instant&&tt.dying,kopTi:kpI,kopLost:kpL};
@@ -1832,7 +1833,7 @@ function mdmg0(c,m){return m.d+((c&&c.raiB>0&&/raimeihak(ke|ai)/.test(lt(m.n)))?
 function healAt(side,i,amt){
   var t=G.fields[side][i];if(!alive(t))return -1;
   if(healBlocked(side,i))return -1;
-  var b=t.hp;t.hp+=amt;capHp();var gn=t.hp-b;
+  var b=t.hp;t.hp+=amt;capHp();var gn=t.hp-b;if(window.__achHeal)window.__achHeal(t);
   if(gn>0)sfxHeal();
   if(gn>0&&G){G.healTot=G.healTot||{p1:0,p2:0};G.healTot[side]+=gn}
   if(gn>0&&G){var hs=evFake||(curSrc&&G.fields[curSrc.s]?G.fields[curSrc.s][curSrc.i]:null);evPush({src:hs,val:'+'+gn,cls:'heal',tgts:[t]})}
@@ -2497,6 +2498,7 @@ function resolveCombo(p){
   if(!t||t.dying){comboPick(side,p.si);return}
   curSrc={s:side,i:p.si};
   applyHits([{ts:foe,ti:ti,dmg:0,via:'normal',instant:true}],'Dead or Alive · Dead',side);
+  if(t.dying||t.hp<=0){var dk=G.turn+'|'+side+'|'+p.si;G.doaRun=G.doaRun||{};G.doaRun[dk]=(G.doaRun[dk]||0)+1;G.doaBest=G.doaBest||{p1:0,p2:0};G.doaBest[side]=Math.max(G.doaBest[side],G.doaRun[dk])}
   setTimeout(function(){if(G&&!G.over&&G.combo)comboStart(side,p.si)},900);
 }
 function maserHit(side,i){
@@ -3417,7 +3419,9 @@ function slotEl(side,i){return document.querySelector('#field-'+side+' .slot[dat
 function floatGood(side,idx,text){var s=slotEl(side,idx);if(!s)return;if(text==='ชุบ!')vpillar(vpos(side,idx),'#fff3a0');else if(/^\+/.test(text))vrise(vpos(side,idx),'#6bff9c',10);var f=document.createElement('span');f.className='float good';f.textContent=text;s.appendChild(f);f.addEventListener('animationend',function(){f.remove()})}
 function visibleFoes(side){var o=[];G.fields[side].forEach(function(c,i){if(c&&!c.dying&&!c.hidden&&!isUntar(c))o.push(i)});return o}
 function hasMate(side,i){return visibleFoes(side).some(function(j){return j!==i})}
-function xMoves(x){if(x&&tsarName(x))return [{n:'Tsar Bomba',d:0}];return (x.moves&&x.moves.length)?x.moves:[{n:'โจมตีปกติ',d:BASIC_DMG}]}
+function xMoves(x){if(x&&tsarName(x))return [{n:'Tsar Bomba',d:0}];var l=(x.moves&&x.moves.length)?x.moves:[{n:'โจมตีปกติ',d:BASIC_DMG}];
+ if(x&&/(^|[^a-z])shiryu([^a-z]|$)/i.test(x.name)&&!l.some(function(m){return !fxOf(m.n)}))return [{n:'โจมตีปกติ',d:BASIC_DMG}].concat(l); /* Shiryu มีโจมตีปกติเสมอ */
+ return l}
 function castEligible(p){
   var out=[],sp=CASTS[p.fx],cc=G.fields[p.side][p.si];
   G.fields[p.psid].forEach(function(c,i){
@@ -5587,7 +5591,7 @@ function renderField(side){
       var num=document.createElement('b');num.textContent='HP '+c.hp;
       hp.appendChild(bar);hp.appendChild(num);
       if(c.hit){slot.classList.add('hit');c.hit=false}
-      if(c.hidden){box.classList.add('ghost');delete box.dataset.cap;hp.textContent=c.holeUntil?'กลับเทิร์น '+c.holeUntil:'หายตัว'}
+      if(c.hidden){box.classList.add('ghost');if(!(/(^|[^a-z])shiryu([^a-z]|$)/i.test(c.name)&&!c.gone&&!c.holeUntil&&G.current===side))delete box.dataset.cap; /* Shiryu หายตัว: เจ้าของยังแตะเพื่อโจมตีได้ */hp.textContent=c.holeUntil?'กลับเทิร์น '+c.holeUntil:'หายตัว'}
       if(c.dying)slot.classList.add('dying');
       if(G.current===side&&!G.over){
         if(ready(side)&&canDragChar(side,i)){
@@ -13429,7 +13433,18 @@ setInterval(tick,300);tick();
     {id:'rk5',f:'5rankwin_medal.png',n:'Rank 5 ติด',c:'ชนะติดต่อกัน 5 เกม ใน Rank Match',k:'rk',max:5},
     {id:'v3',f:'1v3_medal.png',n:'1 ต่อ 3',c:'ชนะโหมดใดก็ได้ โดยตอนที่เราเหลือการ์ดใบสุดท้ายครั้งแรก ศัตรูมี 3 ใบ',v:3},
     {id:'v4',f:'1v4_medal.png',n:'1 ต่อ 4',c:'ชนะโหมดใดก็ได้ โดยตอนที่เราเหลือการ์ดใบสุดท้ายครั้งแรก ศัตรูมี 4 ใบ',v:4},
-    {id:'v5',f:'1v5_medal.png',n:'1 ต่อ 5',c:'ชนะโหมดใดก็ได้ โดยตอนที่เราเหลือการ์ดใบสุดท้ายครั้งแรก ศัตรูมี 5 ใบ',v:5}];
+    {id:'v5',f:'1v5_medal.png',n:'1 ต่อ 5',c:'ชนะโหมดใดก็ได้ โดยตอนที่เราเหลือการ์ดใบสุดท้ายครั้งแรก ศัตรูมี 5 ใบ',v:5},
+    {id:'t5',f:'5turnkill_medal.png',n:'ปิดเกมใน 5 เทิร์น',c:'ชนะศัตรูในโหมดใดก็ได้ภายใน 5 เทิร์นรวม',t:5},
+    {id:'b50',f:'50m_medal.png',n:'50 ล้าน',c:'มีค่าหัวถึง 50,000,000',m:50000000},
+    {id:'b80',f:'80m_medal.png',n:'80 ล้าน',c:'มีค่าหัวถึง 80,000,000',m:80000000},
+    {id:'b100',f:'100m_medal.png',n:'100 ล้าน',c:'มีค่าหัวถึง 100,000,000',m:100000000},
+    {id:'d3k',f:'3k_damage_medal.png',n:'ดาเมจ 3,000',c:'ทำดาเมจรวมถึง 3,000 ในหนึ่งเกม',s:'dmg',max:3000},
+    {id:'d4k',f:'4k_damage_medal.png',n:'ดาเมจ 4,000',c:'ทำดาเมจรวมถึง 4,000 ในหนึ่งเกม',s:'dmg',max:4000},
+    {id:'d5k',f:'5k_damage_medal.png',n:'ดาเมจ 5,000',c:'ทำดาเมจรวมถึง 5,000 ในหนึ่งเกม',s:'dmg',max:5000},
+    {id:'doa5',f:'deadordead_medal.png',n:'Dead or Alive 5',c:'สังหารศัตรูรวดเดียว 5 ตัวโดยใช้ Dead or Alive',s:'doa',max:5},
+    {id:'hp1200',f:'1200hp_medal.png',n:'HP 1,200',c:'ตัวละคร 1 ตัวมี HP ถึง 1,200 ในเกมเดียว',s:'hp',max:1200},
+    {id:'doc',f:'gooddoctor_medal.png',n:'หมอยอดเยี่ยม',c:'ฮีล/เพิ่ม/ปรับ HP รวมถึง 1,500 ในหนึ่งเกม',s:'heal',max:1500},
+    {id:'bm500',f:'1by1_medal.png',n:'Big Mom 500',c:'เพิ่มพลังโจมตีของ Big Mom ถึง 500',s:'bm',max:500}];
   var achSrc={},achInfo='';
   function achDef(id){return ACH.filter(function(d){return d.id===id})[0]}
   function achImg(id){
@@ -13444,7 +13459,7 @@ setInterval(tick,300);tick();
     r.ach[id]=Date.now();save();
     try{toast('🏅 ปลดล็อกเหรียญ '+achDef(id).n,'ดูได้ที่หน้าภารกิจ / รับรางวัล')}catch(e){}
   }
-  function achScan(){var n=P.cur,r=n&&P.p[n];if(ready&&!GUEST&&r&&(+r.exp||0)>=30000000)achGive(n,'m30')}
+  function achScan(){var n=P.cur,r=n&&P.p[n];if(!ready||GUEST||!r)return;if((+r.exp||0)>=30000000)achGive(n,'m30');ACH.forEach(function(d){if(d.m&&(+r.exp||0)>=d.m)achGive(n,d.id)})}
   setInterval(achScan,3000);
   var pushH0=pushH;pushH=function(n,h){
     pushH0(n,h);
@@ -13467,15 +13482,37 @@ setInterval(tick,300);tick();
       else if(c[s]===1&&TR.two[s]&&TR.first[s]===undefined)TR.first[s]=c[s==='p1'?'p2':'p1'];
     });
   }
-  var achRender=render;render=function(){var x=achRender.apply(this,arguments);try{achWatch()}catch(e){}return x};
+  /* เหรียญจากสถิติในเกม (ดาเมจ / ฮีล / HP / Big Mom / Dead or Alive) */
+  var hpSeen=new WeakMap();
+  window.__achHeal=function(c){hpSeen.set(c,c.hp)}; /* healAt นับใน healTot แล้ว ไม่นับซ้ำ */
+  function achWho(s){return NET.role?(s===(NET.role==='guest'?'p2':'p1')?prof:''):(G.ai?(s==='p1'?prof:''):PN[s])}
+  function achStats(){
+    if(!G||!G.fields||G.test||G.aiv||GUEST)return;
+    ['p1','p2'].forEach(function(s){
+      var hp=0,bm=0;
+      G.fields[s].forEach(function(c){
+        if(!c)return;
+        var was=hpSeen.get(c);
+        if(was>0&&c.hp>was){G.hpGain=G.hpGain||{p1:0,p2:0};G.hpGain[s]+=c.hp-was}
+        hpSeen.set(c,c.hp);
+        if(c.dying)return;
+        hp=Math.max(hp,c.hp);
+        if(/bigmom|linlin/.test(lt(c.name)))bm=Math.max(bm,atkPower(c));
+      });
+      var v={dmg:(G.dmgTot&&G.dmgTot[s])||0,heal:((G.healTot&&G.healTot[s])||0)+((G.hpGain&&G.hpGain[s])||0),hp:hp,bm:bm,doa:(G.doaBest&&G.doaBest[s])||0};
+      var who=achWho(s);
+      if(who&&P.p[who])ACH.forEach(function(d){if(d.s&&v[d.s]>=d.max)achGive(who,d.id)});
+    });
+  }
+  var achRender=render;render=function(){var x=achRender.apply(this,arguments);try{achWatch();achStats()}catch(e){}return x};
   var achBegin=beginMatch;beginMatch=function(){TR=null;return achBegin.apply(this,arguments)};
   var achRec=recordResult;recordResult=function(w){
     try{
       if(w&&G&&!G.test&&!G.aiv&&!GUEST){
-        achWatch();
+        achWatch();achStats();
         var foe=TR&&TR.first[w];
         var who=NET.role?(w===(NET.role==='guest'?'p2':'p1')?prof:''):(G.ai?(w==='p1'?prof:''):PN[w]);
-        if(who&&P.p[who])ACH.forEach(function(d){if(d.v&&d.v===foe)achGive(who,d.id)});
+        if(who&&P.p[who])ACH.forEach(function(d){if((d.v&&d.v===foe)||(d.t&&G.turn<=d.t))achGive(who,d.id)});
         if(TR)TR.done=1;
       }
     }catch(e){}
@@ -13484,7 +13521,7 @@ setInterval(tick,300);tick();
   function achTab(r,wrap){
     wrap.appendChild(E('div','pfSec','เหรียญพิเศษ'));
     var d0=achDef(achInfo);
-    wrap.appendChild(E('p','pfNote',d0?d0.n+' : '+d0.c+(r.ach&&r.ach[d0.id]?' (ปลดล็อกแล้ว)':(d0.k?' · ตอนนี้ '+((r.streak&&r.streak[d0.k])||0)+'/'+d0.max:(d0.id==='m30'?' · ตอนนี้ '+rkFmt(r.exp):''))):'แตะเหรียญเพื่อดูเงื่อนไขการปลดล็อก'));
+    wrap.appendChild(E('p','pfNote',d0?d0.n+' : '+d0.c+(r.ach&&r.ach[d0.id]?' (ปลดล็อกแล้ว)':(d0.k?' · ตอนนี้ '+((r.streak&&r.streak[d0.k])||0)+'/'+d0.max:(d0.id==='m30'||d0.m?' · ตอนนี้ '+rkFmt(r.exp):''))):'แตะเหรียญเพื่อดูเงื่อนไขการปลดล็อก'));
     var g=E('div','pfGrid');
     ACH.forEach(function(d){
       var un=!!(r.ach&&r.ach[d.id]);
