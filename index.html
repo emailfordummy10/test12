@@ -1406,8 +1406,105 @@ function statLine(){
 }
 function renderStats(){
   var body=document.getElementById('statBody');body.textContent='';
-  var rbox=document.createElement('div');body.appendChild(rbox);rkBoard(rbox);
+  var rbox=document.createElement('div'),hbox=document.createElement('div'),tabs=rkEl('div','hofTabs');
+  body.appendChild(tabs);body.appendChild(rbox);body.appendChild(hbox);rkBoard(rbox);hbox.hidden=true;
+  var tb=['กระดานอันดับ','🏆 หอเกียรติยศ'].map(function(t,i){
+    var b=rkEl('button','',t);b.type='button';tabs.appendChild(b);
+    b.addEventListener('click',function(){pick(i)});return b;
+  });
+  function pick(i){tb.forEach(function(b,j){b.setAttribute('aria-pressed',i===j?'true':'false')});rbox.hidden=i!==0;hbox.hidden=i!==1;if(i===1)hofLoad(hbox)}
+  tb[0].setAttribute('aria-pressed','true');tb[1].setAttribute('aria-pressed','false');
 }
+/* ===== หอเกียรติยศ: จัดอันดับการครอบครองเหรียญพิเศษ (ไม่รวมเหรียญแรงค์) ===== */
+var HOF_LV={m30:1,d3k:1,on5:1,rk5:1,v3:1, b50:2,d4k:2,v4:2,doc:2,hp1200:2,t5:2, on10:3,b80:3,d5k:3,v5:3,bm500:3, rk10:4,b100:4,doa5:4};
+var HOF_COL=['','#4fb3ff','#c07bff','#ffc83d','#ff4d5e'],HOF_NM=['','ทั่วไป','หายาก','มหากาพย์','ตำนาน'],HOF_PT=[0,1,2,3,5];
+function hofAura(d){
+  var lv=HOF_LV[d.id]||1,a=rkEl('span','hofAura lv'+lv),im=window.__cdHof.img(d.id);
+  a.style.setProperty('--a',HOF_COL[lv]);a.appendChild(im);return a;
+}
+function hofData(){
+  var c=mClient();
+  return Promise.all([c.from('kv').select('path,data').eq('parent','cardduel/profile'),c.from('player_rank').select('name,exp').limit(1000)]).then(function(R){
+    if(R[0].error||R[1].error)throw 0;
+    var who={},ex={};
+    function add(n,id){if(!n||n==='Guest')return;(who[n]||(who[n]={}))[id]=1}
+    function addAll(n,r){if(r&&r.ach)Object.keys(r.ach).forEach(function(id){if(r.ach[id])add(n,id)})}
+    (R[0].data||[]).forEach(function(x){addAll(String(x.path).slice('cardduel/profile/'.length),x.data)});
+    var hk=window.__cdPfHook,lp=(hk&&hk.P()&&hk.P().p)||{};
+    Object.keys(lp).forEach(function(n){addAll(n,lp[n])});
+    var A=window.__cdHof.ACH;
+    (R[1].data||[]).forEach(function(x){ex[x.name]=+x.exp||0;A.forEach(function(d){var need=d.id==='m30'?30000000:d.m;if(need&&+x.exp>=need)add(x.name,d.id)})});
+    var list=Object.keys(who).map(function(n){
+      var m=A.filter(function(d){return who[n][d.id]}).sort(function(a,b){return (HOF_LV[b.id]||1)-(HOF_LV[a.id]||1)});
+      return {n:n,m:m,pt:m.reduce(function(t,d){return t+HOF_PT[HOF_LV[d.id]||1]},0)};
+    }).filter(function(x){return x.m.length}).sort(function(a,b){return b.m.length-a.m.length||b.pt-a.pt||a.n.localeCompare(b.n)});
+    list.ex=ex;return list;
+  });
+}
+function hofLoad(box){
+  box.className='hofBox';box.textContent='กำลังโหลดหอเกียรติยศ…';
+  Promise.resolve().then(hofData).then(function(list){
+    box.textContent='';
+    if(!list.length){box.textContent='ยังไม่มีใครปลดล็อกเหรียญ';return}
+    list.forEach(function(x,i){
+      var row=rkEl('button','hofRow'+(i<3?' top'+(i+1):''));row.type='button';
+      row.appendChild(rkEl('b','',(i+1)+'.'));
+      var mid=rkEl('span','hofMid');mid.appendChild(rkEl('strong','',x.n));
+      var th=rkEl('span','hofThumbs');x.m.slice(0,4).forEach(function(d){th.appendChild(hofAura(d))});mid.appendChild(th);
+      row.appendChild(mid);row.appendChild(rkEl('em','',x.m.length+'/'+window.__cdHof.ACH.length));
+      row.addEventListener('click',function(){hofOpen(x)});box.appendChild(row);
+    });
+  }).catch(function(){box.textContent='โหลดหอเกียรติยศไม่ได้ ลองใหม่อีกครั้ง'});
+}
+/* เหรียญทั้งหมดที่โปรไฟล์นี้ปลดล็อกแล้ว (พิเศษ + ระดับแรงค์) พร้อมออร่าตามความยาก · ใช้ทั้งหอเกียรติยศและโปรไฟล์บนกระดาน */
+function hofMedals(n){
+  var box=rkEl('div','hofMedals','กำลังโหลดเหรียญ…');
+  Promise.resolve().then(hofData).then(function(list){
+    var x=list.filter(function(v){return v.n===n})[0]||{m:[],pt:0},have={},A=window.__cdHof.ACH;
+    var hk=window.__cdPfHook,r=(hk&&hk.P()&&hk.P().p[n])||{};
+    var best=Math.min(RANKS.length-1,Math.max(+r.best||0,rkTier(Math.max(+r.exp||0,list.ex[n]||0))));
+    box.textContent='';
+    var lg=rkEl('p','hofLegend');[1,2,3,4].forEach(function(l){var t=rkEl('span','','● '+HOF_NM[l]);t.style.color=HOF_COL[l];lg.appendChild(t)});box.appendChild(lg);
+    box.appendChild(rkEl('h4','','เหรียญพิเศษ '+x.m.length+'/'+A.length+' · '+x.pt+' คะแนนความยาก'));
+    var g=rkEl('div','hofGrid');x.m.forEach(function(d){have[d.id]=1});
+    x.m.forEach(function(d){
+      var b=rkEl('button','hofItem');b.type='button';b.appendChild(hofAura(d));b.appendChild(rkEl('span','',d.n));
+      b.addEventListener('click',function(){window.__cdHof.pop(d,{ach:have})});g.appendChild(b);
+    });
+    box.appendChild(x.m.length?g:rkEl('p','','ยังไม่มีเหรียญพิเศษ'));
+    box.appendChild(rkEl('h4','','เหรียญระดับแรงค์ (ไม่นับอันดับ)'));
+    var rg=rkEl('div','hofGrid');
+    for(var i=best;i>=0;i--){
+      var lv=1+Math.floor(i*4/RANKS.length),it=rkEl('div','hofItem'),au=rkEl('span','hofAura lv'+lv),im=document.createElement('img');
+      au.style.setProperty('--a',HOF_COL[lv]);im.alt=RANKS[i].n;rkImg(im,i);au.appendChild(im);
+      it.appendChild(au);it.appendChild(rkEl('span','',RANKS[i].n));rg.appendChild(it);
+    }
+    box.appendChild(rg);
+  }).catch(function(){box.textContent='โหลดเหรียญไม่ได้ ปิดแล้วลองใหม่อีกครั้ง'});
+  return box;
+}
+window.__cdHofMedals=hofMedals;
+function hofOpen(x){
+  var ov=rkEl('div',''),bx=rkEl('div','hofSheet'),close=rkEl('button','btn','ปิด');
+  ov.id='hofPop';close.type='button';
+  bx.appendChild(rkEl('h3','',x.n));bx.appendChild(hofMedals(x.n));
+  bx.appendChild(close);ov.appendChild(bx);document.body.appendChild(ov);
+  close.addEventListener('click',function(){ov.remove()});
+  ov.addEventListener('click',function(e){if(e.target===ov)ov.remove()});
+}
+(function(){var st=document.createElement('style');st.textContent=[
+'.hofTabs{display:flex;gap:6px;margin-bottom:6px}.hofTabs button{flex:1;padding:8px;border-radius:10px;border:1px solid #ffffff2a;background:#0005;color:#cdd;font:700 13px var(--f-display,inherit)}.hofTabs button[aria-pressed=true]{background:#ffb04a;color:#2a1600}',
+'.hofBox{overflow-y:auto;height:min(430px,calc(100dvh - 200px));text-align:center;color:#eee}',
+'.hofRow{display:flex;align-items:center;gap:10px;width:100%;margin:0 0 6px;padding:8px 12px;border-radius:12px;border:1px solid #ffffff1f;background:#1b252e;color:#fff;text-align:left}.hofRow.top1{border-color:#ffc83d}.hofRow.top2{border-color:#cfd8e0}.hofRow.top3{border-color:#d08a52}',
+'.hofMid{flex:1;min-width:0;display:block}.hofMid strong{display:block;overflow-wrap:anywhere}.hofThumbs{display:flex;gap:6px;margin-top:4px}.hofThumbs .hofAura{width:34px;height:34px}.hofRow em{font-style:normal;font-weight:800;color:#ffe9b0}',
+'#hofPop{position:fixed;inset:0;z-index:2147482000;display:flex;align-items:center;justify-content:center;padding:14px;background:rgba(0,0,0,.75)}',
+'.hofSheet{width:100%;max-width:380px;max-height:100%;overflow-y:auto;box-sizing:border-box;padding:16px;border-radius:18px;background:#10171e;color:#fff;text-align:center}.hofSheet h3,.hofSheet p{margin:0 0 8px}.hofLegend{display:flex;justify-content:center;flex-wrap:wrap;gap:10px;font-size:12px}',
+'.hofGrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px 6px;margin:12px 0}.hofItem{background:none;border:0;color:#fff;font-size:12px;padding:0}.hofItem .hofAura{width:84px;height:84px;margin:0 auto 6px}',
+'.hofMedals{text-align:center;color:#fff}.hofMedals h4{margin:10px 0 0}.olPf .pfBox{max-height:calc(100dvh - 24px);overflow-y:auto}',
+'.hofAura{position:relative;display:block;isolation:isolate}.hofAura::before{content:"";position:absolute;inset:-12%;z-index:-1;border-radius:50%;background:radial-gradient(circle,var(--a) 0%,transparent 70%);opacity:.55}.hofAura img{width:100%;height:100%;object-fit:contain;filter:drop-shadow(0 0 5px var(--a))}',
+'.hofAura.lv3::before{opacity:.8;animation:hofPulse 2.4s ease-in-out infinite}.hofAura.lv4::before{inset:-20%;opacity:1;background:conic-gradient(var(--a),#ffd23d,var(--a),#ff8a2a,var(--a));-webkit-mask:radial-gradient(circle,#000 30%,transparent 70%);mask:radial-gradient(circle,#000 30%,transparent 70%);animation:hofSpin 4s linear infinite}',
+'@keyframes hofPulse{50%{transform:scale(1.12)}}@keyframes hofSpin{to{transform:rotate(360deg)}}@media (prefers-reduced-motion:reduce){.hofAura::before{animation:none!important}}'
+].join('');document.head.appendChild(st)})();
 function syncProf(){
   document.getElementById('profJek').setAttribute('aria-pressed',prof==='Jek'?'true':'false');
   document.getElementById('profNP').setAttribute('aria-pressed',prof==='NP'?'true':'false');
@@ -13445,7 +13542,7 @@ setInterval(tick,300);tick();
     {id:'hp1200',f:'1200hp_medal.png',n:'HP 1,200',c:'ตัวละคร 1 ตัวมี HP ถึง 1,200 ในเกมเดียว',s:'hp',max:1200},
     {id:'doc',f:'gooddoctor_medal.png',n:'หมอยอดเยี่ยม',c:'ฮีล/เพิ่ม/ปรับ HP รวมถึง 1,500 ในหนึ่งเกม',s:'heal',max:1500},
     {id:'bm500',f:'1by1_medal.png',n:'Big Mom 500',c:'เพิ่มพลังโจมตีของ Big Mom ถึง 500',s:'bm',max:500}];
-  var achSrc={},achInfo='';
+  var achSrc={};
   function achDef(id){return ACH.filter(function(d){return d.id===id})[0]}
   function achImg(id){
     var d=achDef(id),im=document.createElement('img'),k=0;im.alt=d.n;
@@ -13518,14 +13615,34 @@ setInterval(tick,300);tick();
     }catch(e){}
     return achRec.apply(this,arguments);
   };
+  /* ป๊อปอัปคำอธิบายเหรียญ (กลางจอ ไม่ต้องเลื่อน) */
+  function achPop(d,r){
+    var old=document.getElementById('achPop');if(old)old.remove();
+    var un=!!(r.ach&&r.ach[d.id]),ov=E('div',''),bx=E('div',''),im=achImg(d.id),b=E('button','btn','ปิด');
+    ov.id='achPop';b.type='button';
+    ov.setAttribute('role','dialog');ov.setAttribute('aria-modal','true');ov.setAttribute('aria-label',d.n);
+    ov.style.cssText='position:fixed;inset:0;z-index:2147483000;display:flex;align-items:center;justify-content:center;padding:20px;background:rgba(0,0,0,.72)';
+    bx.style.cssText='width:100%;max-width:320px;max-height:100%;overflow:auto;box-sizing:border-box;padding:20px;border-radius:18px;background:#1b252e;color:#fff;text-align:center;border:2px solid '+(un?'#7ddc9a':'#3a4a57');
+    im.style.cssText='width:160px;height:160px;object-fit:contain'+(un?'':';filter:grayscale(1);opacity:.55');
+    bx.appendChild(im);
+    var t=E('div','',d.n);t.style.cssText='font-size:20px;font-weight:700;margin:8px 0';bx.appendChild(t);
+    var c=E('div','',d.c);c.style.cssText='font-size:15px;line-height:1.5';bx.appendChild(c);
+    var st=un?'✓ ปลดล็อกแล้ว':'🔒 ยังไม่ปลดล็อก';
+    if(!un&&d.k)st+=' · ตอนนี้ '+((r.streak&&r.streak[d.k])||0)+'/'+d.max;
+    if(!un&&(d.m||d.id==='m30'))st+=' · ตอนนี้ '+rkFmt(r.exp||0);
+    var q=E('div','',st);q.style.cssText='font-size:14px;margin:12px 0;color:'+(un?'#7ddc9a':'#9fb0bd');bx.appendChild(q);
+    b.addEventListener('click',function(){ov.remove()});
+    ov.addEventListener('click',function(e){if(e.target===ov)ov.remove()});
+    bx.appendChild(b);ov.appendChild(bx);document.body.appendChild(ov);
+  }
+  window.__cdHof={ACH:ACH,img:achImg,pop:achPop};
   function achTab(r,wrap){
     wrap.appendChild(E('div','pfSec','เหรียญพิเศษ'));
-    var d0=achDef(achInfo);
-    wrap.appendChild(E('p','pfNote',d0?d0.n+' : '+d0.c+(r.ach&&r.ach[d0.id]?' (ปลดล็อกแล้ว)':(d0.k?' · ตอนนี้ '+((r.streak&&r.streak[d0.k])||0)+'/'+d0.max:(d0.id==='m30'||d0.m?' · ตอนนี้ '+rkFmt(r.exp):''))):'แตะเหรียญเพื่อดูเงื่อนไขการปลดล็อก'));
+    wrap.appendChild(E('p','pfNote','แตะเหรียญเพื่อดูเงื่อนไขการปลดล็อก'));
     var g=E('div','pfGrid');
     ACH.forEach(function(d){
       var un=!!(r.ach&&r.ach[d.id]);
-      g.appendChild(item((un?'':'lock ')+'med',achImg(d.id),(un?'':'🔒 ')+d.n,un?'ปลดล็อกแล้ว':'ดูเงื่อนไข',function(){achInfo=d.id;drawInv()},d.n));
+      g.appendChild(item((un?'':'lock ')+'med',achImg(d.id),(un?'':'🔒 ')+d.n,un?'ปลดล็อกแล้ว':'ดูเงื่อนไข',function(){achPop(d,r)},d.n));
     });
     wrap.appendChild(g);
   }
@@ -13921,6 +14038,7 @@ function openProf(n){
   h.appendChild(info);
   pfB.appendChild(h);
   if(window.cdProfBody)pfB.appendChild(window.cdProfBody(n));
+  if(window.__cdHofMedals)pfB.appendChild(window.__cdHofMedals(n));
   var act=el('div','olPfAct');
   if(loggedIn()&&isLive&&p.st==='idle'&&n!==prof){
     var bi=el('button','btn olBtn','เชิญ');bi.type='button';
@@ -15407,6 +15525,7 @@ window.addEventListener('load',function(){setTimeout(run,6000)});
    ทุกครั้งที่อัปเดตเกม: เพิ่มรายการใหม่ "ไว้บนสุด" ของ OPCU_NEWS ด้านล่าง (v = เลขเวอร์ชันใหม่, d = วันที่, t = ชื่อหัวข้อ, items = รายการที่เพิ่ม/แก้)
    เวอร์ชันบนสุดจะแสดงเป็นเวอร์ชันปัจจุบัน และมีจุดแดงขึ้นที่ไอคอนให้ผู้เล่นที่ยังไม่ได้อ่าน */
 var OPCU_NEWS=[
+ {v:'opcu.v.2.5',d:'24 ธ.ค. 2026',t:'หอเกียรติยศ & ออร่าเหรียญตรา',items:['หอเกียรติยศในหน้ากระดานอันดับ: จัดอันดับการครอบครองเหรียญพิเศษ (ไม่นับเหรียญระดับแรงค์)','กดชื่อในกระดานอันดับเพื่อดูเหรียญตราทั้งหมดที่โปรไฟล์นั้นปลดล็อกแล้ว','เหรียญมีออร่าตามความยากในการปลดล็อก: ฟ้า · ม่วง · ทอง · แดง']},
  {v:'opcu.v.2.4',d:'21 ธ.ค. 2026',t:'ดรอป Double Coin & ตั๋วสล็อต · มินิเกม One Piece Casino',items:['การดรอป Double Coin: เล่นมินิเกมทุกรอบ มีโอกาส 10% · เล่น Rank Match จบ 1 เกม มีโอกาส 20% · ดรอปได้ครั้งละ 2 ชิ้น ต้องไปกดรับที่ 📒 บันทึกการใช้จ่ายและรางวัล แล้วค่อยเปิดใช้งานที่คลัง (ถือในคลังได้สูงสุด 20 ชิ้น)','เพิ่มไอเทมตั๋วสล็อต ดรอปจากการเล่นแบบเดียวกับ Double Coin และมีโอกาสเท่ากัน (สุ่มแยกกัน บางเกมอาจได้ทั้งสองอย่าง) · ดรอปได้ครั้งละ 1 ใบ เข้าคลังทันที ไม่ต้องกดรับ และถือได้ไม่จำกัดจำนวน','ตั๋วสล็อตใช้เล่นมินิเกมใหม่ One Piece Casino · มีรอบฟรี 10 รอบ เติมเต็มทุก 3 ชั่วโมง เมื่อรอบฟรีหมดระบบจะตัดตั๋ว 1 ใบ = หมุน 10 รอบ · รางวัลเป็นเบรี']},
  {v:'opcu.v.2.3',d:'21 ธ.ค. 2026',t:'ภารกิจหลักใหม่ · AI ตั้งทุก 3 วัน',items:['ภารกิจหลักเดิมถูกแทนที่ด้วยภารกิจหลัก 5 ข้อ ที่ AI ตั้งขึ้นใหม่ทุก 3 วัน (เปลี่ยนชุดเวลา 00:00 น. เวลาไทย) · ภารกิจค่อนข้างยาก ทำให้ครบภายใน 3 วัน','รางวัลทุกข้อได้เบรีขั้นต่ำ 100,000 + ไอเทม: สกิน Epic / Rare หรือ Double Coin','ภารกิจที่ยังไม่กดรับเมื่อขึ้นชุดใหม่จะหายไป · ไอเทมที่ได้ต้องไปกดรับที่ 📒 บันทึกการใช้จ่ายและรางวัล']},
  {v:'opcu.v.2.2',d:'21 ธ.ค. 2026',t:'รีเซ็ตแรงค์ & รางวัลประจำสัปดาห์ใหม่',items:['รีเซ็ตแรงค์ทุกคน (รวม AI) กลับเป็นระดับเริ่มต้น Newbie และเริ่มกระดานอันดับประจำสัปดาห์นี้ใหม่','รางวัลประจำสัปดาห์นี้: อันดับ 1 สกิน edward_newgate_legendary + 2,500,000 เบรี · อันดับ 2 สกิน luffy_nightmare_rare + 1,250,000 เบรี · อันดับ 3 สกิน sanji_epic + 600,000 เบรี · อันดับ 4-10 สกิน nami_epic2 + 300,000 เบรี · อันดับ 11 เป็นต้นไป 150,000 เบรี']},
