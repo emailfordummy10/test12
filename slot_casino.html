@@ -63,6 +63,8 @@ i.s{display:block;width:100%;height:100%;background-position:center;background-s
 .tg{flex:1;height:36px;border-radius:22px;border:2px solid var(--gold);background:linear-gradient(#4a1019,#1c060c);color:var(--gold);font-weight:800;font-size:13px;box-shadow:inset 0 2px 2px #fff5,inset 0 -3px 3px #0007,0 3px 0 #000,0 5px 7px #000a;display:flex;align-items:center;justify-content:center;gap:4px}
 .tg:active{transform:translateY(2px)}.tg.on{background:linear-gradient(#ffe58a,#c98a00);color:#4a1f00}.tg.buy{flex:1.35;background:linear-gradient(#ffd54a,#e08a00);color:#4a1f00;font-size:14px}
 .busy .tg,.busy .ib{opacity:.55;pointer-events:none}
+#app.bns #turbo{opacity:1;pointer-events:auto}
+#app.bns.tb .bc2.fall{animation-duration:.25s}
 .am{position:absolute;bottom:42px;left:0;display:none;gap:6px;padding:8px;background:#1c060c;border:2px solid var(--gold);border-radius:16px;z-index:6}.am.on{display:flex}.am .tg{flex:none;width:46px;height:38px}
 .bg{display:none;grid-template-columns:repeat(5,1fr);gap:4px}.bgon .reels{display:none}.bgon .bg{display:grid}
 .bc2{position:relative;aspect-ratio:1/.92;border-radius:9px;background:linear-gradient(#fff9e3,#f1d78a);display:flex;align-items:center;justify-content:center;padding:4px;overflow:hidden;box-shadow:inset 0 0 8px #0003}
@@ -182,7 +184,7 @@ function show(c,a){const st=strips[c];st.style.transition='none';st.style.transf
 for(let c=0;c<3;c++){const r=document.createElement('div'),st=document.createElement('div');r.className='reel';st.className='strip';r.appendChild(st);reels.appendChild(r);strips.push(st);cur.push([rnd(9),rnd(9),rnd(9)]);show(c,cur[c])}
 const pl=document.createElement('div');pl.className='pl';reels.appendChild(pl);
 function say(t,m){$('msg').textContent=t;$('hp').className='hp i-nami '+(m||'')}
-function ui(){$('beri').textContent=fmt(W.beri());$('tk').textContent=fmt(W.tk());$('sl').textContent=left();qcap();$('app').classList.toggle('busy',busy);$('auto').classList.toggle('on',auto>0);$('auto').textContent=auto>0?'STOP ('+auto+')':'AUTO ▾';$('turbo').classList.toggle('on',turbo)}
+function ui(){$('beri').textContent=fmt(W.beri());$('tk').textContent=fmt(W.tk());$('sl').textContent=left();qcap();$('app').classList.toggle('busy',busy);$('auto').classList.toggle('on',auto>0);$('auto').textContent=auto>0?'STOP ('+auto+')':'AUTO ▾';$('turbo').classList.toggle('on',turbo);$('app').classList.toggle('tb',turbo)}
 function count(el,to,ms,pre){const t0=performance.now();(function f(t){const k=Math.min(1,(t-t0)/ms);el.textContent=pre+fmt(to*k);if(k<1)requestAnimationFrame(f)})(t0)}
 function cheer(){document.querySelectorAll('.pal,.pal2').forEach(p=>{p.classList.add('jp');setTimeout(()=>p.classList.remove('jp'),2200)})}
 function burst(n){cheer();const r=$('cab').getBoundingClientRect();for(let i=0;i<n;i++){const e=document.createElement('i');e.className='coin i-coin';e.style.left=(r.left+r.width/2)+'px';e.style.top=(r.top+r.height/2)+'px';document.body.appendChild(e);const dx=rnd(320)-160,dy=-(70+rnd(130));e.animate([{transform:'translate(0,0) scale(.6)',opacity:1},{transform:`translate(${dx*.6}px,${dy}px) scale(1) rotate(${rnd(360)}deg)`,offset:.35,opacity:1},{transform:`translate(${dx}px,${dy+340+rnd(160)}px) scale(.9) rotate(${rnd(720)}deg)`,opacity:0}],{duration:1200+rnd(700),easing:'cubic-bezier(.3,.1,.6,1)',delay:rnd(250)}).onfinish=()=>e.remove()}clink(Math.min(n,8))}
@@ -209,13 +211,13 @@ function settle(m){
  else if(m>0){burst(8);chime(2);say('ยินดีด้วยค่ะ! +'+fmt(m)+' เบรี 😊','win')}
  else{snd(150,.3,'sawtooth',.04);say('เสียดายจัง... รอบหน้าต้องได้แน่ค่ะ! 😢','sad')}
  if(auto>0){auto--;ui();if(auto>0&&canSpin())setTimeout(spin,(m>=50000?3200:m>0?1300:700)*(turbo?.6:1));else{auto=0;ui()}}}
-const sleep=ms=>new Promise(r=>setTimeout(r,ms)),bgE=$('bg'),bcells=[];
+const spd=()=>turbo?.25:1,sleep=ms=>new Promise(r=>setTimeout(r,ms*spd())),bgE=$('bg'),bcells=[];
 for(let y=0;y<4;y++)for(let x=0;x<5;x++){const d=document.createElement('div');d.className='bc2';bgE.appendChild(d);bcells[x*4+y]=d}
 const bsym=s=>s==7?'<i class="s i-rainbow"></i>':s==6?'<i class="s i-scatter"></i>':chip(s);
 const U=()=>BE.U,hud=()=>{$('wt').textContent='FREE SPIN '+bst.i+'/'+bst.n+'  +'+fmt(bst.tot*BE.U)};
 const gc=()=>bst.gold.flat().filter(Boolean).length,gm=()=>{$('gc').textContent=gc()};let rulesSeen=false;
 const rules=()=>rulesSeen?Promise.resolve():new Promise(r=>{rulesSeen=true;$('rlc').innerHTML='<h3>🔥 BONUS TIME</h3><div class="pr"><b class="n">1</b><div>เหรียญชนิดเดียวกัน <b>6 ตัวขึ้นไป</b> = ชนะ แล้วหายไป ตัวใหม่ร่วงลงมา</div></div><div class="pr"><b class="n">2</b><div>ช่องที่หายไปกลายเป็น <b>ช่องทอง</b> และค้างอยู่</div></div><div class="pr"><b class="n">3</b><div>รอ <i class="ico i-rainbow" style="width:34px;height:24px"></i> <b>สายรุ้ง</b> ตกลงมา! ช่องทองทั้งหมดจะเปิดรางวัล<br>🍀 คูณช่องข้าง ๆ 2–10 เท่า &nbsp; 💰 หม้อสมบัติเก็บรวมทุกช่อง</div></div><button class="tg buy" id="rlgo" style="width:100%;flex:none">เข้าใจแล้ว เริ่มเลย!</button>';$('rl').classList.add('on');$('rlgo').onclick=()=>{$('rl').classList.remove('on');r()}});
-const BH={show(g,fr){let mx=0,hasR=false;bcells.forEach((d,i)=>{const x=(i/4)|0,y=i%4,f=fr?y<fr[x]:true,dl=x*.16+y*.06,s=g[x][y];if(s==7)hasR=true;d.className='bc2'+(bst.gold[x][y]?' g':'')+(s==7?' rbc':'')+(f?' fall':'');d.style.animationDelay=f?dl+'s':'0s';if(f)mx=Math.max(mx,dl);if(f||d._s!==s){d.innerHTML=bsym(s);d._s=s}else d.querySelectorAll('.cn').forEach(e=>e.remove())});gm();if(hasR)say(gc()?'🌈 สายรุ้งมาแล้ว! ลุ้นเปิดช่องทองค่ะ':'🌈 สายรุ้งมาแต่ยังไม่มีช่องทอง เก็บสะสมก่อนนะคะ','win');return sleep(900+mx*1000+300)},
+const BH={show(g,fr){let mx=0,hasR=false;bcells.forEach((d,i)=>{const x=(i/4)|0,y=i%4,f=fr?y<fr[x]:true,dl=x*.16+y*.06,s=g[x][y];if(s==7)hasR=true;d.className='bc2'+(bst.gold[x][y]?' g':'')+(s==7?' rbc':'')+(f?' fall':'');d.style.animationDelay=f?dl*spd()+'s':'0s';if(f)mx=Math.max(mx,dl);if(f||d._s!==s){d.innerHTML=bsym(s);d._s=s}else d.querySelectorAll('.cn').forEach(e=>e.remove())});gm();if(hasR)say(gc()?'🌈 สายรุ้งมาแล้ว! ลุ้นเปิดช่องทองค่ะ':'🌈 สายรุ้งมาแต่ยังไม่มีช่องทอง เก็บสะสมก่อนนะคะ','win');return sleep(900+mx*1000+300)},
  async win(ws,p){bgE.classList.add('dim');ws.forEach(w=>w.cells.forEach(([x,y])=>bcells[x*4+y].classList.add('w')));const e=bcells[ws[0].cells[0][0]*4+ws[0].cells[0][1]],pp=document.createElement('div');pp.className='pop';pp.textContent='+'+fmt(p*BE.U);pp.style.left=e.offsetLeft+'px';pp.style.top=e.offsetTop+'px';bgE.appendChild(pp);setTimeout(()=>pp.remove(),1400);bst.tot+=p;hud();snd(700,.2,'sine',.1);await sleep(1100);bgE.classList.remove('dim')},
  async rain(cs,res){say('สายรุ้งมาแล้ว! เปิดช่องทองทั้งหมดเลยค่ะ 🌈','win');cs.forEach(([x,y])=>bcells[x*4+y].classList.add('gp'));for(let q=0;q<6;q++){snd(300+q*90,.12,'triangle',.07);await sleep(150)}await sleep(300);
   const cl=i=>res.it[i].o>=20?'o':res.it[i].o>=2?'s':'b',el=i=>bcells[cs[i][0]*4+cs[i][1]];
@@ -226,7 +228,7 @@ const BH={show(g,fr){let mx=0,hasR=false;bcells.forEach((d,i)=>{const x=(i/4)|0,
 function embers(on){clearInterval(emt);if(on)emt=setInterval(()=>{const e=document.createElement('i');e.className='em';e.style.left=rnd(100)+'%';e.style.animationDuration=(2.5+rnd(20)/10)+'s';$('app').appendChild(e);setTimeout(()=>e.remove(),4000)},170)}
 function flash(){const f=document.createElement('div');f.className='fl';$('app').appendChild(f);setTimeout(()=>f.remove(),1500)}
 async function bonusRun(){
- busy=true;auto=0;ui();say('SCATTER 3 ตัว! เข้าสู่ BONUS TIME แล้วค่ะ 🔥','win');chime(8);await sleep(1600);
+ busy=true;auto=0;$('app').classList.add('bns');ui();say('SCATTER 3 ตัว! เข้าสู่ BONUS TIME แล้วค่ะ 🔥','win');chime(8);await sleep(1600);
  $('ovi').className='big s i-scatter';$('ovt').textContent='BONUS TIME';$('ova').textContent='10 FREE SPINS';$('ov').classList.add('on');await sleep(2600);$('ov').classList.remove('on');
  flash();$('app').classList.add('fire','bgon');embers(true);
  bst={tot:0,gold:Array.from({length:5},()=>[0,0,0,0]),i:0,n:10};bcells.forEach(d=>{d.className='bc2';d.innerHTML='';d._s=-1});gm();await sleep(900);await rules();
@@ -236,16 +238,18 @@ async function bonusRun(){
  const win=Math.round(Math.min(total,BE.CAP)*BE.U);
  $('ovt').textContent=win>=1e5?'BIG BONUS':'BONUS END';$('ovi').className='big s i-wild';count($('ova'),win,2400,'+');$('ov').classList.add('on');chime(7);burst(30);
  await sleep(4000);$('ov').classList.remove('on');
- flash();$('app').classList.remove('fire','bgon');embers(false);busy=false;ui();$('wt').innerHTML='&nbsp;';count($('lw'),win,700,'');
+ flash();$('app').classList.remove('fire','bgon');embers(false);$('app').classList.remove('bns');busy=false;ui();$('wt').innerHTML='&nbsp;';count($('lw'),win,700,'');
  say('จบโบนัสแล้วค่ะ! ได้รวม +'+fmt(win)+' เบรี 🎊','win')}
 
-let tapRes=null;const waitTap=()=>new Promise(r=>{tapRes=r;$('app').classList.add('wait')});
+let tapRes=null;const waitTap=()=>new Promise(r=>{tapRes=r;$('app').classList.add('wait');autoTap()});
+// Turbo ในโบนัส: กดฟรีสปินต่อให้เอง
+const autoTap=()=>{const r=tapRes;if(turbo&&r)setTimeout(()=>{if(turbo&&tapRes===r)tap()},300)};
 const tap=()=>{AC&&AC.resume&&AC.resume();if(tapRes){const r=tapRes;tapRes=null;$('app').classList.remove('wait');snd(900,.12,'sine',.08);r();return}spin()};
 $('spin').onclick=tap;reels.onclick=tap;bgE.onclick=tap;
 $('am').innerHTML=[10,30,50,80,100].map(n=>'<button class="tg" data-n="'+n+'">'+n+'</button>').join('');
 $('am').onclick=e=>{const n=+e.target.dataset.n;if(n){auto=n;$('am').classList.remove('on');ui();spin()}};
 $('auto').onclick=()=>{if(auto>0){auto=0;ui()}else $('am').classList.toggle('on')};
-$('turbo').onclick=()=>{turbo=!turbo;ui()};
+$('turbo').onclick=()=>{turbo=!turbo;ui();autoTap()};
 $('snd').onclick=()=>{mute=!mute;$('snd').textContent=mute?'🔇':'🔊'};
 const pt=(h)=>{$('ptc').innerHTML=h;$('pt').classList.add('on')};
 $('pt').onclick=e=>{if(e.target.id=='pt')$('pt').classList.remove('on')};
