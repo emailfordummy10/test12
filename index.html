@@ -216,11 +216,27 @@ function img(url){
     go();
   });
 }
+/* ---- แคชรูปในเครื่อง (ดู sw.js) ---- */
+var swReady=new Promise(function(res){
+  if(!('serviceWorker' in navigator))return res();
+  navigator.serviceWorker.register('sw.js').catch(function(){res()});
+  if(navigator.serviceWorker.controller)return res();
+  navigator.serviceWorker.addEventListener('controllerchange',function(){res()});
+  setTimeout(res,3000);
+});
+/* รูปที่ถูกอัปโหลดทับ (updated_at เปลี่ยน) ให้ลบจากแคชแล้วโหลดใหม่ */
+function fresh(url,ver){
+  var K2='cardduel.imgver.'+url,old=null;
+  try{old=localStorage.getItem(K2)}catch(e){}
+  if(!ver||old===ver||!window.caches)return Promise.resolve();
+  return caches.open('cardduel-img-v1').then(function(c){return c.delete(url,{ignoreSearch:true})})
+  .then(function(){try{localStorage.setItem(K2,ver)}catch(e){}}).catch(function(){});
+}
 function list(dir){
   var n=0;
   function go(){
     return fetch(U+'/storage/v1/object/list/'+B,{method:'POST',headers:{apikey:K,Authorization:'Bearer '+K,'Content-Type':'application/json'},body:JSON.stringify({prefix:dir,limit:1000,offset:0,sortBy:{column:'name',order:'asc'}})})
-    .then(function(r){if(!r.ok)throw new Error('http');return r.json()}).then(function(l){return (Array.isArray(l)?l:[]).filter(function(o){return o&&o.name&&/\.(png|jpe?g|webp|gif|avif)$/i.test(o.name)}).map(function(o){return pub(dir,o.name)})})
+    .then(function(r){if(!r.ok)throw new Error('http');return r.json()}).then(function(l){return (Array.isArray(l)?l:[]).filter(function(o){return o&&o.name&&/\.(png|jpe?g|webp|gif|avif)$/i.test(o.name)}).map(function(o){var u=pub(dir,o.name);return fresh(u,o.updated_at).then(function(){return u})})}).then(function(a){return Promise.all(a)})
     .catch(function(){if(++n<6)return new Promise(function(r){setTimeout(r,n*1000)}).then(go);return []});
   }
   return go();
@@ -240,7 +256,7 @@ function run(urls){
 var profDone=false;
 setTimeout(finish,600000); /* safety net only: 10 นาที (ปกติรอให้โหลดครบทุกรูปก่อนเข้าเกม) */
 tx.textContent='';
-Promise.all([list('profile'),list('characters'),list('skill'),list('neural'),list('cardframe')]).then(function(a){
+swReady.then(function(){return Promise.all([list('profile'),list('characters'),list('skill'),list('neural'),list('cardframe'),list('skin'),list('rank')])}).then(function(a){
   var prof=a[0],rest=[].concat(a[4],a[1],a[2],a[3],medals);
   total=prof.length+rest.length;tx.textContent='';
   /* profile pictures first, all of them, before anything else */
