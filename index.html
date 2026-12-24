@@ -7528,12 +7528,40 @@ function netDec(j){
 }
 var O_renderDraft=renderDraft,O_d2Render=d2Render,O_attack=attack,O_resolveCast=resolveCast,O_resolveNeutral=resolveNeutral,O_finishPhoenix=finishPhoenix,O_endTurn=endTurn,O_surrender=surrender,O_prepCharge=prepCharge,O_prepOwn=prepOwn,O_render=render,O_ready=ready,O_announce=announce,O_showEnd=showEnd,O_startGame=startGame,O_startTest=startTest;
 function netGuest(){return NET.role==='guest'}
+/* ทางด่วนออนไลน์: ส่งตรงผ่าน Realtime Broadcast ไม่ต้องรอบันทึกฐานข้อมูล (ฐานข้อมูลยังเขียนคู่ไว้เป็นตัวสำรอง) */
+var FAST={ch:null,key:'',ok:false,c:null};
+function fastSync(){
+  var key=(NET.lobby||NET.role)&&NET.code?NET.code:'';
+  if(key===FAST.key)return;
+  if(FAST.ch){try{FAST.c.removeChannel(FAST.ch)}catch(e){}}
+  FAST.ch=null;FAST.ok=false;FAST.key='';NET.fastJs='';
+  if(!key)return;
+  try{
+    FAST.c=mClient();
+    var ch=FAST.c.channel('cdnet-'+key,{config:{broadcast:{self:false,ack:false}}});
+    ch.on('broadcast',{event:'state'},function(m){
+      if(FAST.ch===ch&&NET.role!=='host'&&NET.lobby!=='host'&&m.payload)netGuestApply(m.payload);
+    }).on('broadcast',{event:'cmd'},function(m){
+      var p=m.payload;if(FAST.ch!==ch||NET.role!=='host'||!p||!p.b)return;
+      /* รับเฉพาะคำสั่งลำดับถัดไป ถ้ามีช่องว่างให้ตัวสำรองจัดการ กันคำสั่งหาย */
+      var q=NET.inq,next=(q.length?q[q.length-1].n:NET.ack)+1;
+      if(p.b.n===next)netInIntent(p.id,p.b);
+    }).subscribe(function(st){if(FAST.ch===ch)FAST.ok=st==='SUBSCRIBED'});
+    FAST.ch=ch;FAST.key=key;
+  }catch(e){}
+}
+function fastSend(ev,payload){
+  if(!FAST.ok||FAST.key!==NET.code)return;
+  try{if(new Blob([JSON.stringify(payload)]).size<200000)FAST.ch.send({type:'broadcast',event:ev,payload:payload})}catch(e){}
+}
+setInterval(fastSync,500);
 function netSend(fn,args){
   if(!NET.db||!NET.code)return;
   NET.iseq++;var n=NET.iseq,id=('000000'+n).slice(-6);
   NET.wait=true;clearTimeout(NET.waitT);NET.waitT=setTimeout(function(){NET.wait=false;if(G)O_render()},2500);
   var body={n:n,fn:fn,args:JSON.stringify(args)};
   NET.lastBody={id:id,b:body};NET.lastSendT=Date.now();
+  fastSend('cmd',{id:id,b:body});
   NET.wq=NET.wq.then(function(){return NET.db.doc('rooms/'+NET.code+'/intents/'+id).set(body)}).catch(function(){NET.wait=false});
 }
 attack=function(side,from,to,mv,to2){
@@ -7593,9 +7621,11 @@ function netFlush(){
   NET.flushT=0;
   if(NET.role!=='host'||!NET.db)return;
   if(NET.dirty)netCapture();
-  var js=NET.cur;if(!js||js===NET.lastW)return;
+  var js=NET.cur;if(!js)return;
+  if(js!==NET.fastJs){NET.fastJs=js;NET.seq++;fastSend('state',{seq:NET.seq,j:js})}
+  if(js===NET.lastW)return;
   if(NET.writing){NET.again=true;return}
-  NET.writing=true;NET.lastW=js;NET.seq++;var seq=NET.seq;
+  NET.writing=true;NET.lastW=js;var seq=NET.seq;
   NET.db.doc('rooms/'+NET.code+'/ev/state').set({seq:seq,j:js}).catch(function(){NET.lastW=''}).then(function(){NET.writing=false;if(NET.again){NET.again=false;netFlush()}});
 }
 function netPushNow(){if(NET.role==='host'&&(G||D||NET.toss)){netCapture();clearTimeout(NET.flushT);NET.flushT=0;netFlush()}}
@@ -15569,7 +15599,7 @@ window.addEventListener('load',function(){setTimeout(run,6000)});
    ทุกครั้งที่อัปเดตเกม: เพิ่มรายการใหม่ "ไว้บนสุด" ของ OPCU_NEWS ด้านล่าง (v = เลขเวอร์ชันใหม่, d = วันที่, t = ชื่อหัวข้อ, items = รายการที่เพิ่ม/แก้)
    เวอร์ชันบนสุดจะแสดงเป็นเวอร์ชันปัจจุบัน และมีจุดแดงขึ้นที่ไอคอนให้ผู้เล่นที่ยังไม่ได้อ่าน */
 var OPCU_NEWS=[
- {v:'opcu.v.2.5',d:'24 ธ.ค. 2026',t:'หอเกียรติยศ & ออร่าเหรียญตรา',items:['หน้าแจกการ์ดใหม่: รวมสำรับ สับ แล้วแจกสลับกันทีละใบ','หอเกียรติยศในหน้ากระดานอันดับ: จัดอันดับการครอบครองเหรียญพิเศษ (ไม่นับเหรียญระดับแรงค์)','กดชื่อในกระดานอันดับเพื่อดูเหรียญตราทั้งหมดที่โปรไฟล์นั้นปลดล็อกแล้ว','เหรียญมีออร่าตามความยากในการปลดล็อก: ฟ้า · ม่วง · ทอง · แดง','AI ทุกตัวอยู่ในหอเกียรติยศ ได้เหรียญตามฝีมือ และปลดล็อกเพิ่มเมื่อเล่นชนะ · ตัวท็อปมีมงกุฎและกรอบทองประดับ']},
+ {v:'opcu.v.2.5',d:'24 ธ.ค. 2026',t:'หอเกียรติยศ & ออร่าเหรียญตรา',items:['ปรับระบบออนไลน์ให้ส่งข้อมูลถึงกันเร็วขึ้น','หน้าแจกการ์ดใหม่: รวมสำรับ สับ แล้วแจกสลับกันทีละใบ','หอเกียรติยศในหน้ากระดานอันดับ: จัดอันดับการครอบครองเหรียญพิเศษ (ไม่นับเหรียญระดับแรงค์)','กดชื่อในกระดานอันดับเพื่อดูเหรียญตราทั้งหมดที่โปรไฟล์นั้นปลดล็อกแล้ว','เหรียญมีออร่าตามความยากในการปลดล็อก: ฟ้า · ม่วง · ทอง · แดง','AI ทุกตัวอยู่ในหอเกียรติยศ ได้เหรียญตามฝีมือ และปลดล็อกเพิ่มเมื่อเล่นชนะ · ตัวท็อปมีมงกุฎและกรอบทองประดับ']},
  {v:'opcu.v.2.4',d:'21 ธ.ค. 2026',t:'ดรอป Double Coin & ตั๋วสล็อต · มินิเกม One Piece Casino',items:['การดรอป Double Coin: เล่นมินิเกมทุกรอบ มีโอกาส 10% · เล่น Rank Match จบ 1 เกม มีโอกาส 20% · ดรอปได้ครั้งละ 2 ชิ้น ต้องไปกดรับที่ 📒 บันทึกการใช้จ่ายและรางวัล แล้วค่อยเปิดใช้งานที่คลัง (ถือในคลังได้สูงสุด 20 ชิ้น)','เพิ่มไอเทมตั๋วสล็อต ดรอปจากการเล่นแบบเดียวกับ Double Coin และมีโอกาสเท่ากัน (สุ่มแยกกัน บางเกมอาจได้ทั้งสองอย่าง) · ดรอปได้ครั้งละ 1 ใบ เข้าคลังทันที ไม่ต้องกดรับ และถือได้ไม่จำกัดจำนวน','ตั๋วสล็อตใช้เล่นมินิเกมใหม่ One Piece Casino · มีรอบฟรี 10 รอบ เติมเต็มทุก 3 ชั่วโมง เมื่อรอบฟรีหมดระบบจะตัดตั๋ว 1 ใบ = หมุน 10 รอบ · รางวัลเป็นเบรี']},
  {v:'opcu.v.2.3',d:'21 ธ.ค. 2026',t:'ภารกิจหลักใหม่ · AI ตั้งทุก 3 วัน',items:['ภารกิจหลักเดิมถูกแทนที่ด้วยภารกิจหลัก 5 ข้อ ที่ AI ตั้งขึ้นใหม่ทุก 3 วัน (เปลี่ยนชุดเวลา 00:00 น. เวลาไทย) · ภารกิจค่อนข้างยาก ทำให้ครบภายใน 3 วัน','รางวัลทุกข้อได้เบรีขั้นต่ำ 100,000 + ไอเทม: สกิน Epic / Rare หรือ Double Coin','ภารกิจที่ยังไม่กดรับเมื่อขึ้นชุดใหม่จะหายไป · ไอเทมที่ได้ต้องไปกดรับที่ 📒 บันทึกการใช้จ่ายและรางวัล']},
  {v:'opcu.v.2.2',d:'21 ธ.ค. 2026',t:'รีเซ็ตแรงค์ & รางวัลประจำสัปดาห์ใหม่',items:['รีเซ็ตแรงค์ทุกคน (รวม AI) กลับเป็นระดับเริ่มต้น Newbie และเริ่มกระดานอันดับประจำสัปดาห์นี้ใหม่','รางวัลประจำสัปดาห์นี้: อันดับ 1 สกิน edward_newgate_legendary + 2,500,000 เบรี · อันดับ 2 สกิน luffy_nightmare_rare + 1,250,000 เบรี · อันดับ 3 สกิน sanji_epic + 600,000 เบรี · อันดับ 4-10 สกิน nami_epic2 + 300,000 เบรี · อันดับ 11 เป็นต้นไป 150,000 เบรี']},
