@@ -2815,41 +2815,46 @@ var D=null,dT=0;
 Object.defineProperty(window,'G',{get:function(){return G},configurable:true});Object.defineProperty(window,'D',{get:function(){return D},configurable:true});
 function renderDraft(){
   if(!D)return;
-  if(D.mode==='draft')return d2Render();
-  var pk=D.picker,human=NET.role?(pk===(NET.role==='guest'?'p2':'p1')):!(D.ai&&D.picker==='p2');
-  document.body.dataset.ai=D.ai?'1':'';document.body.dataset.flip=NET.role?'':((!D.ai&&pk==='p2')?'1':'');
-  $('#dTitle').textContent='หยิบการ์ดเข้าทีม';
-  var sub=D.note;
-  if(!sub){
-    if(D.sel>=0)sub=PN[pk]+' หยิบได้ '+D.pool[D.sel].name;
-    else sub=human?PN[pk]+' แตะการ์ดคว่ำเพื่อหยิบ 1 ใบ':PN[pk]+' กำลังหยิบการ์ด...';
-  }
-  $('#dSub').textContent=sub;
-  var big=$('#dBig');big.hidden=D.sel<0;
-  if(D.sel>=0){var bc=D.pool[D.sel];$('#dBigImg').src=bc.src;$('#dBigImg').alt=bc.name;$('#dBigName').textContent=bc.name}
+  if(D.mode==='draft'){$('#dPool').classList.remove('deck');return d2Render()}
+  var ph=D.anim||'gather';
+  document.body.dataset.ai=D.ai?'1':'';document.body.dataset.flip='';
+  $('#dTitle').textContent='แจกการ์ดเข้าทีม';
+  $('#dSub').textContent=D.note||(ph==='gather'?'รวมการ์ดเป็นสำรับเดียว...':ph==='shuffle'?'กำลังสับสำรับ...':'แจกสลับกันทีละใบ · ใบต่อไป '+PN[D.picker]);
+  $('#dBig').hidden=true;
+  var pool=$('#dPool'),deckRect=pool.getBoundingClientRect();
   ['p1','p2'].forEach(function(sd){
-    var box=$('#dT'+(sd==='p1'?1:2));box.textContent='';
-    var h=document.createElement('b');h.textContent=PN[sd]+' ('+D.teams[sd].length+'/'+D.caps[sd]+')';box.appendChild(h);
+    var box=$('#dT'+(sd==='p1'?1:2)),n=D.teams[sd].length,prev=box._n;box.textContent='';
+    var h=document.createElement('b');h.textContent=PN[sd]+' ('+n+'/'+D.caps[sd]+')';box.appendChild(h);
     var row=document.createElement('div');row.className='dlist';
     D.teams[sd].forEach(function(c){var im=new Image();im.src=c.src;im.alt=c.name;im.title=c.name;row.appendChild(im)});
-    box.appendChild(row);
-    box.classList.toggle('turn',sd===pk&&D.sel<0);
-  });
-  var pool=$('#dPool');pool.textContent='';
-  D.pool.forEach(function(c,i){
-    var b=document.createElement('button');b.type='button';b.className='dcard';
-    if(i===D.sel){
-      b.classList.add('face','sel');
-      var im=new Image();im.src=c.src;im.alt=c.name;b.appendChild(im);
-      var nm=document.createElement('span');nm.textContent=c.name;b.appendChild(nm);
-    }else{
-      b.classList.add('back');b.setAttribute('aria-label','การ์ดคว่ำใบที่ '+(i+1));
-      var bk=document.createElement('div');bk.className='bk';bk.textContent='?';b.appendChild(bk);
+    box.appendChild(row);box._n=n;
+    box.classList.toggle('turn',ph==='deal'&&!D.note&&sd===D.picker);
+    /* ใบใหม่บินจากสำรับเข้าทีม */
+    if(ph==='deal'&&n>prev&&row.lastChild&&row.lastChild.animate){
+      var r=row.lastChild.getBoundingClientRect();if(!r.width)r=box.getBoundingClientRect();
+      var dx=deckRect.left+deckRect.width/2-(r.left+r.width/2),dy=deckRect.top+110-(r.top+r.height/2);
+      row.lastChild.animate([{transform:'translate('+dx+'px,'+dy+'px) scale(2.2) rotateY(180deg)'},{transform:'none'}],{duration:520,easing:'cubic-bezier(.2,.7,.2,1)'});
     }
-    b.disabled=!(D.sel<0&&human);
-    b.addEventListener('click',function(){draftPick(i)});
-    pool.appendChild(b);
   });
+  if(ph!=='deal'&&pool.dataset.ph===ph&&pool.firstChild)return;
+  pool.dataset.ph=ph;pool.textContent='';
+  function back(){var b=document.createElement('button');b.type='button';b.className='dcard back';b.disabled=true;b.setAttribute('aria-label','การ์ดคว่ำ');
+    var k=document.createElement('div');k.className='bk';k.textContent='?';b.appendChild(k);return b}
+  pool.classList.toggle('deck',ph!=='gather');
+  var count=ph==='gather'?D.pool.length:Math.min(8,D.pool.length);
+  for(var i=0;i<count;i++){var b=back();if(ph!=='gather'){b.style.transform='translate('+(-i)+'px,'+(-i*2)+'px)';b.style.zIndex=i}pool.appendChild(b)}
+  var cards=[].slice.call(pool.children);
+  if(!pool.animate)return;
+  if(ph==='gather'){
+    requestAnimationFrame(function(){
+      var pr=pool.getBoundingClientRect();
+      cards.forEach(function(b,i){var r=b.getBoundingClientRect();
+        b.animate([{transform:'none'},{transform:'translate('+(pr.left+pr.width/2-r.left-r.width/2)+'px,'+(pr.top+110-r.top-r.height/2)+'px)'}],{duration:800,delay:300+i*8,easing:'ease-in-out',fill:'forwards'})});
+    });
+  }else if(ph==='shuffle'){
+    cards.forEach(function(b,i){var x=i%2?70:-70,base=b.style.transform;
+      b.animate([{transform:base},{transform:'translate('+x+'px,'+(-i*2)+'px) rotate('+(x/8)+'deg)'},{transform:base}],{duration:420,delay:i*35,iterations:3,easing:'ease-in-out'})});
+  }
 }
 function draftPick(i){
   if(!D||D.sel>=0||(D.ai&&D.picker==='p2'))return;
@@ -2867,18 +2872,26 @@ function draftTake(i){
 }
 function draftNext(){
   clearTimeout(dT);
-  if(!D)return;
+  if(!D||D.anim)return;
+  var d=D;D.anim='gather';D.note='';
+  $('#dPool').dataset.ph='';$('#dT1')._n=$('#dT2')._n=0;
+  renderDraft();
+  dT=setTimeout(function(){if(D!==d)return;D.anim='shuffle';renderDraft();
+    dT=setTimeout(function(){if(D!==d)return;D.anim='deal';renderDraft();dT=setTimeout(dealNext,400)},1800);
+  },1700);
+}
+/* แจกทีละใบ: คนที่ได้สิทธิ์ก่อน (D.picker ตอนเริ่ม) รับใบแรก แล้วสลับกันจนครบ */
+function dealNext(){
+  if(!D||D.anim!=='deal')return;
   var t=D.teams,c=D.caps;
   if(!D.pool.length||(t.p1.length>=c.p1&&t.p2.length>=c.p2)){
-    D.note=D.pool.length?'ครบทั้งสองทีมแล้ว · การ์ดที่เหลือไม่ถูกใช้':'';D.pool=[];
-    renderDraft();
-    dT=setTimeout(finishDraft,D.note?1500:400);return;
+    D.note='แจกครบแล้ว · เตรียมแข่ง!';D.pool=[];renderDraft();
+    dT=setTimeout(finishDraft,1800);return;
   }
   if(t[D.picker].length>=c[D.picker])D.picker=other(D.picker);
-  D.note='';renderDraft();
-  if(D.ai&&D.picker==='p2'){
-    dT=setTimeout(function(){if(D)draftTake(Math.floor(Math.random()*D.pool.length))},900);
-  }
+  t[D.picker].push(D.pool.shift());D.picker=other(D.picker);
+  renderDraft();
+  dT=setTimeout(dealNext,700);
 }
 function d2Score(u){var t=0;(u.moves||[]).forEach(function(m){t+=m.d||0});return t+u.hp*0.1+Math.random()*25}
 function d2Free(){return D.pool.filter(function(x){return x.st==='free'}).length}
@@ -15556,7 +15569,7 @@ window.addEventListener('load',function(){setTimeout(run,6000)});
    ทุกครั้งที่อัปเดตเกม: เพิ่มรายการใหม่ "ไว้บนสุด" ของ OPCU_NEWS ด้านล่าง (v = เลขเวอร์ชันใหม่, d = วันที่, t = ชื่อหัวข้อ, items = รายการที่เพิ่ม/แก้)
    เวอร์ชันบนสุดจะแสดงเป็นเวอร์ชันปัจจุบัน และมีจุดแดงขึ้นที่ไอคอนให้ผู้เล่นที่ยังไม่ได้อ่าน */
 var OPCU_NEWS=[
- {v:'opcu.v.2.5',d:'24 ธ.ค. 2026',t:'หอเกียรติยศ & ออร่าเหรียญตรา',items:['หอเกียรติยศในหน้ากระดานอันดับ: จัดอันดับการครอบครองเหรียญพิเศษ (ไม่นับเหรียญระดับแรงค์)','กดชื่อในกระดานอันดับเพื่อดูเหรียญตราทั้งหมดที่โปรไฟล์นั้นปลดล็อกแล้ว','เหรียญมีออร่าตามความยากในการปลดล็อก: ฟ้า · ม่วง · ทอง · แดง','AI ทุกตัวอยู่ในหอเกียรติยศ ได้เหรียญตามฝีมือ และปลดล็อกเพิ่มเมื่อเล่นชนะ · ตัวท็อปมีมงกุฎและกรอบทองประดับ']},
+ {v:'opcu.v.2.5',d:'24 ธ.ค. 2026',t:'หอเกียรติยศ & ออร่าเหรียญตรา',items:['หน้าแจกการ์ดใหม่: รวมสำรับ สับ แล้วแจกสลับกันทีละใบ','หอเกียรติยศในหน้ากระดานอันดับ: จัดอันดับการครอบครองเหรียญพิเศษ (ไม่นับเหรียญระดับแรงค์)','กดชื่อในกระดานอันดับเพื่อดูเหรียญตราทั้งหมดที่โปรไฟล์นั้นปลดล็อกแล้ว','เหรียญมีออร่าตามความยากในการปลดล็อก: ฟ้า · ม่วง · ทอง · แดง','AI ทุกตัวอยู่ในหอเกียรติยศ ได้เหรียญตามฝีมือ และปลดล็อกเพิ่มเมื่อเล่นชนะ · ตัวท็อปมีมงกุฎและกรอบทองประดับ']},
  {v:'opcu.v.2.4',d:'21 ธ.ค. 2026',t:'ดรอป Double Coin & ตั๋วสล็อต · มินิเกม One Piece Casino',items:['การดรอป Double Coin: เล่นมินิเกมทุกรอบ มีโอกาส 10% · เล่น Rank Match จบ 1 เกม มีโอกาส 20% · ดรอปได้ครั้งละ 2 ชิ้น ต้องไปกดรับที่ 📒 บันทึกการใช้จ่ายและรางวัล แล้วค่อยเปิดใช้งานที่คลัง (ถือในคลังได้สูงสุด 20 ชิ้น)','เพิ่มไอเทมตั๋วสล็อต ดรอปจากการเล่นแบบเดียวกับ Double Coin และมีโอกาสเท่ากัน (สุ่มแยกกัน บางเกมอาจได้ทั้งสองอย่าง) · ดรอปได้ครั้งละ 1 ใบ เข้าคลังทันที ไม่ต้องกดรับ และถือได้ไม่จำกัดจำนวน','ตั๋วสล็อตใช้เล่นมินิเกมใหม่ One Piece Casino · มีรอบฟรี 10 รอบ เติมเต็มทุก 3 ชั่วโมง เมื่อรอบฟรีหมดระบบจะตัดตั๋ว 1 ใบ = หมุน 10 รอบ · รางวัลเป็นเบรี']},
  {v:'opcu.v.2.3',d:'21 ธ.ค. 2026',t:'ภารกิจหลักใหม่ · AI ตั้งทุก 3 วัน',items:['ภารกิจหลักเดิมถูกแทนที่ด้วยภารกิจหลัก 5 ข้อ ที่ AI ตั้งขึ้นใหม่ทุก 3 วัน (เปลี่ยนชุดเวลา 00:00 น. เวลาไทย) · ภารกิจค่อนข้างยาก ทำให้ครบภายใน 3 วัน','รางวัลทุกข้อได้เบรีขั้นต่ำ 100,000 + ไอเทม: สกิน Epic / Rare หรือ Double Coin','ภารกิจที่ยังไม่กดรับเมื่อขึ้นชุดใหม่จะหายไป · ไอเทมที่ได้ต้องไปกดรับที่ 📒 บันทึกการใช้จ่ายและรางวัล']},
  {v:'opcu.v.2.2',d:'21 ธ.ค. 2026',t:'รีเซ็ตแรงค์ & รางวัลประจำสัปดาห์ใหม่',items:['รีเซ็ตแรงค์ทุกคน (รวม AI) กลับเป็นระดับเริ่มต้น Newbie และเริ่มกระดานอันดับประจำสัปดาห์นี้ใหม่','รางวัลประจำสัปดาห์นี้: อันดับ 1 สกิน edward_newgate_legendary + 2,500,000 เบรี · อันดับ 2 สกิน luffy_nightmare_rare + 1,250,000 เบรี · อันดับ 3 สกิน sanji_epic + 600,000 เบรี · อันดับ 4-10 สกิน nami_epic2 + 300,000 เบรี · อันดับ 11 เป็นต้นไป 150,000 เบรี']},
@@ -16305,4 +16318,5 @@ function coach(){
 }
 })();
 </script>
+<style>#dPool.deck{display:block!important;position:relative;height:240px;overflow:visible}#dPool.deck .dcard{position:absolute;left:calc(50% - 45px);top:45px;width:90px!important;height:128px!important;opacity:1}</style>
 </body></html>
