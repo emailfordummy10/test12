@@ -60,7 +60,9 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <style>body:has(#ldScr) #cdFoodTag,body:has(.pfPick:not([hidden])) #cdFoodTag{display:none!important}</style>
-<script>window.cdMvOk=function(m){return !!(m&&String(m.n==null?'':m.n).trim())};</script>
+<script>window.cdMvOk=function(m,i,all){function nm(x){return String(x&&x.n!=null?x.n:'').trim()}function df(x){return /^(โจมตี|สกิล)\s*[12]$/.test(nm(x))}
+/* ตั้งชื่อจริงแค่ช่องเดียว: ซ่อนช่องที่ว่างหรือยังเป็นชื่อเริ่มต้น */
+return !!nm(m)&&!(df(m)&&all&&all.some(function(x){return nm(x)&&!df(x)}))};</script>
 <script>
 /* ระดับกราฟฟิก: ต่ำ / กลาง / สูง (ค่าเริ่มต้น = สูง) — อ่านค่าก่อนโหลดอย่างอื่น เพื่อให้ปิดวิดีโอพื้นหลังได้ตั้งแต่หน้าโหลด */
 (function(){var v='high';try{var x=localStorage.getItem('cdGfx');if(x==='low'||x==='mid'||x==='high')v=x}catch(e){}document.documentElement.setAttribute('data-gfx',v)})();
@@ -8753,7 +8755,7 @@ $('#againBtn').addEventListener('click',function(e){if(NET.role==='host'){e.stop
         var name=ex||n;
         return writeAcct(name,u,p,!ACCT[name]).then(function(){
           if(ex){ensureProfile(name);enter(name,u)}
-          else{createLocal(name);enter(name,u);if(window.cdWelcome)window.cdWelcome()}
+          else{createLocal(name);enter(name,u);var hi=function(){if(window.cdWelcome)window.cdWelcome()};if(window.cdNewUser)window.cdNewUser(name,hi);else hi()}
         });
       }).catch(function(e){stop(e&&e.taken?'ชื่อนี้ถูกใช้แล้ว':'บันทึกไม่สำเร็จ ต้องออนไลน์ แล้วลองใหม่')});
     });
@@ -13555,6 +13557,39 @@ setInterval(dcStat,800);window.addEventListener('resize',dcStat);
 /* ล้างบันทึกการรับรางวัล/ใช้จ่ายของ Jek (ครั้งเดียว) แล้วเริ่มนับใหม่: ใช้ตัวคั่นเวลา lc ซิงก์ขึ้นเซิร์ฟเวอร์ ทุกเครื่องจะไม่ดึงรายการเก่ากลับมา */
 var lcData0=data;data=function(r){var o=lcData0(r);r=r||{};var lc=Math.max(0,Math.floor(+r.lc)||0);o.lc=lc;if(lc&&o.log)o.log=o.log.filter(function(x){return x.t>=lc});return o};
 var lcMerge0=merge;merge=function(loc,base,rem){var o=lcMerge0(loc,base,rem);var lc=Math.max((loc&&loc.lc)||0,(rem&&rem.lc)||0);o.lc=lc;if(lc&&o.log)o.log=o.log.filter(function(x){return x.t>=lc});return o};
+/* ===== ของขวัญผู้เล่นใหม่ 1,000,000 เบรี (1 ครั้ง/user) · m.nb: 1=รอกดรับ 2=รับแล้ว ===== */
+var NB_AMT=1000000;
+var nbData0=data;data=function(r){var o=nbData0(r),v=Math.floor(+(r&&r.nb))||0;if(v)o.nb=v;return o};
+var nbMerge0=merge;merge=function(loc,base,rem){var o=nbMerge0(loc,base,rem),v=Math.max((loc&&loc.nb)||0,(rem&&rem.nb)||0);if(v)o.nb=v;return o};
+window.cdNewUser=function(n,next){
+ Q=load();var m=rec(n);if(m.nb){next();return}
+ m.nb=1;store();qsync();csDot();
+ var ov=E('div');ov.style.cssText='position:fixed;inset:0;z-index:2147483600;background:#000d;display:flex;align-items:center;justify-content:center;padding:20px';
+ var bx=E('div');bx.style.cssText='max-width:340px;width:100%;padding:22px;border-radius:16px;background:#fff;color:#14100a;text-align:center;line-height:1.6';
+ bx.appendChild(E('h2','','🎁 ของขวัญผู้เล่นใหม่'));
+ bx.appendChild(E('p','','คุณได้รับ 1,000,000 เบรี! กดรับได้ที่ 📒 รายการรับรางวัล'));
+ var b=E('button','qsBtn go','ตกลง');b.type='button';b.style.width='100%';
+ b.addEventListener('click',function(){ov.remove();next()});
+ bx.appendChild(b);ov.appendChild(bx);document.body.appendChild(ov);
+};
+function nbClaim(n){
+ if(!online())return;Q=load();var m=rec(n);
+ if(m.nb!==1){drawLedger();return}
+ if(!window.cdCoins||!window.cdCoins.add(n,NB_AMT,'รางวัลภารกิจ: ของขวัญผู้เล่นใหม่')){toast('รับรางวัลไม่สำเร็จ','ลองใหม่อีกครั้ง');return}
+ m.nb=2;note(n,'รับรางวัลผู้เล่นใหม่: 1,000,000 เบรี');store();qsync();
+ toast('ได้รับรางวัล','1,000,000 เบรี');drawLedger();csDot();
+}
+var nbLedger0=drawLedger;drawLedger=function(){
+ nbLedger0();var n=me();if(!n||rec(n).nb!==1)return;
+ var row=E('div','qsRow');row.appendChild(E('div','qsTask','🎁 ของขวัญผู้เล่นใหม่ · 1,000,000 เบรี'));
+ var b=E('button','qsBtn go','รับ');b.type='button';b.addEventListener('click',function(){nbClaim(n)});row.appendChild(b);
+ LG.bx.insertBefore(row,LG.bx.children[1]||null);
+};
+var nbDot0=csDot;csDot=function(){
+ nbDot0();
+ try{var n=me(),b=document.getElementById('lgBtn');
+  if(b&&n&&rec(n).nb===1&&!b.querySelector('.lgDotP')){var d=document.createElement('i');d.className='lgDotP';b.appendChild(d)}}catch(e){}
+};
 function lcFix(){try{
  if(!qReady)return;var m=rec('Jek');if((+m.lc||0)>0)return;
  var now=Date.now();m.lc=now;m.log=[];
