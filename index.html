@@ -3401,7 +3401,7 @@ function floatText(side,idx,text){
 }
 function openAtk(side,from,to){
   var a=G.fields[side][from],t=G.fields[G.ff||other(side)][to];
-  if(!a||!t||a.attacked||t.dying||(G.attacks>=maxAtk()&&!tempoFree(a)&&!a.noq))return;
+  if(!a||!t||tsarName(a)||a.attacked||t.dying||(G.attacks>=maxAtk()&&!tempoFree(a)&&!a.noq))return;
   picking={mode:'atk',side:side,from:from,to:to};busy=true;
   $('#pickTitle').textContent=a.name+' → '+t.name;
   $('#pickModal p').textContent='เลือกรูปแบบการโจมตี 1 แบบ';
@@ -3810,7 +3810,7 @@ function resolveCast0(p){
   var side=p.side,foe=other(side),h=p.own?null:G.hands[side][p.hi],c=G.fields[side][p.si],sp=CASTS[p.fx],VIA=p.own?'skill':'card';
   if(G.gt&&sp.pool==='enemy'&&p.psid&&p.psid!==foe)foe=p.psid;
   curSrc={s:side,i:p.si};setTimeout(function(){curSrc=null},0);
-  if((!p.own&&(!h||h.used))||!c||c.dying||c.frozen||c.locked||(p.own&&c.attacked))return;
+  if((!p.own&&(!h||h.used))||!c||tsarName(c)||c.dying||c.frozen||c.locked||(p.own&&c.attacked))return;
   if(p.own&&sp.dmg&&G.attacks>=maxAtk())return;
   if(castBlock(p.fx,side,c))return;
   if(maserHit(side,p.si))return;
@@ -4798,7 +4798,7 @@ function startPhoenix(side,hi,si,k,own,mvn){
 }
 function finishPhoenix(p,i){
   var foe=other(p.side),h=p.own?null:G.hands[p.side][p.hi],c=G.fields[p.side][p.si],t=G.fields[foe][i];
-  if((!p.own&&(!h||h.used))||!c||c.dying||(p.own&&c.attacked)||!t||t.dying)return;
+  if((!p.own&&(!h||h.used))||!c||tsarName(c)||c.dying||(p.own&&c.attacked)||!t||t.dying)return;
   if(maserHit(p.side,p.si))return;
   if(!p.own){h.used=true;h.choice=p.k;G.skillUses++;expQ(p.side);showPlayed(h,p.side,p.k)}
   c.attacked=true;c.casting=true;c.charge=null;c.phoenix={target:t,left:2};
@@ -4855,7 +4855,7 @@ function fdTick(){
 function mkTsar(){
   var cand=deck.chars.filter(function(z){return lt(z.name).indexOf('tsarbomba')>=0}),sc=cand.filter(isOn)[0]||cand[0];
   var nu=mkChar(sc||{name:'Tsar Bomba',moves:[{n:'Tsar Bomba',d:0}],src:phSrc('Tsar Bomba')});
-  nu.hp=15;nu.max=15;nu.hpPrev=15;nu.hpCur=15;return nu;
+  nu.isTsar=true;nu.moves=[{n:'Tsar Bomba',d:0}];nu.hp=15;nu.max=15;nu.hpPrev=15;nu.hpCur=15;return nu;
 }
 function intvFill(s){
   var out=[];if(!G||!G.intv||!G.intv[other(s)])return out;
@@ -4864,7 +4864,7 @@ function intvFill(s){
   G.fields[s].forEach(function(z,i){if(!z&&!(G.tsarDead&&G.tsarDead[s]&&G.tsarDead[s][i])){var nt=mkTsar();nt.sumT=true;nt.tsarOwner=other(s);G.fields[s][i]=nt;out.push(i)}});
   return out;
 }
-function tsarName(z){return lt(z.name).indexOf('tsarbomba')>=0}
+function tsarName(z){return !!z&&(!!z.isTsar||lt(z.name).indexOf('tsarbomba')>=0)}
 function tsarTick(){
   var cur=G.current,hits=[],src=-1;
   G.fields[cur].forEach(function(z,zi){
@@ -5572,7 +5572,7 @@ function attack(side,from,to,mv,to2){
 function skillTargets(side,hand){
   var out=[];if(hand.neutral)return out;
   G.fields[side].forEach(function(c,i){
-    if(c&&!c.dying&&(!c.charge||c.charge.own)&&!c.silenced&&!c.frozen&&!c.locked&&(!c.hidden||(!c.gone&&!c.holeUntil))&&!isSealed(side,i)&&nameMatch(c.name,hand.name))out.push(i);
+    if(c&&!tsarName(c)&&!c.dying&&(!c.charge||c.charge.own)&&!c.silenced&&!c.frozen&&!c.locked&&(!c.hidden||(!c.gone&&!c.holeUntil))&&!isSealed(side,i)&&nameMatch(c.name,hand.name))out.push(i);
   });
   return out;
 }
@@ -5582,7 +5582,7 @@ function canDragSkill(side,idx){
 }
 function canDragChar(side,idx){
   var c=G.fields[side][idx];
-  return !!c&&!c.dying&&!c.gone&&(!c.attacked||!!c.charge||c.xAtk>0)&&!c.frozen&&!c.locked&&(G.attacks<maxAtk()||tempoFree(c)||!!(c.charge&&!c.charge.own));
+  return !!c&&!tsarName(c)&&!c.dying&&!c.gone&&(!c.attacked||!!c.charge||c.xAtk>0)&&!c.frozen&&!c.locked&&(G.attacks<maxAtk()||tempoFree(c)||!!(c.charge&&!c.charge.own));
 }
 function ready(side){return !!G&&!G.over&&!busy&&G.current===side}
 function startDrag(e,kind,side,idx,el){
@@ -8571,6 +8571,8 @@ $('#againBtn').addEventListener('click',function(e){if(NET.role==='host'){e.stop
     for(var i=0;i<500;i++)h=sha256(salt+h);
     return h;
   }
+  /* มีคนใหม่ออนไลน์ที่เครื่องนี้ยังไม่รู้จัก -> ดึงรายชื่อบัญชีใหม่ */
+  var lastRN=0;window.__cdRefreshNames=function(){if(Date.now()-lastRN<10000)return;lastRN=Date.now();acctPull().then(function(ch){if(ch)sync()},function(){})};
   function createLocal(n){
     if(NAMES.indexOf(n)<0)NAMES.push(n);
     ensureLocal();
@@ -8794,11 +8796,14 @@ $('#againBtn').addEventListener('click',function(e){if(NET.role==='host'){e.stop
         });
       }).catch(function(){stop('บันทึกไม่สำเร็จ ต้องออนไลน์ แล้วลองใหม่')});
     });
-    sec.appendChild(f);
+    var tg=E('button','btn','เปลี่ยน Username / Password');tg.type='button';tg.id='acctToggle';tg.setAttribute('aria-expanded','false');
+    f.hidden=true;
+    tg.addEventListener('click',function(){f.hidden=!f.hidden;tg.setAttribute('aria-expanded',f.hidden?'false':'true');tg.textContent=f.hidden?'เปลี่ยน Username / Password':'ยกเลิก';if(f.hidden){un.value=(acctOf(n)||a).u;p1.value=p2.value=cur.value='';msg.textContent=''}});
+    sec.appendChild(tg);sec.appendChild(f);
   }
   var setB=document.getElementById('setBtn');if(setB)setB.addEventListener('click',acctSettings);
   var authCss=document.createElement('style');
-  authCss.textContent='.pfAuth{display:flex;flex-direction:column;gap:10px;width:min(340px,100%);flex:none}.pfFld{display:flex;flex-direction:column;gap:4px;text-align:left;font-size:13px}.pfFld b{font-weight:600}.pfAuth .pfInp{width:100%;box-sizing:border-box;min-height:44px;font-size:16px;text-align:left;border-radius:12px;border:1px solid rgba(255,255,255,.25);background:#0c1216;color:#fff;padding:8px 12px}.pfAuth .pfGo{min-height:46px}#acctSec .pfAuth{width:100%}.pfRem{display:flex;align-items:center;gap:10px;min-height:40px;font-size:14px;cursor:pointer}.pfRem input{width:20px;height:20px;accent-color:#f0a028}';
+  authCss.textContent='.pfAuth{display:flex;flex-direction:column;gap:10px;width:min(340px,100%);flex:none}.pfFld{display:flex;flex-direction:column;gap:4px;text-align:left;font-size:13px}.pfFld b{font-weight:600}.pfAuth .pfInp{width:100%;box-sizing:border-box;min-height:44px;font-size:16px;text-align:left;border-radius:12px;border:1px solid rgba(255,255,255,.25);background:#0c1216;color:#fff;padding:8px 12px}.pfAuth .pfGo{min-height:46px}#acctSec .pfAuth{width:100%}#acctSec .pfAuth[hidden]{display:none}#acctToggle{width:100%;min-height:44px}.pfRem{display:flex;align-items:center;gap:10px;min-height:40px;font-size:14px;cursor:pointer}.pfRem input{width:20px;height:20px;accent-color:#f0a028}';
   document.head.appendChild(authCss);
 
   /* ---------- launch screen: choose profile ---------- */
@@ -14192,7 +14197,7 @@ function beat(force){
   return db.doc(PRE+'/'+me).set(d).catch(function(){});
 }
 function merge(s){
-  s.docs.forEach(function(d){var v=d.data();if(v&&v.n&&v.n!==me)PR[v.n]=v});
+  s.docs.forEach(function(d){var v=d.data();if(v&&v.n&&v.n!==me){PR[v.n]=v;if(live(v)&&NMS.indexOf(v.n)<0&&window.__cdRefreshNames)window.__cdRefreshNames()}});
   draw();
 }
 function start(){
