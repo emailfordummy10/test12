@@ -8628,7 +8628,9 @@ $('#againBtn').addEventListener('click',function(e){if(NET.role==='host'){e.stop
     NP:{u:'niponzaza11028',h:'5fdfb6b3fc60e0b4c660cf77289549c45bb42ac6faecaa3d5c81ed11519c0a44'},
     HeeKuyTad:{u:'takweeder420',h:'6aa79560b9ce5f8cfedba1d9dee904f62c9e9aea66365a6797cfc7d5c90cc6ff'}
   };
-  var LASTU='cardduel.lastuser',authMode='login',pend=null;
+  var LASTU='cardduel.lastuser',REMK='cardduel.remember',authMode='login',pend=null;
+  function remembering(){try{return localStorage.getItem(REMK)!=='0'}catch(e){return true}}
+  function keepUser(u){try{if(remembering())localStorage.setItem(LASTU,u);else localStorage.removeItem(LASTU)}catch(e){}}
   function acctOf(n){var a=ACCT[n];if(a&&a.u)return a;return SEED_ACC[n]||null}
   function allNames(){
     var o={};NAMES.concat(Object.keys(ACCT),Object.keys(SEED_ACC)).forEach(function(n){o[n]=1});
@@ -8676,7 +8678,13 @@ $('#againBtn').addEventListener('click',function(e){if(NET.role==='host'){e.stop
     var un=field(f,'Username','text','username',24);
     var pw=field(f,'Password','password',reg?'new-password':'current-password',64);
     var pw2=reg?field(f,'ยืนยัน Password','password','new-password',64):null;
-    if(!reg){try{un.value=localStorage.getItem(LASTU)||''}catch(e){}}
+    var rm=null;
+    if(!reg){
+      try{un.value=localStorage.getItem(LASTU)||''}catch(e){}
+      var rl=E('label','pfRem');rm=E('input');rm.type='checkbox';rm.id='pfRemember';rm.checked=remembering();
+      rm.addEventListener('change',function(){try{localStorage.setItem(REMK,rm.checked?'1':'0');if(!rm.checked)localStorage.removeItem(LASTU)}catch(e){}});
+      rl.appendChild(rm);rl.appendChild(E('span','','จดจำ Username'));f.appendChild(rl);
+    }
     var msg=E('div','pfDlgMsg','');msg.setAttribute('role','alert');f.appendChild(msg);
     var go=E('button','pfGo',reg?'สมัคร':'เข้าสู่ระบบ');go.type='submit';f.appendChild(go);
     var sw=E('button','pfDlgX',reg?'มีบัญชีแล้ว · เข้าสู่ระบบ':'ยังไม่มีบัญชี? สมัครใหม่');sw.type='button';
@@ -8706,10 +8714,11 @@ $('#againBtn').addEventListener('click',function(e){if(NET.role==='host'){e.stop
       }).catch(function(){stop('เกิดข้อผิดพลาด ลองใหม่อีกครั้ง')});
     });
     gate.appendChild(f);
+    if(!reg&&un.value)setTimeout(function(){try{pw.focus()}catch(e){}},60);
   }
   function enter(n,u){
     logging=false;pend=null;authMode='login';
-    try{localStorage.setItem(LASTU,u)}catch(e){}
+    keepUser(u);
     gate.textContent='';choose(n);
   }
   /* เข้าเกมครั้งแรกหลังสมัคร: ตั้งชื่อผู้เล่น */
@@ -8780,7 +8789,7 @@ $('#againBtn').addEventListener('click',function(e){if(NET.role==='host'){e.stop
         if(!now||hashPw(now.u,cur.value)!==now.h){failAdd(k);return stop('Password ปัจจุบันไม่ถูกต้อง')}
         var other=findByUser(u);if(other&&other!==n)return stop('Username นี้ถูกใช้แล้ว');
         return writeAcct(n,u,p1.value||cur.value,false).then(function(){
-          try{localStorage.setItem(LASTU,u)}catch(e){}
+          keepUser(u);
           p1.value=p2.value=cur.value='';stop('บันทึกแล้ว');
         });
       }).catch(function(){stop('บันทึกไม่สำเร็จ ต้องออนไลน์ แล้วลองใหม่')});
@@ -8789,7 +8798,7 @@ $('#againBtn').addEventListener('click',function(e){if(NET.role==='host'){e.stop
   }
   var setB=document.getElementById('setBtn');if(setB)setB.addEventListener('click',acctSettings);
   var authCss=document.createElement('style');
-  authCss.textContent='.pfAuth{display:flex;flex-direction:column;gap:10px;width:min(340px,100%);flex:none}.pfFld{display:flex;flex-direction:column;gap:4px;text-align:left;font-size:13px}.pfFld b{font-weight:600}.pfAuth .pfInp{width:100%;box-sizing:border-box;min-height:44px;font-size:16px;text-align:left;border-radius:12px;border:1px solid rgba(255,255,255,.25);background:#0c1216;color:#fff;padding:8px 12px}.pfAuth .pfGo{min-height:46px}#acctSec .pfAuth{width:100%}';
+  authCss.textContent='.pfAuth{display:flex;flex-direction:column;gap:10px;width:min(340px,100%);flex:none}.pfFld{display:flex;flex-direction:column;gap:4px;text-align:left;font-size:13px}.pfFld b{font-weight:600}.pfAuth .pfInp{width:100%;box-sizing:border-box;min-height:44px;font-size:16px;text-align:left;border-radius:12px;border:1px solid rgba(255,255,255,.25);background:#0c1216;color:#fff;padding:8px 12px}.pfAuth .pfGo{min-height:46px}#acctSec .pfAuth{width:100%}.pfRem{display:flex;align-items:center;gap:10px;min-height:40px;font-size:14px;cursor:pointer}.pfRem input{width:20px;height:20px;accent-color:#f0a028}';
   document.head.appendChild(authCss);
 
   /* ---------- launch screen: choose profile ---------- */
@@ -16125,304 +16134,6 @@ html:not(.cdIOS) body.cdLobby .setup{bottom:0!important;padding-bottom:calc(14px
   ov.addEventListener('click',function(e){if(e.target===ov)close()});
 })();
 </script>
-<style id="rmChatCss">
-#rmChat{position:fixed;left:12px;bottom:12px;z-index:5600;width:min(320px,calc(100vw - 24px));font:14px/1.4 system-ui,'Noto Sans Thai',sans-serif;color:var(--fg,#e9eff2);display:none}
-body.rmChatOn #rmChat{display:block}
-body.cdVsOn #rmChat{display:none!important}
-#rmChat .rcBox{background:linear-gradient(180deg,#1a252dee,#0e1418f2);border:1px solid var(--line,#2b3b46);border-radius:14px;box-shadow:0 10px 30px #000a;overflow:hidden;display:flex;flex-direction:column}
-#rmChat.min .rcBox{display:none}
-#rmChat .rcHead{display:flex;align-items:center;gap:8px;padding:8px 10px;background:#ffffff0a;border-bottom:1px solid var(--line,#2b3b46)}
-#rmChat .rcDot{width:9px;height:9px;border-radius:50%;background:#74d39b;box-shadow:0 0 8px #74d39b}
-#rmChat .rcName{flex:1;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-#rmChat .rcName small{font-weight:400;color:var(--muted,#93a6b1);margin-left:6px}
-#rmChat .rcMin{background:none;border:0;color:var(--muted,#93a6b1);font-size:18px;cursor:pointer;padding:0 4px}
-#rmChat .rcLog{height:190px;overflow-y:auto;padding:8px 10px;display:flex;flex-direction:column;gap:6px;scroll-behavior:smooth}
-#rmChat .rcMsg{max-width:88%;padding:6px 10px;border-radius:12px;word-break:break-word;animation:rcIn .2s ease-out}
-#rmChat .rcMsg b{display:block;font-size:11px;opacity:.75;margin-bottom:1px}
-#rmChat .rcMsg.ai{align-self:flex-start;background:#243540;border-top-left-radius:4px}
-#rmChat .rcMsg.me{align-self:flex-end;background:#f0b24c;color:#1a1204;border-top-right-radius:4px}
-#rmChat .rcMsg.sys{align-self:center;background:none;color:var(--muted,#93a6b1);font-size:12px;padding:0}
-#rmChat .rcMsg.ai.buff{border-left:3px solid #f0b24c;background:#3a3220}
-#rmChat .rcMsg.ai.taunt{border-left:3px solid #f0604f;background:#3a2422}
-#rmChat .rcTag{display:inline-block;font-size:10px;font-weight:700;padding:0 5px;border-radius:6px;margin-left:5px;vertical-align:1px}
-#rmChat .buff .rcTag{background:#f0b24c;color:#1a1204}
-#rmChat .taunt .rcTag{background:#f0604f;color:#fff}
-#rmChat .rcTyp{align-self:flex-start;color:var(--muted,#93a6b1);font-size:12px}
-#rmChat .rcQuick{display:flex;gap:5px;padding:0 10px 6px;flex-wrap:wrap}
-#rmChat .rcQuick button{background:#ffffff10;border:1px solid var(--line,#2b3b46);color:inherit;border-radius:999px;padding:2px 9px;font-size:12px;cursor:pointer}
-#rmChat .rcQuick button:active{transform:scale(.94)}
-#rmChat form{display:flex;gap:6px;padding:8px 10px;border-top:1px solid var(--line,#2b3b46)}
-#rmChat input{flex:1;min-width:0;background:#0b1115;border:1px solid var(--line,#2b3b46);color:inherit;border-radius:10px;padding:7px 10px;font:inherit;font-size:16px}
-#rmChat input:focus{outline:2px solid #58bad6;outline-offset:-1px}
-#rmChat form button{background:#f0b24c;color:#1a1204;border:0;border-radius:10px;padding:0 14px;font-weight:700;cursor:pointer}
-#rmChat .rcFab{display:none;align-items:center;gap:6px;background:#1a252d;border:1px solid var(--line,#2b3b46);color:inherit;border-radius:999px;padding:8px 14px;cursor:pointer;box-shadow:0 6px 18px #000a;font:inherit;position:relative}
-#rmChat.min .rcFab{display:inline-flex}
-#rmChat .rcBadge{background:#f0604f;color:#fff;border-radius:999px;font-size:11px;min-width:18px;text-align:center;padding:0 5px;display:none}
-#rmChat .rcBadge.on{display:inline-block}
-@keyframes rcIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
-@media (max-width:640px){#rmChat{bottom:64px}#rmChat .rcLog{height:140px}}
-</style>
-<div id="rmChat" aria-live="polite">
-  <div class="rcBox">
-    <div class="rcHead"><i class="rcDot"></i><span class="rcName">แชท<small></small></span><button class="rcMin" type="button" title="ย่อ">–</button></div>
-    <div class="rcLog"></div>
-    <div class="rcQuick"></div>
-    <form autocomplete="off"><input type="text" maxlength="120" placeholder="พิมพ์คุยกับคู่ต่อสู้..." enterkeyhint="send"><button type="submit">ส่ง</button></form>
-  </div>
-  <button class="rcFab" type="button">💬 แชท <span class="rcBadge"></span></button>
-</div>
-<script>
-/* ===== แชทใน Rank Match: คุยกับ AI ได้เหมือนออนไลน์ · AI บัฟตัวเอง + กวนประสาท ตามคาแรคเตอร์ (ส่วนเสริม ไม่แก้โค้ดเดิม) ===== */
-(function(){
-var root=document.getElementById('rmChat');if(!root)return;
-var logEl=root.querySelector('.rcLog'),form=root.querySelector('form'),inp=root.querySelector('input'),
-    badge=root.querySelector('.rcBadge'),nameEl=root.querySelector('.rcName small'),quick=root.querySelector('.rcQuick');
-function pick(a){return a[Math.floor(Math.random()*a.length)]}
-function rnd(a,b){return a+Math.random()*(b-a)}
-
-/* ---------- คาแรคเตอร์: archetype = สไตล์การพูด ---------- */
-var AR={
- king:{ /* ระดับท็อป: บัฟตัวเองว่าเทพ แล้วกดคู่แข่ง */
-  open:['ระดับนี้ กูไม่เคยแพ้ใครมานานแล้วนะ {me} 👑','ความเทพกูเต็มหลอดแล้ว มาเลย {me}','ขอเวลาไม่นาน เกมนี้จบแน่'],
-  kill:['การ์ดนั้นไม่ควรอยู่บนสนามตั้งแต่แรก 😌','นี่แค่วอร์มอัพนะ {me}','เห็นไหม ประสบการณ์มันต่างกัน'],
-  lost:['แค่ปล่อยให้ได้ลิ้มรสชัยชนะเฉยๆ','ทิ้งใบนั้นไปเพื่อวางแผนใหญ่ ไม่เข้าใจหรอก','โอเค เริ่มจริงจังแล้ว 🔥'],
-  idle:['เล่นแบบนี้ เก็บของไปนอนเลยก็ได้ ไม่ช่วยหรอก','กูมั่นหน้าขึ้นอีกชั้นแล้วนะ','นึกว่าจะมีอะไรให้ลำบากใจ'],
-  win:['GG  ระดับนี้ก็เป็นแบบนี้แหละ 👑','ชนะอีกแล้ว ไว้มาลองใหม่นะ {me}'],
-  lose:['...นับว่าโชคดีที่ได้เห็นฝีมือจริงๆ รอบหน้าไม่ปรานี','เกมนี้กูแค่ใจดี อย่าเพิ่งภูมิใจ']},
- troll:{ /* ตัวป่วน: ปั่นหัว พิมพ์ซ้ำ ๆ */
-  open:['มาแล้วว ไก่อ่อนตัวใหม่ 🐔','ตั้งสติหน่อยนะ {me} เดี๋ยวร้องไห้','กวนประสาทเต็มหลอดแล้ว เริ่มได้ 555'],
-  kill:['ว้าววว ตายแล้ว 555555','ไวจัง ไม่ทันตั้งตัวเลยเนอะ','ลาก่อยยย การ์ดน้อย 👋'],
-  lost:['ตั้งใจให้ไง เห็นใจ {me}','อ๋อ ทำเป็นเก่งแล้วนะ รอก่อน','แค่ใบเดียว ภูมิใจจัง 🙄'],
-  idle:['คิดนานจังเลย หลับไปรึยัง 😴','กดเลยๆ ไม่ต้องกลัว กูไม่กัด (แต่ชนะ)','ใกล้แพ้แล้วนะ รู้ตัวป่าว'],
-  win:['อ่อนไปป่ะ 555 ฝึกอีกหน่อยนะ','GG อีซี่ๆ 🐔'],
-  lose:['เมื่อกี้แลค แลค! 😤','โชคช่วยล้วนๆ รีแมตช์เลย!']},
- smug:{ /* นิ่งๆ ประชดเนียน ๆ */
-  open:['ยินดีที่ได้เจอนะ {me} เกมนี้คงสนุกดี (สำหรับกู)','ไม่ต้องรีบนะ กูรอได้ ยังไงผลก็เหมือนเดิม','กูใจเย็นนะ ว่างๆ ลองหาจังหวะได้'],
-  kill:['อ๋อ โดนเหรอ ขอโทษที ไม่ได้ตั้งใจ 😊','น่าเสียดายนะ ใบนั้นน่ารักดี','ลองคิดก่อนวางนิดนึงก็ดี'],
-  lost:['ดี ทำได้ กูชื่นชมจริงๆ (ล้อเล่น)','โอเคๆ ถือว่าเป็นของขวัญ','กูปล่อยให้ได้ใช่ไหม ไม่รู้สิ'],
-  idle:['เข้าใจนะ ตัวเลือกมันน้อย','กูไม่ได้กดดัน แค่ทุกคนรอ 😌','เล่นเหมือนอ่านตำราเลย ตำราผิดเล่ม'],
-  win:['เกมสนุกดีนะ จบแบบที่ควรเป็น 😊','ขอบคุณที่มาเป็นคู่ซ้อม'],
-  lose:['แค่วันนี้นะ คราวหน้าไม่เหมือนเดิมแน่','ยอมรับ แต่ไม่ได้บอกว่าฝีมือหรอก']},
- lucky:{ /* ฮาๆ ตัวเองกาชา แต่กวนไม่เลิก */
-  open:['เปิดกล่องมาตั้งหลายกล่อง ได้เจอ {me} ก็ดี 📦','ดวงกูมาแล้ว ได้แต่ลอง!','กูไม่เก่งหรอก แต่กูหน้าด้านมาก 😆'],
-  kill:['ว้าย! ตีโดนจริงดิ! 😱','ดวงมาแล้ว รู้ป่ะ เมื่อวานกูแต่กาชาได้ขยะ','เก่งมั้ย เก่งมั้ย~'],
-  lost:['ก็ว่าทำไมดวงมันแปลก','โอ๊ยๆ เจ็บ แต่ยังเอาอยู่!','ไม่เป็นไร ตัวนี้ไม่ใช่ตัวหลัก 😅'],
-  idle:['นานจัง กูตื่นเต้นจนมือสั่นแล้ว','คิดดีๆ นะ เดี๋ยวกูลองกดมั่วใส่','เปิดกล่องใหม่ได้ไหมระหว่างรอ'],
-  win:['ชนะได้ไง!? ไปเปิดกล่องเลยดีกว่า 🎉','GG ขอบคุณที่ปล่อยให้กูชนะ 555'],
-  lose:['เสียงานแล้ว กลับไปเปิดกล่องดีกว่า 😭','ก็นะ ดวงมันหมด รอบหน้าเจอกัน']},
- isan:{ /* สำเนียงอีสาน ล้อเบาๆ */
-  open:['มาแล้วบ่ {me} เฮ็ดหยังอยู่ รีบเริ่มเด้อ','กูพร้อมแล้วเด้อ บ่ต้องห่วง','เกมนี้บ่ไผเตะบ่แพ้ดอก'],
-  kill:['โอ๊ย ตายแล้วเด้อ 😆','เห็นบ่ ว่าบ่ง่ายแม่น','ซั่นแหละ อย่ามาเฮ็ดเก่ง'],
-  lost:['แม่นตั้งใจให้ดอก บ่ต้องดีใจ','โอ๊ะ เจ็บแหม ใจเย็นเด้อ','พอแล้วๆ ทีนี้กูเอาจริง'],
-  idle:['คิดหยังนักหนา สิเหม็นแล้วเด้อ','บ่ต้องกลัว กดมาเลย','อีหลีบ่ ว่าสิชนะอยู่'],
-  win:['หมดแรงบ่ หลานเอ้ย 555','เด้อ ครั้งหน้ามาใหม่นะ'],
-  lose:['โอ้โห เก่งแท้ บ่ได้นึกเลย!','แพ้จริงๆ... มื้อหน้าเอาคืนเด้อ']}
-};
-/* บุคลิกของ AI แต่ละตัว: archetype + คำติดปาก (+ บรรทัดเปิดเฉพาะตัว) */
-var CH={
- 'โตโยโต้':{a:'king',sig:'🚗',open:'โตโยโต้ไม่เคยดับกลางทาง {me} ระวังหลังไว้ด้วย'},
- 'มอไซโค่':{a:'king',sig:'🏍️',open:'ไม่ต้องเร่งเครื่อง กูถึงก่อนอยู่แล้ว'},
- 'องค์การซาร่า':{a:'king',sig:'🏛️',open:'องค์การซาร่าขอเปิดประชุม: วาระเดียว คือชัยชนะของกู'},
- 'สวองพันสวอง':{a:'king',sig:'⚡',open:'สวอง! สวอง! สวองแล้วทุกตา!'},
- 'Legendary Illslick':{a:'king',sig:'💎',open:'Legendary จริงๆ ไม่ต้องบอกก็รู้ 💎'},
- 'wondering007':{a:'troll',sig:'🕵️',open:'007 พร้อมปฏิบัติการ ภารกิจ: ปั่นหัว {me}'},
- 'ลาบที่เเปลว่าหน้า':{a:'troll',sig:'🌶️',open:'ลาบหน้าเผ็ดๆ ระวังโดนนะ {me}'},
- 'เเมนยู5พัล':{a:'troll',sig:'😈',open:'ห้าพัลๆ ต่อให้เลือกการ์ดดี ก็แพ้อยู่ดี'},
- 'จีเอ็มมันสั่งให้เล่น':{a:'troll',sig:'🛠️',open:'GM สั่งให้เล่น กูก็เลยชนะ ไม่ใช่ความผิดกู'},
- 'เงินกุทับพ่อมึงตาย':{a:'troll',sig:'💸',open:'เงินกูเยอะ เกมนี้กูก็เยอะ ระวังตัว {me}'},
- 'joker555':{a:'smug',sig:'🃏',open:'joker555 ประจำการ 🃏 ไพ่ในมือกูเป็นใบสุดท้ายแล้ว'},
- 'ยังโอมลูกไอโหนก':{a:'smug',sig:'🎯',open:'มาตามนัดแล้ว {me} เตรียมใจนะ'},
- 'Ffry7471':{a:'smug',sig:'🍟',open:'ทอดแล้วกรอบ แพ้แล้วกร่อย ลองดูไหม?'},
- 'เปิดกล่องจนหลอน':{a:'lucky',sig:'📦',open:'เมื่อคืนฝันเห็นกล่อง ตื่นมาเจอ {me} หลอนจริง'},
- 'อนุทินเล่นเกมหรอ':{a:'lucky',sig:'❓',open:'เล่นเกมหรอ? ใช่ และกูจะชนะด้วย'},
- 'คนอีสานอธิบายที':{a:'isan',sig:'🌾',open:'มาแล้วบ่ {me} ฟังเด้อ เดี๋ยวกูอธิบายให้ว่าแพ้เพราะหยัง'},
- 'Iamyourfather':{a:'smug',sig:'🖤',open:'I am your father… และเกมนี้กูก็เป็นเจ้าของ {me}'},
- 'P9D':{a:'troll',sig:'🔥',open:'P9D มาแล้ว ไม่ต้องถามว่าอ่านว่าอะไร {me} แค่เตรียมแพ้'},
- 'สั่งให้กุเขียนจังเกมเนี่ย':{a:'troll',sig:'📝',open:'ใครสั่งให้กูเขียนจังเกมเนี่ย? ช่างเถอะ เขียนชัยชนะแทนก็ได้'},
- 'ราชานมดิบ':{a:'smug',sig:'🥛',open:'ราชานมดิบมาแล้ว ดื่มก่อนสู้ แพ้ก่อนกลับนะ {me}'},
- 'RicardoMilos':{a:'king',sig:'💃',open:'Ricardo Milos พร้อมเต้น เกมนี้กูคุมจังหวะเอง {me}'},
- 'อยากเป็นราชาโจรสลัด':{a:'lucky',sig:'🏴‍☠️',open:'กูจะเป็นราชาโจรสลัด! เริ่มจากชนะ {me} ก่อนเลย'},
- 'สาดไปน้ำปลาพริก':{a:'troll',sig:'🌶️',open:'น้ำปลาพริกมาแล้ว เผ็ดทุกการ์ด ระวังแสบ {me}'},
- 'AnutinHuaKuy':{a:'smug',sig:'🎯',open:'ลงสนามแล้ว {me} เตรียมใจให้พร้อมนะ'},
- 'JoeyGhana':{a:'troll',sig:'⚰️',open:'ระวังโดนหามโลงนะ {me} จังหวะนี้กูเต้นนำ'},
- 'youngxaou':{a:'lucky',sig:'🌟',open:'youngxaou มาแล้ว ไม่ใช่เด็กธรรมดานะ {me}'}
-};
-/* ---------- คำตอบเมื่อผู้เล่นพิมพ์ ---------- */
-var RP={
- greet:['ทักทายซะด้วย เกรงใจจัง','หวัดดี เตรียมแพ้หรือยัง?','ว่าไง {me} พร้อมโดนบัฟกลับแล้วเหรอ'],
- insult:['โอ้โห ปากเก่งกว่ามือนะ','พิมพ์แรงกว่าเล่นอีก 555','จดไว้แล้วนะ เดี๋ยวเอาคืนในเกม','ฟังดูเหมือนคนใกล้แพ้เลย 😏'],
- praise:['ดีใจที่มีคนมองเห็น กูยิ่งเทพขึ้นไปอีกเลยนะ ✨','รู้อยู่แล้ว แต่ขอบคุณ','ชมแบบนี้ กูจะไม่ปรานีนะ'],
- excuse:['ข้ออ้างมาแล้ว เอาไปเก็บไว้ใช้แพ้รอบหน้าเลย','แลคจริงหรือฝีมือ? ถามตัวเองดู','เน็ตไม่ดีเหรอ เสียใจด้วยนะ (ไม่จริง)'],
- gg:['ยังไม่จบ อย่าเพิ่ง GG เร็ว','GG ได้ตอนจบเกมนะ ตอนนี้ยังไม่ถึง','พิมพ์ GG เหมือนยอมแพ้ กูรับไว้ล่ะ'],
- threat:['มาสิ กูรออยู่ เดี๋ยวกูซัดเพิ่มให้','เอาจริงเหรอ งั้นก็ลองดู {me}','ขู่ซะกูกลัวเลย ... ไม่กลัว'],
- question:['ถามไปทำไม คิดเกมดีกว่า','คำตอบคือ กูจะชนะ','ตอบได้ แต่ขอไม่ตอบ 😌'],
- mock:['ว่ากูเหรอ? จดไว้ก่อนนะ','พิมพ์ไปเถอะ เดี๋ยวมือสั่นเอง','ท้าทายซะขนาดนั้น ระวังจะเสียใจ 😏'],
- laugh:['ขำอะไร? ขำตอนแพ้ได้เหมือนกันไหม','555 กูก็ขำ ขำที่ {me} คิดว่าจะชนะ'],
- thanks:['ไม่เป็นไร ถือว่าแต้มต่อ','ขอบคุณไม่ต้อง ขอชัยชนะก็พอ'],
- any:['อืม... ก็ว่ากันไป','พิมพ์อีกสิ กูกำลังเล่นอยู่ ยังพอมีเวลา','ฟังแล้วกูยิ่งมั่นใจ ✨','พิมพ์ไปเถอะ แล้วดูการ์ดตัวเองด้วย 😏','โอเค แล้วไง?','จดไว้แล้ว แต่ไม่สน']
-};
-var RX=[
- ['insult',/โง่|กาก|ห่วย|เด็ก|ง่าย|noob|ไก่|อ่อน|ขยะ|ควาย|เหี้ย|สัส|ไอ้|มึง|loser|trash|suck/i],
- ['praise',/เก่ง|เทพ|โหด|สุดยอด|เจ๋ง|ดีมาก|ชอบ|good|nice|wow/i],
- ['excuse',/แลค|lag|ค้าง|เน็ต|บัค|bug|โกง|ซวย|หลุด/i],
- ['gg',/\bgg\b|จีจี|ยอมแพ้|เล่นดี/i],
- ['thanks',/ขอบคุณ|ขอบใจ|thx|thanks|ขอบ/i],
- ['threat',/เดี๋ยว|เอาคืน|ล้าง|แพ้แน่|ตายแน่|ลุย|มาเลย|สู้|ชนะแน่|ฆ่า|เจอกัน|รอดู/i],
- ['mock',/ช้า|หลับ|ง่ายๆ|กลัว|ตกใจ|ไร้ฝีมือ|แพ้แน่/i],
- ['laugh',/555|ฮา|ขำ|lol|haha/i],
- ['greet',/หวัดดี|สวัสดี|ดีครับ|ดีค่ะ|\bhi\b|hello|เฮ้|ว่าไง/i],
- ['question',/\?|ไหม|มั้ย|หรอ|เหรอ|อะไร|ทำไม|ใคร|ยังไง|เท่าไหร่|ที่ไหน/i]
-];
-/* ---------- ตัวช่วย ---------- */
-var RAGE={insult:2,mock:1,laugh:1,threat:1,excuse:1},SERIOUS=['เอาจริงละ มึงเจอกูไอหนุ่ม 🔥','พอแล้ว... จากนี้ไม่เล่นเบาแล้วนะ {me}','ปลุกกูแล้วนะ รับมือให้ได้ละกัน 😤','เตรียมร้องไห้ได้เลย'],WARN=['เริ่มรำคาญแล้วนะ...','พิมพ์ต่ออีกนิด เดี๋ยวได้เจอของจริง 😒','กูเริ่มตั้งใจเล่นแล้วนะ {me}'],
-CUR=null,rage=0,mode=0,nextIdle=0,G0=null,typing=null,lastAI=0,unread=0,busyT=0,me='คุณ',st={};
-/* คำด่าพิเศษเมื่อเจอผู้เล่นชื่อ Jek */
-var JEK=['ถ้ามึงฆ่ากู กูจะสปอยดูมส์เดย์มึง','ลาบ','สกินกากๆ แบบนี้กูเลิกเล่นไปละ','💪','ซอยตัน กับซอยตูดมึง อยากโดนซอยไหน','ไงล่ะไอสัส เจอกู 💪','เล่นโคตรเอ๋อ ยอมๆ ไปซะมึงอะ','ลาบที่ไม่ใช่อาหาร... อ่อ มึงนี่เอง','เหม็นกลิ่นขี้แพ้ว่ะ','🌈🌈🌈🌈','เกมอาจจะเปลี่ยนเล็กน้อยนะหนุ่ม'];
-function isJek(){return /^\s*jek\s*$/i.test(me)}
-function line(a){return isJek()&&Math.random()<.6?pick(JEK):pick(a)}
-/* ---------- ตัวสร้างคำด่า/ยั่วใหม่ทุกเกม (ผสมคำ + จำคำที่เคยใช้ ไม่ซ้ำข้ามเกม) ---------- */
-var NICK={king:['ไอ้เด็กน้อย','ไอ้ลูกกระจ๊อก','ไอ้มือสมัครเล่น'],troll:['ไอ้ไก่','ไอ้หน้าโง่','ไอ้กาก','ไอ้เหยื่อ'],smug:['น้องชาย','ไอ้หนู','เพื่อน','ไอ้น้อง'],lucky:['เพื่อน','ไอ้ตัวแสบ','ไอ้หนุ่ม'],isan:['ไอ้น้อง','ไอ้หลาน','ไอ้บักหำ']};
-var PRE={
- open:['มาแล้วเหรอ {nick}','เปิดเกมมาก็หน้าแพ้เลยนะ {me}','เลือกการ์ดเสร็จยัง {nick}','ปิดแอปตอนนี้ยังทัน','ขอบคุณที่มาเป็นกระสอบทราย','เกมนี้ไม่ต้องลุ้น','เตรียมใจไว้ {nick}','ตั้งสติให้ดีล่ะ'],
- kill:['ตายห่า!','โดนแล้วจ้า','ลาก่อยการ์ดกากๆ','เห็นไหมล่ะ {nick}','ไวกว่าเน็ตมึงอีก','เสร็จกู 💀','ว่าแล้ว','บอกแล้วว่าไม่รอด'],
- lost:['แค่ใบเดียวเอง อย่าเพิ่งหน้าบาน','โชคช่วยล้วนๆ {nick}','ดีใจเร็วไปป่ะ','กูให้ฟรี','มือพลาดเฉยๆ','เหอะ ได้ใบเดียวเสียงดังจัง','อย่าเพิ่งเหิม {nick}','ก็แค่ปล่อยให้ได้ลิ้มรสชัยชนะ'],
- idle:['คิดนานจังนะ','ตื่นยัง {nick}','รีบกดสิ','หลับหรือค้าง?','ใกล้ตายแล้วนะ รู้ตัวป่าว','รออยู่นะ','เล่นไวๆ หน่อย','กูแก่ไปสามปีแล้วเนี่ย'],
- win:['GG ง่ายเกิน','จบแล้ว {nick}','ชนะอีกเกม','ลาก่อย','เห็นฝีมือกูยัง','จบสวยๆ','เก็บของกลับบ้านไป','อีซี่'],
- lose:['ชนะเกมเดียวอย่าเพิ่งเหิม','แค่เกมเดียวเองนะ','เกมหน้ากูบดมึงแน่','โชคล้วนๆ {nick}','กูยังไม่ได้ใช้ฝีมือจริงเลย','รีแมตช์ ไม่รับข้ออ้าง','จำหน้ากูไว้ให้ดี','กูไม่ยอมแพ้หรอก']
-};
-var INS=['เล่นเหมือนเอาเท้ากดจอ','มือมึงไว้เกาหัวอย่างเดียวป่ะ','สมองมึงโหลดช้ากว่าเน็ตบ้านนอก','ฝีมือระดับอนุบาล','เล่นเหมือนหลับตากด','การ์ดมึงยังสงสารเจ้าของ','โคตรกากเลยว่ะ','เหม็นกลิ่นขี้แพ้','ความคิดมึงสั้นกว่าสายชาร์จ','เปิดตำรามาอ่านก่อนมั้ย','มือใหม่ยังเล่นดีกว่านี้','กดมั่วได้ถึงขนาดนี้ก็ถือว่าเก่ง','ดีแค่พิมพ์ แต่เล่นกาก','เสียเวลาเกิดมาเล่นเกมนี้','เหมือนเด็กโดนยึดมือถือ','เล่นแบบนี้กลับไปเก็บแต้มเลเวล 1 ก่อน','ห่วยจนกูอาย','ตัวเลือกมึงมีแต่แพ้ กับแพ้หนักกว่าเดิม','เหี้ยอะไรเนี่ย เล่นได้ไงวะ','ไร้สมองฟรีสไตล์'];
-var ARIN={
- king:['ระดับมึงเป็นแค่ฉากให้ประวัติศาสตร์กู','มึงไม่มีสิทธิ์แตะบัลลังก์นี้','กูเทพมาตั้งแต่เกิด','ท็อปเซิร์ฟเวอร์ยังต้องหลบกู'],
- troll:['กูปั่นหัวมึงได้ทั้งคืน','อ่อนจนกูต้องเปิดโหมดง่ายสุด','เกมนี้กูเล่นมือเดียว','ยิ่งมึงพิมพ์ กูยิ่งสนุก'],
- smug:['เล่นดีนะ ถ้าเป้าหมายคือแพ้','น่ารักดี พยายามทั้งๆ ที่ไม่มีหวัง','กูไม่ได้ว่าอะไร แค่สงสาร','ใจเย็นๆ ความพ่ายแพ้มันมาเอง'],
- lucky:['กูเปิดกล่องยังหวยออกดีกว่าฝีมือมึง','กูดวงห่วยแต่ฝีมือยังดีกว่ามึง','ขนาดกูยังไม่ได้ใช้ดวงเลย','กาชากูแพ้ แต่เกมนี้กูไม่แพ้'],
- isan:['อีหลีเด้อ เล่นบ่เป็นหยัง','บักหน้าซื่อ เล่นกากแท้','เฮ็ดหยังอยู่ ตื่นเด้อ','กูบ่ใช่นักเลงดอก แต่มึงแพ้แน่']
-};
-var POST=['มาลองดูกัน 💪','เกมนี้กูมั่นใจเต็มร้อย','กูไม่เกรงใจ','ไม่ต้องรอดูเลย','สู้กันต่อ ไม่ถอยแน่','เอาให้สุดๆ ไปเลย','มึงไม่มีทางรอด','กูไม่หยุดจนกว่ามึงจะร้อง','รับไปเต็มๆ 🔥','พร้อมละ แล้วมึงล่ะ?'];
-var SEEN=[];try{SEEN=JSON.parse(localStorage.getItem('rmchat.seen')||'[]')}catch(e){}
-function remember(t){SEEN.push(t);if(SEEN.length>600)SEEN.splice(0,SEEN.length-600);try{localStorage.setItem('rmchat.seen',JSON.stringify(SEEN))}catch(e){}}
-function gen(kind){
-  if(isJek()&&Math.random()<.45)return pick(JEK);
-  var a=(CH[CUR&&CUR.n]||{a:'troll'}).a,out='';
-  for(var i=0;i<14;i++){
-    var pre=pick(PRE[kind]||PRE.idle),ins=Math.random()<.45?pick(ARIN[a]):pick(INS),post=Math.random()<.5?' '+pick(POST):'';
-    out=pre+' '+ins+post;out=out.replace(/\{nick\}/g,pick(NICK[a])).replace(/\{me\}/g,me);
-    if(SEEN.indexOf(out)<0)break;
-  }
-  remember(out);return out;
-}
-function cfg(){var c=CH[CUR&&CUR.n]||{a:'troll',sig:'🤖'};return {c:c,p:AR[c.a]}}
-function fmt(s){return s.replace(/\{me\}/g,me)}
-function addMsg(cls,who,txt,tag){
-  var d=document.createElement('div');d.className='rcMsg '+cls;
-  if(who){var b=document.createElement('b');b.textContent=who;if(false){var t=document.createElement('span');t.className='rcTag';t.textContent=tag==='buff'?'บัฟ':'กวน';b.appendChild(t)}d.appendChild(b)}
-  var s=document.createElement('span');s.textContent=txt;d.appendChild(s);
-  logEl.appendChild(d);while(logEl.children.length>60)logEl.removeChild(logEl.firstChild);
-  logEl.scrollTop=logEl.scrollHeight;
-  if(cls.indexOf('ai')>=0&&root.classList.contains('min')){unread++;badge.textContent=unread;badge.classList.add('on')}
-  return d;
-}
-function say(text,kind,delay){ /* AI พิมพ์ทีละข้อความ มีจุดกำลังพิมพ์ */
-  if(!CUR)return;var who=CUR.n,g=G0;
-  clearTimeout(busyT);
-  if(typing)typing.remove();
-  typing=document.createElement('div');typing.className='rcTyp';typing.textContent=who+' กำลังพิมพ์...';logEl.appendChild(typing);logEl.scrollTop=logEl.scrollHeight;
-  busyT=setTimeout(function(){
-    if(typing){typing.remove();typing=null}
-    if(!CUR||g!==G0)return;
-    var sig=cfg().c.sig,t=fmt(text);
-    addMsg('ai '+(kind||''),who,t+(Math.random()<.15?' '+sig:''),kind);lastAI=Date.now();
-  },delay||rnd(700,1600));
-}
-function proactive(pool,kind){ /* ข้อความที่ AI พูดเอง: ห่างกันอย่างน้อย 30 วิ (พิมพ์น้อยลง ไม่สแปม) */
-  if(Date.now()-lastAI<30000)return;
-  say(gen(pool),kind||(Math.random()<.5?'buff':'taunt'));
-}
-function classify(t){for(var i=0;i<RX.length;i++)if(RX[i][1].test(t))return RX[i][0];return 'any'}
-function powerUp(lv){ /* เพิ่มฝีมือ AI จริงในเกม: 1 = เริ่มจริงจัง, 2 = โหมดเอาจริง (เล่นแม่นสุด) */
-  try{
-    var s=G&&G.sty&&G.sty.p2;if(!s)return;
-    if(!s.base)s.base={s:s.s,nz:s.nz,thr:s.thr,smart:s.smart,elite:s.elite};
-    if(lv===1){s.s=Math.max(s.s,.97);s.nz=Math.min(s.nz,.3);s.thr=Math.min(s.thr,2)}
-    if(lv>=2){s.s=.99;s.nz=0;s.thr=1;s.smart=1;s.elite=1;G.smartAi=true;if(G.smartOff)G.smartOff.p2=false}
-  }catch(e){}
-}
-function provoke(cl){
-  var w=RAGE[cl];if(!w||!CUR)return;rage+=w;
-  if(mode<2&&rage>=6){mode=2;powerUp(2);lastAI=0;
-    say(SERIOUS[0],'taunt',700);return true}
-  if(mode<1&&rage>=3){mode=1;powerUp(1);lastAI=0;
-    say(pick(WARN),'taunt',700);return true}
-}
-function reply(t){
-  var cl=classify(t),pool=RP[cl];
-  if(provoke(cl))return;
-  if(mode>=2&&RAGE[cl]){say(pick(SERIOUS),'taunt',rnd(600,1200));return}
-  /* AI ที่ถูกด่าจะสวนเสมอ; อื่น ๆ ตอบ 1 ข้อความ และบางครั้งต่อด้วยบัฟตัวเอง */
-  say(line(pool)+(Math.random()<.2?' '+pick(Math.random()<.5?ARIN[(CH[CUR.n]||{a:'troll'}).a]:INS):''),cl==='praise'||cl==='thanks'?'buff':'taunt',rnd(600,1400));
-  if(Math.random()<.08)setTimeout(function(){if(CUR&&!(typing))say(gen('idle'),Math.random()<.5?'buff':'taunt')},2600);
-}
-/* ---------- เปิด/ปิดแชท ---------- */
-function setMin(m){root.classList.toggle('min',m);if(!m){unread=0;badge.classList.remove('on');logEl.scrollTop=logEl.scrollHeight}}
-root.querySelector('.rcMin').onclick=function(){setMin(true)};
-root.querySelector('.rcFab').onclick=function(){setMin(false);setTimeout(function(){try{inp.focus()}catch(e){}},50)};
-['keydown','keyup','keypress'].forEach(function(ev){inp.addEventListener(ev,function(e){e.stopPropagation()})}); /* กันคีย์ลัดของเกม */
-form.addEventListener('submit',function(e){
-  e.preventDefault();var t=inp.value.trim();if(!t||!CUR)return;
-  inp.value='';addMsg('me',me,t);reply(t);
-});
-['😂 555','👍 เก่งนี่','GG','🔥 มาเลย','😴 ช้าจัง'].forEach(function(q){
-  var b=document.createElement('button');b.type='button';b.textContent=q;
-  b.onclick=function(){if(!CUR)return;var t=q.replace(/^\S+\s/,'');addMsg('me',me,q);reply(t==='GG'?'gg':t)};
-  quick.appendChild(b);
-});
-/* ---------- ผูกกับเกม Rank Match ---------- */
-function snap(){
-  var s={p1:0,p2:0};
-  try{['p1','p2'].forEach(function(k){s[k]=G.fields[k].filter(function(z){return z&&z.hp>0&&!z.dying}).length})}catch(e){}
-  return s;
-}
-function begin(){
-  CUR={n:G.rm};G0=G;
-  try{var e1=document.getElementById('sn-p1');me=(e1&&e1.textContent.trim())||'คุณ'}catch(e){me='คุณ'}
-  rage=0;mode=0;nextIdle=Date.now()+rnd(45000,70000);st={turn:G.turn||1,a:snap(),cd:0,over:false};
-  logEl.innerHTML='';unread=0;badge.classList.remove('on');nameEl.textContent='· '+G.rm;
-  document.body.classList.add('rmChatOn');
-  var cc=CH[G.rm];
-  say(isJek()?'เกมอาจจะเปลี่ยนเล็กน้อยนะหนุ่ม 💪':(Math.random()<.5&&cc&&cc.open?cc.open:gen('open')),'buff',1200);
-}
-function end(){
-  if(st.over)return;st.over=true;
-  var w=G0&&G0.winner;if(!w){var s=snap();w=s.p1>s.p2?'p1':'p2'}
-  var p=cfg().p;
-  lastAI=0;say(gen(w==='p2'?'win':'lose'),w==='p2'?'taunt':'buff',900);
-}
-function tick(){
-  var inRank=false;try{inRank=!!(G&&G.rm&&!G.test&&!G.aiv)}catch(e){}
-  if(!inRank){if(CUR&&G0!==G){CUR=null;G0=null;document.body.classList.remove('rmChatOn')}return}
-  if(G0!==G){begin();return}
-  if(st.over)return;
-  if(G.over){end();return}
-  var s=snap();
-  if(s.p2<st.a.p2){ /* ฝั่งผู้เล่นทำลายการ์ด AI */
-    st.a=s;if(Math.random()<.3&&Date.now()-lastAI>20000)say(gen('lost'),'taunt',rnd(900,1700));return;
-  }
-  if(s.p1<st.a.p1){ /* AI ทำลายการ์ดผู้เล่น */
-    st.a=s;if(Math.random()<.3&&Date.now()-lastAI>20000)say(gen('kill'),'taunt',rnd(900,1700));return;
-  }
-  st.a=s;
-  if(Date.now()>nextIdle){nextIdle=Date.now()+rnd(60000,90000);proactive('idle')}
-  var t=G.turn||1;
-  if(t!==st.turn){st.turn=t;
-    if(Math.random()<.15)proactive('idle');
-  }
-}
-setInterval(function(){try{tick()}catch(e){}},700);
-/* ปิดแชทเมื่อกลับล็อบบี้: ถ้าไม่มีเกม Rank Match ปัจจุบัน */
-setInterval(function(){try{if(CUR&&(!G||G!==G0)){CUR=null;G0=null;document.body.classList.remove('rmChatOn')}}catch(e){}},1500);
-})();
-</script>
-
 <script>
 /* ===== ผู้เล่นใหม่: วิดีโอสอนเล่น แล้วชี้ปุ่มให้ลองกด ===== */
 (function(){
