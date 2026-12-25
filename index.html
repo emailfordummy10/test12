@@ -6650,8 +6650,7 @@ function sbLoad(){
   });
   Promise.all(jobs).then(function(){
     renderDeck();
-    if(bad.length)toast('โหลดจาก Supabase ไม่ครบ',bad.join(' | ').slice(0,220));
-    else toast('โหลดจาก Supabase แล้ว',ok.join(', '));
+    if(bad.length)console.warn('[cards]',bad.join(' | '));
   });
 }
 
@@ -8497,7 +8496,7 @@ $('#againBtn').addEventListener('click',function(e){if(NET.role==='host'){e.stop
   }
 
   /* ---------- accounts: ชื่อโปรไฟล์ + รหัส 4 หลัก (เก็บใน kv: cardduel/acct/<ชื่อ>) ---------- */
-  var ACK='cardduel.acct.v1',AP='cardduel/acct',ACCT={},KEEP={Jek:1,NP:1},lastAP=0,logging=false,FAIL={};
+  var ACK='cardduel.acct.v2',AP='cardduel/acct',ACCT={},KEEP={Jek:1,NP:1,HeeKuyTad:1},devOn=false,lastAP=0,logging=false,FAIL={};
   try{ACCT=JSON.parse(localStorage.getItem(ACK)||'{}')||{}}catch(e){ACCT={}}
   function acctSave(){try{localStorage.setItem(ACK,JSON.stringify(ACCT))}catch(e){}}
   function KVt(){return mClient().from('kv')}
@@ -8535,7 +8534,7 @@ $('#againBtn').addEventListener('click',function(e){if(NET.role==='host'){e.stop
       r.data.forEach(function(x){
         var n=String(x.path).slice(AP.length+1),d=x.data||{};
         if(!n||typeof d.h!=='string'||!validName(n))return;
-        seen[n]=1;ACCT[n]=d.h;
+        seen[n]=1;ACCT[n]={h:d.h,u:d.v===2&&typeof d.u==='string'?d.u:''};
         if(NAMES.indexOf(n)<0)NAMES.push(n);
       });
       Object.keys(ACCT).forEach(function(n){if(!seen[n])delete ACCT[n]});
@@ -8545,12 +8544,32 @@ $('#againBtn').addEventListener('click',function(e){if(NET.role==='host'){e.stop
       return ch;
     });
   }
-  function registerAcct(n,pin){
-    var h=hashPin(n,pin);
-    return Promise.resolve(KVt().insert({path:AP+'/'+n,parent:AP,data:{h:h,n:n,t:Date.now()},ts:Date.now()})).then(function(r){
-      if(r&&r.error){var e=new Error('reg');e.taken=/duplicate|unique|23505|conflict/i.test(String(r.error.code||'')+' '+String(r.error.message||''));throw e}
-      ACCT[n]=h;acctSave();
-    });
+  /* ---------- บัญชี: username + password (เก็บใน kv: cardduel/acct/<ชื่อโปรไฟล์>) ---------- */
+  function sha256(str){
+    var s=unescape(encodeURIComponent(str)),K=[],H=[],w=[],i,j,n=2,c=0;
+    function frac(x){return ((x-Math.floor(x))*4294967296)|0}
+    function rr(x,b){return (x>>>b)|(x<<(32-b))}
+    while(c<64){var p=true;for(i=2;i*i<=n;i++)if(n%i===0){p=false;break}if(p){if(c<8)H[c]=frac(Math.pow(n,1/2));K[c]=frac(Math.pow(n,1/3));c++}n++}
+    var len=s.length,blocks=((len+8)>>6)+1,M=[];for(i=0;i<blocks*16;i++)M[i]=0;
+    for(i=0;i<len;i++)M[i>>2]|=s.charCodeAt(i)<<(24-(i%4)*8);
+    M[len>>2]|=0x80<<(24-(len%4)*8);M[blocks*16-1]=len*8;
+    for(j=0;j<M.length;j+=16){
+      var v=H.slice(0);
+      for(i=0;i<64;i++){
+        if(i<16)w[i]=M[j+i];
+        else w[i]=(w[i-16]+(rr(w[i-15],7)^rr(w[i-15],18)^(w[i-15]>>>3))+w[i-7]+(rr(w[i-2],17)^rr(w[i-2],19)^(w[i-2]>>>10)))|0;
+        var t1=(v[7]+(rr(v[4],6)^rr(v[4],11)^rr(v[4],25))+((v[4]&v[5])^(~v[4]&v[6]))+K[i]+w[i])|0;
+        var t2=((rr(v[0],2)^rr(v[0],13)^rr(v[0],22))+((v[0]&v[1])^(v[0]&v[2])^(v[1]&v[2])))|0;
+        v=[(t1+t2)|0,v[0],v[1],v[2],(v[3]+t1)|0,v[4],v[5],v[6]];
+      }
+      for(i=0;i<8;i++)H[i]=(H[i]+v[i])|0;
+    }
+    return H.map(function(x){return ('00000000'+(x>>>0).toString(16)).slice(-8)}).join('');
+  }
+  function hashPw(u,pw){
+    var salt=String(u).toLowerCase()+'|cd-pw-v2|',h=sha256(salt+pw);
+    for(var i=0;i<500;i++)h=sha256(salt+h);
+    return h;
   }
   function createLocal(n){
     if(NAMES.indexOf(n)<0)NAMES.push(n);
@@ -8603,60 +8622,175 @@ $('#againBtn').addEventListener('click',function(e){if(NET.role==='host'){e.stop
     var x=E('button','pfDlgX','ยกเลิก');x.type='button';x.addEventListener('click',function(){dlgClose();if(o.cancel)o.cancel()});c.appendChild(x);
     curPress=press;
   }
-  /* ตั้งรหัสใหม่ (ใส่ 2 รอบ) แล้วบันทึกขึ้นเซิร์ฟเวอร์ */
-  function setPinFlow(n,after){
-    pinDlg({title:'ตั้งรหัส 4 หลัก',sub:'ใช้เข้าโปรไฟล์ '+n+' ครั้งต่อไป',who:n,onPin:function(p1){
-      setTimeout(function(){
-        pinDlg({title:'ยืนยันรหัสอีกครั้ง',sub:'พิมพ์รหัสเดิมซ้ำ',who:n,onPin:function(p2){
-          if(p2!==p1)return Promise.resolve('รหัสไม่ตรงกัน ลองใหม่');
-          return registerAcct(n,p2).then(function(){dlgClose();after();return true},function(e){
-            return (e&&e.taken)?'ชื่อนี้ถูกใช้แล้ว':'บันทึกรหัสไม่สำเร็จ ลองใหม่อีกครั้ง';
-          });
-        }});
-      },160);
-      return Promise.resolve(true);
-    }});
+  /* บัญชีเริ่มต้นของโปรไฟล์เดิม (เก็บเฉพาะค่าแฮช) · ถ้าเปลี่ยนในตั้งค่าแล้ว ค่าบนเซิร์ฟเวอร์จะถูกใช้แทน */
+  var SEED_ACC={
+    Jek:{u:'atiwat9481',h:'c3d37d9da3b6c98d4c53c2c326552da4848878363f0f5df66d53faa6118ed32d'},
+    NP:{u:'niponzaza11028',h:'5fdfb6b3fc60e0b4c660cf77289549c45bb42ac6faecaa3d5c81ed11519c0a44'},
+    HeeKuyTad:{u:'takweeder420',h:'6aa79560b9ce5f8cfedba1d9dee904f62c9e9aea66365a6797cfc7d5c90cc6ff'}
+  };
+  var LASTU='cardduel.lastuser',authMode='login',pend=null;
+  function acctOf(n){var a=ACCT[n];if(a&&a.u)return a;return SEED_ACC[n]||null}
+  function allNames(){
+    var o={};NAMES.concat(Object.keys(ACCT),Object.keys(SEED_ACC)).forEach(function(n){o[n]=1});
+    return Object.keys(o);
   }
-  function askPin(n){
-    pinDlg({title:n,sub:'ใส่รหัส 4 หลักเพื่อเข้าโปรไฟล์',who:n,onPin:function(p){
-      var f=FAIL[n]||(FAIL[n]={c:0,t:0});
-      if(Date.now()<f.t)return Promise.resolve('ลองผิดหลายครั้ง รออีก '+Math.ceil((f.t-Date.now())/1000)+' วินาที');
-      if(hashPin(n,p)===ACCT[n]){f.c=0;dlgClose();choose(n);return Promise.resolve(true)}
-      if(++f.c>=5){f.c=0;f.t=Date.now()+30000;return Promise.resolve('ลองผิดหลายครั้ง รอ 30 วินาที')}
-      return Promise.resolve('รหัสไม่ถูกต้อง');
-    }});
+  function findByUser(u){
+    var l=String(u).toLowerCase();
+    return allNames().filter(function(n){var a=acctOf(n);return !!a&&a.u.toLowerCase()===l})[0]||'';
   }
-  function login(n){
-    if(logging)return;logging=true;
-    acctPull().then(function(){return true},function(){return false}).then(function(on){
-      logging=false;
-      if(ACCT[n]){askPin(n);return}
-      if(!on){try{toast('เชื่อมต่อเซิร์ฟเวอร์ไม่ได้','ต้องออนไลน์เพื่อตั้งรหัสครั้งแรก')}catch(e){}return}
-      setPinFlow(n,function(){choose(n)}); /* โปรไฟล์เดิมที่ยังไม่มีรหัส: ให้ตั้งรหัสก่อนเข้า */
+  function validUser(u){return /^[A-Za-z0-9_.\-]{3,24}$/.test(u)}
+  function validPw(p){return p.length>=6&&p.length<=64}
+  function ensureProfile(n){
+    var add=NAMES.indexOf(n)<0;if(add)NAMES.push(n);
+    var miss=!P.p[n];ensureLocal();
+    if(add||miss){try{if(window.cdCloud)window.cdCloud.pull()}catch(e){}}
+  }
+  function acctRow(n,u,pw){
+    var h=hashPw(u,pw);
+    return {rec:{u:u,h:h},row:{path:AP+'/'+n,parent:AP,data:{v:2,u:u,h:h,n:n,t:Date.now()},ts:Date.now()}};
+  }
+  function writeAcct(n,u,pw,isNew){
+    var x=acctRow(n,u,pw),q=isNew?KVt().insert(x.row):KVt().upsert(x.row,{onConflict:'path'});
+    return Promise.resolve(q).then(function(r){
+      if(r&&r.error){var e=new Error('reg');e.taken=/duplicate|unique|23505|conflict/i.test(String(r.error.code||'')+' '+String(r.error.message||''));throw e}
+      ACCT[n]=x.rec;acctSave();
     });
   }
-  function nameDlg(){
-    var c=dlgOpen();curPress=null;
-    c.appendChild(E('h3','','สร้างโปรไฟล์ใหม่'));
-    c.appendChild(E('p','pfDlgSub','ตั้งชื่อผู้เล่น ไม่เกิน 12 ตัว (ไทย · อังกฤษ · ตัวเลข)'));
-    var inp=E('input','pfInp');inp.type='text';inp.maxLength=12;inp.placeholder='ชื่อผู้เล่น';inp.autocomplete='off';inp.spellcheck=false;inp.setAttribute('autocapitalize','off');
-    c.appendChild(inp);
-    var msg=E('div','pfDlgMsg','');c.appendChild(msg);
-    var go=E('button','pfGo','ถัดไป');go.type='button';c.appendChild(go);
-    var x=E('button','pfDlgX','ยกเลิก');x.type='button';x.addEventListener('click',dlgClose);c.appendChild(x);
-    function next(){
-      var n=inp.value.trim();
-      if(!validName(n)){msg.textContent='ใช้ได้เฉพาะ ไทย/อังกฤษ/ตัวเลข/_/- 1–12 ตัว และห้ามใช้ชื่อ Guest หรือชื่อของ AI';return}
-      go.disabled=true;msg.textContent='กำลังตรวจสอบชื่อ...';
-      acctPull().then(function(){
-        if(nameTaken(n)){msg.textContent='ชื่อนี้ถูกใช้แล้ว';go.disabled=false;return}
-        setPinFlow(n,function(){createLocal(n);choose(n);if(window.cdWelcome)window.cdWelcome()});
-      },function(){msg.textContent='เชื่อมต่อเซิร์ฟเวอร์ไม่ได้ ลองใหม่อีกครั้ง';go.disabled=false});
-    }
-    go.addEventListener('click',next);
-    inp.addEventListener('keydown',function(e){if(e.key==='Enter')next()});
-    setTimeout(function(){try{inp.focus()}catch(e){}},60);
+  function failWait(k){var f=FAIL[k];return f&&Date.now()<f.t?'ลองผิดหลายครั้ง รออีก '+Math.ceil((f.t-Date.now())/1000)+' วินาที':''}
+  function failAdd(k){var f=FAIL[k]||(FAIL[k]={c:0,t:0});if(++f.c>=5){f.c=0;f.t=Date.now()+30000}}
+
+  /* ---------- ฟอร์มเข้าสู่ระบบ / สมัครใหม่ ---------- */
+  function field(box,label,type,ac,max){
+    var l=E('label','pfFld');l.appendChild(E('b','',label));
+    var i=E('input','pfInp');i.type=type;i.autocomplete=ac;i.maxLength=max;i.spellcheck=false;i.setAttribute('autocapitalize','off');i.setAttribute('autocorrect','off');
+    i.addEventListener('keydown',function(e){if(e.key!=='Escape')e.stopPropagation()});
+    l.appendChild(i);box.appendChild(l);return i;
   }
+  function drawAuth(){
+    gate.textContent='';
+    if(authMode==='name'&&pend){drawName();return}
+    var reg=authMode==='reg';
+    gate.appendChild(cdLogoEl());
+    gate.appendChild(E('h2','',reg?'สมัครใหม่':'เข้าสู่ระบบ'));
+    var f=E('form','pfAuth');f.noValidate=true;
+    var un=field(f,'Username','text','username',24);
+    var pw=field(f,'Password','password',reg?'new-password':'current-password',64);
+    var pw2=reg?field(f,'ยืนยัน Password','password','new-password',64):null;
+    if(!reg){try{un.value=localStorage.getItem(LASTU)||''}catch(e){}}
+    var msg=E('div','pfDlgMsg','');msg.setAttribute('role','alert');f.appendChild(msg);
+    var go=E('button','pfGo',reg?'สมัคร':'เข้าสู่ระบบ');go.type='submit';f.appendChild(go);
+    var sw=E('button','pfDlgX',reg?'มีบัญชีแล้ว · เข้าสู่ระบบ':'ยังไม่มีบัญชี? สมัครใหม่');sw.type='button';
+    sw.addEventListener('click',function(){authMode=reg?'login':'reg';drawGate()});f.appendChild(sw);
+    var gs=E('button','pfDlgX','เล่นแบบ Guest');gs.type='button';gs.addEventListener('click',function(){authMode='login';enterGuest()});f.appendChild(gs);
+    function stop(t){msg.textContent=t;logging=false;go.disabled=false}
+    f.addEventListener('submit',function(ev){
+      ev.preventDefault();if(logging)return;
+      var u=un.value.trim(),p=pw.value;
+      if(!u||!p){msg.textContent='กรอกข้อมูลให้ครบ';return}
+      if(reg){
+        if(!validUser(u)){msg.textContent='Username ใช้ a-z, 0-9, _ . - ยาว 3–24 ตัว';return}
+        if(!validPw(p)){msg.textContent='Password ต้องยาว 6 ตัวขึ้นไป';return}
+        if(p!==pw2.value){msg.textContent='Password ไม่ตรงกัน';return}
+      }else{var w=failWait(u.toLowerCase());if(w){msg.textContent=w;return}}
+      logging=true;go.disabled=true;msg.textContent='กำลังตรวจสอบ...';
+      acctPull().then(function(){return true},function(){return false}).then(function(on){
+        if(reg){
+          if(!on)return stop('ต้องออนไลน์เพื่อสมัครใหม่');
+          if(findByUser(u))return stop('Username นี้ถูกใช้แล้ว');
+          logging=false;pend={u:u,p:p};authMode='name';drawGate();return;
+        }
+        var m=findByUser(u);
+        if(m&&!on&&!(ACCT[m]&&ACCT[m].u))return stop('ต้องออนไลน์เพื่อเข้าสู่ระบบครั้งแรก');
+        if(!m||hashPw(acctOf(m).u,p)!==acctOf(m).h){failAdd(u.toLowerCase());return stop(on?'Username หรือ Password ไม่ถูกต้อง':'เชื่อมต่อเซิร์ฟเวอร์ไม่ได้ หรือข้อมูลไม่ถูกต้อง')}
+        delete FAIL[u.toLowerCase()];ensureProfile(m);enter(m,u);
+      }).catch(function(){stop('เกิดข้อผิดพลาด ลองใหม่อีกครั้ง')});
+    });
+    gate.appendChild(f);
+  }
+  function enter(n,u){
+    logging=false;pend=null;authMode='login';
+    try{localStorage.setItem(LASTU,u)}catch(e){}
+    gate.textContent='';choose(n);
+  }
+  /* เข้าเกมครั้งแรกหลังสมัคร: ตั้งชื่อผู้เล่น */
+  function drawName(){
+    gate.appendChild(cdLogoEl());
+    gate.appendChild(E('h2','','ตั้งชื่อผู้เล่น'));
+    var f=E('form','pfAuth');f.noValidate=true;
+    var nm=field(f,'ชื่อในเกม (ไม่เกิน 12 ตัว)','text','off',12);
+    var old=field(f,'รหัส 4 หลักเดิมของโปรไฟล์นี้','password','off',4);old.inputMode='numeric';
+    var oldBox=old.parentNode;oldBox.hidden=true;
+    nm.addEventListener('input',function(){oldBox.hidden=true;old.value=''});
+    var msg=E('div','pfDlgMsg','');msg.setAttribute('role','alert');f.appendChild(msg);
+    var go=E('button','pfGo','เข้าเกม');go.type='submit';f.appendChild(go);
+    var x=E('button','pfDlgX','ยกเลิก');x.type='button';x.addEventListener('click',function(){pend=null;authMode='login';drawGate()});f.appendChild(x);
+    function stop(t){msg.textContent=t;logging=false;go.disabled=false}
+    f.addEventListener('submit',function(ev){
+      ev.preventDefault();if(logging||!pend)return;
+      var n=nm.value.trim(),u=pend.u,p=pend.p;
+      if(!validName(n)){msg.textContent='ใช้ได้เฉพาะ ไทย/อังกฤษ/ตัวเลข/_/- และห้ามใช้ชื่อ Guest หรือชื่อของ AI';return}
+      logging=true;go.disabled=true;msg.textContent='กำลังตรวจสอบชื่อ...';
+      acctPull().then(function(){
+        if(findByUser(u)){stop('Username นี้ถูกใช้แล้ว กรุณาสมัครใหม่');return}
+        var ex=allNames().filter(function(x){return x.toLowerCase()===n.toLowerCase()&&(ACCT[x]||SEED_ACC[x]||shown().indexOf(x)>=0)})[0];
+        if(ex&&acctOf(ex))return stop('ชื่อนี้ถูกใช้แล้ว');
+        if(ex&&ACCT[ex]){ /* โปรไฟล์เก่าที่มีรหัส 4 หลัก */
+          if(oldBox.hidden){oldBox.hidden=false;return stop('โปรไฟล์นี้มีอยู่แล้ว ถ้าเป็นของคุณ ใส่รหัส 4 หลักเดิม')}
+          var k='pin:'+ex,wt=failWait(k);if(wt)return stop(wt);
+          if(hashPin(ex,old.value)!==ACCT[ex].h){failAdd(k);return stop('รหัส 4 หลักไม่ถูกต้อง')}
+        }
+        var name=ex||n;
+        return writeAcct(name,u,p,!ACCT[name]).then(function(){
+          if(ex){ensureProfile(name);enter(name,u)}
+          else{createLocal(name);enter(name,u);if(window.cdWelcome)window.cdWelcome()}
+        });
+      }).catch(function(e){stop(e&&e.taken?'ชื่อนี้ถูกใช้แล้ว':'บันทึกไม่สำเร็จ ต้องออนไลน์ แล้วลองใหม่')});
+    });
+    gate.appendChild(f);
+  }
+  function showLogin(){authMode='login';pend=null;pick.hidden=true;drawGate();gate.hidden=false}
+  function login(){showLogin()}
+
+  /* ---------- ตั้งค่า: เปลี่ยน username / password ---------- */
+  function acctSettings(){
+    var box=document.querySelector('#setModal .box');if(!box)return;
+    var old=box.querySelector('#acctSec');if(old)old.remove();
+    var sec=E('div','setSec');sec.id='acctSec';sec.appendChild(E('b','','บัญชี'));
+    box.insertBefore(sec,box.querySelector('.setSec'));
+    var n=P.cur,a=ready&&!GUEST&&n?acctOf(n):null;
+    if(!a){sec.appendChild(E('div','setNote','เข้าสู่ระบบก่อนจึงจะเปลี่ยน Username / Password ได้'));return}
+    var f=E('form','pfAuth');f.noValidate=true;
+    var un=field(f,'Username ใหม่','text','username',24);un.value=a.u;
+    var p1=field(f,'Password ใหม่ (เว้นว่าง = ใช้รหัสเดิม)','password','new-password',64);
+    var p2=field(f,'ยืนยัน Password ใหม่','password','new-password',64);
+    var cur=field(f,'Password ปัจจุบัน','password','current-password',64);
+    var msg=E('div','pfDlgMsg','');msg.setAttribute('role','alert');f.appendChild(msg);
+    var go=E('button','pfGo','บันทึก');go.type='submit';f.appendChild(go);
+    f.addEventListener('submit',function(ev){
+      ev.preventDefault();if(go.disabled)return;
+      var u=un.value.trim(),k='set:'+n,w=failWait(k);
+      if(w){msg.textContent=w;return}
+      if(!validUser(u)){msg.textContent='Username ใช้ a-z, 0-9, _ . - ยาว 3–24 ตัว';return}
+      if(p1.value&&!validPw(p1.value)){msg.textContent='Password ใหม่ต้องยาว 6 ตัวขึ้นไป';return}
+      if(p1.value!==p2.value){msg.textContent='Password ใหม่ไม่ตรงกัน';return}
+      go.disabled=true;msg.textContent='กำลังบันทึก...';
+      function stop(t){msg.textContent=t;go.disabled=false}
+      acctPull().then(function(){
+        var now=acctOf(n);
+        if(!now||hashPw(now.u,cur.value)!==now.h){failAdd(k);return stop('Password ปัจจุบันไม่ถูกต้อง')}
+        var other=findByUser(u);if(other&&other!==n)return stop('Username นี้ถูกใช้แล้ว');
+        return writeAcct(n,u,p1.value||cur.value,false).then(function(){
+          try{localStorage.setItem(LASTU,u)}catch(e){}
+          p1.value=p2.value=cur.value='';stop('บันทึกแล้ว');
+        });
+      }).catch(function(){stop('บันทึกไม่สำเร็จ ต้องออนไลน์ แล้วลองใหม่')});
+    });
+    sec.appendChild(f);
+  }
+  var setB=document.getElementById('setBtn');if(setB)setB.addEventListener('click',acctSettings);
+  var authCss=document.createElement('style');
+  authCss.textContent='.pfAuth{display:flex;flex-direction:column;gap:10px;width:min(340px,100%);flex:none}.pfFld{display:flex;flex-direction:column;gap:4px;text-align:left;font-size:13px}.pfFld b{font-weight:600}.pfAuth .pfInp{width:100%;box-sizing:border-box;min-height:44px;font-size:16px;text-align:left;border-radius:12px;border:1px solid rgba(255,255,255,.25);background:#0c1216;color:#fff;padding:8px 12px}.pfAuth .pfGo{min-height:46px}#acctSec .pfAuth{width:100%}';
+  document.head.appendChild(authCss);
 
   /* ---------- launch screen: choose profile ---------- */
   var pick=E('div','pfPick');pick.setAttribute('role','dialog');pick.setAttribute('aria-modal','true');pick.setAttribute('aria-label','เลือกโปรไฟล์');
@@ -8668,6 +8802,7 @@ $('#againBtn').addEventListener('click',function(e){if(NET.role==='host'){e.stop
   function fmtPt(ms){var m=Math.floor((+ms||0)/60000),h=Math.floor(m/60);return h+' ชม. '+(m%60)+' นาที'}
   function drawPick(){
     try{seedPt()}catch(e){}
+    if(!devOn)return; /* หน้าเลือกโปรไฟล์ใช้เฉพาะ Devmode */
     pick.textContent='';
     pick.appendChild(cdLogoEl());
     pick.appendChild(E('h2','','เลือกโปรไฟล์ผู้เล่น'));
@@ -8687,9 +8822,6 @@ $('#againBtn').addEventListener('click',function(e){if(NET.role==='host'){e.stop
       b.addEventListener('click',function(){login(n)});
       row.appendChild(b);
     });
-    var add=E('button','pfFrame pfAdd');add.type='button';add.setAttribute('aria-label','สร้างโปรไฟล์ใหม่');
-    add.appendChild(E('b','pfPlus','+'));add.appendChild(E('em','pfAddT','สร้างโปรไฟล์'));
-    add.addEventListener('click',nameDlg);row.appendChild(add);
     pick.appendChild(row);
     var bk=E('button','btn','← กลับ');bk.type='button';
     bk.addEventListener('click',function(){pick.hidden=true;if(!ready)gate.hidden=false});
@@ -8708,16 +8840,7 @@ $('#againBtn').addEventListener('click',function(e){if(NET.role==='host'){e.stop
     b.appendChild(E('b','',title));b.appendChild(E('span','arr','›'));
     b.addEventListener('click',fn);return b;
   }
-  function drawGate(){
-    gate.textContent='';
-    gate.appendChild(cdLogoEl());
-    var tt=E('div','pfGTit');tt.appendChild(E('h2','','ยินดีต้อนรับ'));tt.appendChild(E('div','pfGSub','เลือกวิธีเข้าเกม'));
-    gate.appendChild(tt);
-    var row=E('div','pfGateRow');
-    row.appendChild(gBtn('login',SV_USER,'Login',function(){gate.hidden=true;drawPick();pick.hidden=false}));
-    row.appendChild(gBtn('guest',SV_PLAY,'Guest',enterGuest));
-    gate.appendChild(row);
-  }
+  function drawGate(){drawAuth()}
   document.body.appendChild(gate);drawGate();
   function enterGuest(){
     GUEST=true;ready=true;gate.hidden=true;pick.hidden=true;
@@ -8736,8 +8859,8 @@ $('#againBtn').addEventListener('click',function(e){if(NET.role==='host'){e.stop
   (function(){
     var st=document.createElement('style');
     st.textContent=[
-    '.pfGateScr{gap:20px}',
-    '.pfGateScr .pfLogo{position:relative;top:calc(-1*min(24vh,240px))}', /* ย้ายโลโก้ขึ้นไปกลางจอด้านบน ไม่บังเรือในพื้นหลัง (ยังจองที่เดิมไว้ ปุ่ม/ข้อความไม่ขยับ) */
+    '.pfGateScr{gap:14px}','.pfGateScr .pfAuth~*{flex:none}',
+    '.pfGateScr .pfLogo{position:relative}', /* ย้ายโลโก้ขึ้นไปกลางจอด้านบน ไม่บังเรือในพื้นหลัง (ยังจองที่เดิมไว้ ปุ่ม/ข้อความไม่ขยับ) */
     '.pfGTit{display:flex;flex-direction:column;align-items:center;gap:6px;margin:4px 0 2px}',
     '.pfGateScr h2{margin:0;font:800 34px/1.15 var(--f-display);letter-spacing:.02em;background:linear-gradient(180deg,#fff 20%,#ffd98a);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 2px 10px rgba(0,0,0,.55))}',
     '.pfGSub{font:600 14px var(--f-display);letter-spacing:.14em;color:rgba(255,255,255,.72);text-shadow:0 1px 6px #000b}',
@@ -8805,7 +8928,7 @@ $('#againBtn').addEventListener('click',function(e){if(NET.role==='host'){e.stop
   /* ---------- profile icon in the top bar ---------- */
   var hd=document.querySelector('.top'),chip=document.getElementById('turnChip');
   var tb=E('button','pfTop');tb.type='button';tb.id='pfBtn';tb.hidden=true;
-  tb.addEventListener('click',function(){if(GUEST){drawPick();pick.hidden=false;return}tab='av';openInv(P.cur)});
+  tb.addEventListener('click',function(){if(GUEST){showLogin();return}tab='av';openInv(P.cur)});
   if(hd)hd.insertBefore(tb,(chip&&chip.parentNode===hd)?chip:null);
   function guestAvatar(size){
     var w=E('div','pfAvW');w.style.setProperty('--s',size+'px');w.style.setProperty('--rc','#8a99a6');
@@ -9465,8 +9588,7 @@ $('#againBtn').addEventListener('click',function(e){if(NET.role==='host'){e.stop
   function tabTitles(r,wrap){wrap.appendChild(E('p','pfNote','ฉายากำลังพัฒนา เร็ว ๆ นี้'))}
   function pfActions(){
     var act=E('div','pfAct');
-    var b3=E('button','btn','เปลี่ยนโปรไฟล์');b3.type='button';b3.addEventListener('click',function(){closeInv();drawPick();pick.hidden=false});act.appendChild(b3);
-    var b5=E('button','btn','ออกจากระบบ (Guest)');b5.type='button';b5.addEventListener('click',function(){closeInv();GUEST=false;ready=false;refreshTop();drawGate();gate.hidden=false});act.appendChild(b5);
+    var b5=E('button','btn','ออกจากระบบ');b5.type='button';b5.addEventListener('click',function(){closeInv();GUEST=false;ready=false;refreshTop();drawGate();gate.hidden=false});act.appendChild(b5);
     var b4=E('button','btn start','ปิด');b4.type='button';b4.addEventListener('click',closeInv);act.appendChild(b4);
     box.appendChild(act);
   }
@@ -9509,6 +9631,7 @@ $('#againBtn').addEventListener('click',function(e){if(NET.role==='host'){e.stop
   var oSetProf=setProf;
   setProf=function(x){
     if(GUEST&&x!==GUEST_NAME){try{toast('โหมด Guest','เปลี่ยนชื่อไม่ได้ · แตะไอคอน Guest เพื่อ Login')}catch(e){}return}
+    if(!devOn&&ready&&!GUEST&&P.cur&&x!==P.cur){try{toast('ต้องเข้าสู่ระบบ','เปลี่ยนโปรไฟล์ด้วย Username / Password')}catch(e){}login();return}
     ensureStats();
     var r=oSetProf.apply(this,arguments);
     if(P.p[x]&&P.cur!==x){P.cur=x;save()}
@@ -11500,8 +11623,8 @@ var dvSlot0=slot;slot=function(id,mode,name){
  b.parentNode.replaceChild(nb,b);return cell;
 };
 /* ---- เข้า/ออก Devmode ---- */
-function dvEnter(){DEVM=true;dvBadge.hidden=false;gate.hidden=true;drawPick();pick.hidden=false}
-function dvExit(){DEVM=false;dvBadge.hidden=true;try{pick.hidden=true;drawPick()}catch(e){}}
+function dvEnter(){DEVM=devOn=true;dvBadge.hidden=false;gate.hidden=true;pick.textContent='';drawPick();pick.hidden=false}
+function dvExit(){DEVM=devOn=false;dvBadge.hidden=true;try{pick.hidden=true;pick.textContent='';drawPick()}catch(e){}}
 function dvAsk(){
  if(DEVM){dvEnter();return}
  pinDlg({title:'Devmode',sub:'ใส่รหัสเพื่อเข้าโหมดนักพัฒนา',onPin:function(p){
