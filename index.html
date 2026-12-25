@@ -10482,7 +10482,7 @@ drawShop=function(){
  sbx.appendChild(E('small','','แตะที่กล่องเพื่อดูของรางวัลและซื้อ'));
  if(DEVM){
   sbx.appendChild(E('b','','Devmode · กล่องที่เคยเข้าร้าน'));
-  var box=E('div','');box.style.cssText='max-height:38vh;overflow:auto;width:100%';sbx.appendChild(box);
+  var box=E('div','');box.style.cssText='flex:none;width:100%';sbx.appendChild(box);
   shopItems().forEach(function(it){
    if(it.box&&it.box.noMoney)return;
    var r=E('div','');r.style.cssText='display:flex;align-items:center;gap:8px;padding:5px 0';
