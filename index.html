@@ -14269,7 +14269,7 @@ function rankLine(n){
 function off(n){
   if(!n)return;
   if(PR[n]&&PR[n].sid&&PR[n].sid!==sid)return; /* อีกแท็บ/เครื่องยังออนไลน์ด้วยโปรไฟล์นี้อยู่ */
-  PR[n]={n:n,t:0,st:'idle',room:'',sid:sid};
+  PR[n]={n:n,t:0,ls:Date.now(),st:'idle',room:'',sid:sid};
   try{
     fetch(SB.url+'/rest/v1/kv?on_conflict=path',{method:'POST',keepalive:true,
       headers:{apikey:SB.key,Authorization:'Bearer '+SB.key,'Content-Type':'application/json',Prefer:'resolution=merge-duplicates,return=minimal'},
@@ -14336,6 +14336,19 @@ window.__cdVsCard=function(n,stTxt){
   return h;
 };
 window.__cdFr={tier:tierOf,live:function(n){return live(PR[n])}}; /* ใช้โดยระบบเพื่อน */
+function seenText(ms){
+  var d=new Date(ms+7*3600000);function z(x){return (x<10?'0':'')+x}
+  return 'ออนไลน์ล่าสุด '+z(d.getUTCHours())+':'+z(d.getUTCMinutes())+' น. · วันที่ '+z(d.getUTCDate())+'/'+z(d.getUTCMonth()+1)+'/'+d.getUTCFullYear();
+}
+/* อ่านจากเซิร์ฟเวอร์ตอนเปิดโปรไฟล์ · ข้อมูลเก่าที่ไม่มี ls ใช้เวลาที่บันทึกแถว (ts) แทน */
+function showSeen(n,e){
+  fetch(SB.url+'/rest/v1/kv?select=data,ts&path=eq.'+encodeURIComponent(PRE+'/'+n),{headers:{apikey:SB.key,Authorization:'Bearer '+SB.key},cache:'no-store'})
+  .then(function(r){if(!r.ok)throw 0;return r.json()}).then(function(l){
+    var x=l[0],v=(x&&x.data)||{},ms=+v.t||+v.ls||+(x&&x.ts)||0;
+    if(ms&&Date.now()-ms<LIVE&&v.t){e.textContent=stLabel(v.st);return}
+    e.textContent=ms?'ออฟไลน์ · '+seenText(ms):'ออฟไลน์ · ยังไม่มีข้อมูลออนไลน์ล่าสุด';
+  }).catch(function(){e.textContent='ออฟไลน์ · โหลดเวลาล่าสุดไม่ได้'});
+}
 function openProf(n){
   if(!pfM){
     pfM=el('div','modal olPf');pfM.hidden=true;
@@ -14350,6 +14363,7 @@ function openProf(n){
   var info=el('div','olPfInfo');info.appendChild(el('h2','',n));
   var tr=el('div','pfTr',rk.n);tr.style.color=RK_COL[t];tr.style.fontSize='15px';info.appendChild(tr);
   var stS=el('small',isAi||!isLive?'':'olSt s-'+(ST_TX[p.st]?p.st:'play'),isAi?'AI · ผู้ท้าชิงในกระดาน':(isLive?stLabel(p.st):'ออฟไลน์'));info.appendChild(stS);
+  if(!isAi&&!isLive)showSeen(n,stS);
   h.appendChild(info);
   pfB.appendChild(h);
   if(window.cdProfBody)pfB.appendChild(window.cdProfBody(n));
