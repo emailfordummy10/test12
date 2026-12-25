@@ -9345,7 +9345,8 @@ $('#againBtn').addEventListener('click',function(e){if(NET.role==='host'){e.stop
     w.addEventListener('contextmenu',function(e){e.preventDefault()});
     return w;
   }
-  function hlCardFor(n,cs){
+  window.__build3d=build3d;
+    function hlCardFor(n,cs){
     var r=P.p[n];if(!r)return null;
     cs=cs||hlList(r)[0];if(!cs)return null;
     var c=charList().filter(function(x){return charStem(x)===cs})[0];if(!c)return null;
@@ -16291,4 +16292,39 @@ function coach(){
 })();
 </script>
 <style>#dPool.deck{display:block!important;position:relative;height:240px;overflow:visible}#dPool.deck .dcard{position:absolute;left:calc(50% - 45px);top:45px;width:90px!important;height:128px!important;opacity:1}</style>
+<script>
+/* ===== แตะสกินในรายการรางวัล (กล่องสุ่ม / ภารกิจ / ล็อกอิน / อีเวนต์) เพื่อขยายและหมุนดู 3D ===== */
+(function(){
+var SEL='.rlTile img,.evRw img,.qsRw img,.qkRws img,.lrIc img,.wkCi img';
+var st=document.createElement('style');
+st.textContent=SEL.split(',').map(function(x){return x+'[src*="/skin/"]'}).join(',')+',.evRw img.evSk{cursor:zoom-in;pointer-events:auto}'+
+'.rz3{position:fixed;inset:0;z-index:100001;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:16px;background:rgba(4,8,11,.93);touch-action:none;color:#fff}'+
+'.rz3 .hl3.skBig3{width:min(80vw,calc((100dvh - 170px)*5/7),420px);margin:0}'+
+'.rz3 button{min-height:44px;min-width:140px;border-radius:12px;border:1px solid #ffffff44;background:#0c1216;color:#fff;font:700 15px var(--f-display);cursor:pointer}';
+document.head.appendChild(st);
+function isSkin(im){
+ var src=im.getAttribute('src')||'';
+ if(/(_pale|coin|ticket|_frame)[^\/]*$/i.test(src))return false;
+ return src.indexOf('/skin/')>=0||im.classList.contains('evSk');
+}
+function open(src){
+ if(!window.__build3d)return;
+ var ov=document.createElement('div');ov.className='rz3';ov.setAttribute('role','dialog');ov.setAttribute('aria-modal','true');
+ var card=window.__build3d(src,src);card.classList.add('skBig3');ov.appendChild(card);
+ var h=document.createElement('small');h.textContent='ลากการ์ดเพื่อหมุนดู 3D';ov.appendChild(h);
+ var x=document.createElement('button');x.type='button';x.textContent='ปิด';ov.appendChild(x);
+ function close(){ov.remove();document.removeEventListener('keydown',key,true)}
+ function key(e){if(e.key==='Escape'){e.stopPropagation();close()}}
+ x.addEventListener('click',close);
+ ov.addEventListener('click',function(e){e.stopPropagation();if(e.target===ov)close()});
+ document.addEventListener('keydown',key,true);
+ document.body.appendChild(ov);
+}
+window.addEventListener('click',function(e){
+ var im=e.target;
+ if(!im||im.tagName!=='IMG'||!im.matches(SEL)||!isSkin(im))return;
+ e.preventDefault();e.stopPropagation();open(im.src);
+},true);
+})();
+</script>
 </body></html>
