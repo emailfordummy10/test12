@@ -15103,6 +15103,18 @@ function hd(x){var h={apikey:SB.key,Authorization:'Bearer '+SB.key};for(var k in
 function lget(){try{return JSON.parse(localStorage.getItem(LKS))||{}}catch(e){return {}}}
 function lsent(n){var d=lget()[n];return d&&d.day===day()?(+d.total||0):0}
 function lset(n,t){var d=lget();d[n]={day:day(),total:t};try{localStorage.setItem(LKS,JSON.stringify(d))}catch(e){}}
+/* ผู้เล่นต้องเล่นครบ GIFT_MIN เกมก่อนจึงส่งเบรีได้ · นับจากแรงค์บนเซิร์ฟเวอร์และสถิติเกม ใช้ค่าที่มากกว่า */
+var GIFT_MIN=20;
+function gamesPlayed(n){
+  var local=0;
+  ['ai','net','h2h'].forEach(function(k){var x=stats&&stats[k]&&stats[k][n];if(x)local+=(+x.w||0)+(+x.l||0)});
+  var h=window.__cdPfHook&&window.__cdPfHook.P(),p=h&&h.p&&h.p[n];
+  if(p)local=Math.max(local,(+p.wins||0)+(+p.losses||0));
+  return fetch(SB.url+'/rest/v1/player_rank?select=wins,losses&name=eq.'+encodeURIComponent(n),{headers:hd({})})
+    .then(function(r){if(!r.ok)throw 0;return r.json()})
+    .then(function(rows){var x=rows&&rows[0];return Math.max(local,x?(+x.wins||0)+(+x.losses||0):0)})
+    .catch(function(){return local});
+}
 function sentToday(n){
   return fetch(SB.url+'/rest/v1/kv?select=data&path=eq.'+encodeURIComponent(GS+'/'+n),{headers:hd({})})
     .then(function(r){if(!r.ok)throw 0;return r.json()})
@@ -15152,7 +15164,9 @@ function send(to,amt){
   var n=mine();
   if(!n||!window.cdCoins||busy)return Promise.resolve(false);
   busy=true;
-  return sentToday(n).then(function(done){
+  return Promise.all([sentToday(n),gamesPlayed(n)]).then(function(a){
+    var done=a[0];
+    if(a[1]<GIFT_MIN){toast('ยังส่งเบรีไม่ได้','ต้องเล่นครบ '+GIFT_MIN+' เกมก่อน ('+a[1]+'/'+GIFT_MIN+')');return false}
     if(amt<=0||amt>FR_DAILY-done){toast('ส่งไม่ได้','เกินโควตาส่งของขวัญของวันนี้');return false}
     if(!window.cdCoins.spend(n,amt,'ส่งของขวัญให้ '+to)){toast('เบรีไม่พอ','');return false}
     var id=Date.now().toString(36)+Math.random().toString(36).slice(2,7),ts=Date.now();
@@ -15254,8 +15268,16 @@ function openGift(to){
   if(!gm){var m=mkModal('gf');gm=m.bg;gbx=m.bx}
   gTo=to;gbx.textContent='';gbx.setAttribute('aria-label','ส่งของขวัญให้ '+to);
   gbx.appendChild(E('div','frEmpty','กำลังโหลด...'));gm.hidden=false;
-  sentToday(n).then(function(done){
+  Promise.all([sentToday(n),gamesPlayed(n)]).then(function(a){
+    var done=a[0],played=a[1];
     if(gm.hidden||gTo!==to)return;
+    if(played<GIFT_MIN){
+      gbx.textContent='';
+      var lh=E('div','frHd');lh.appendChild(E('b','','🔒 ยังส่งเบรีไม่ได้'));gbx.appendChild(lh);
+      gbx.appendChild(E('div','frEmpty','ต้องเล่นครบ '+GIFT_MIN+' เกมก่อน · เล่นแล้ว '+played+'/'+GIFT_MIN+' เกม'));
+      var lc=E('button','frBtn gh','ปิด');lc.type='button';lc.addEventListener('click',function(){gm.hidden=true});gbx.appendChild(lc);
+      return;
+    }
     var bal=window.cdCoins?window.cdCoins.get(n):0,left=Math.max(0,FR_DAILY-done),cap=Math.min(left,bal);
     var step=cap>=1000?1000:1,max=cap>=1000?Math.floor(cap/1000)*1000:cap;
     gbx.textContent='';
@@ -15769,6 +15791,7 @@ aiHealVal=function(i,amt){
     var lobby=!g&&!drafting;
     document.body.classList.toggle('cdPlay',play);
     document.body.classList.toggle('cdLobby',lobby);
+    if(window.__cdArena)window.__cdArena(g);
   }
   setInterval(sync,150);sync();
 })();
@@ -16339,6 +16362,35 @@ window.addEventListener('click',function(e){
  if(!im||im.tagName!=='IMG'||!im.matches(SEL)||!isSkin(im))return;
  e.preventDefault();e.stopPropagation();open(im.src);
 },true);
+})();
+</script>
+<script>
+/* ===== พื้นหลังกระดานแข่ง: สุ่มภาพแทนคลิปวิดีโอ (ทุกระดับกราฟฟิก) ===== */
+(function(){
+var N=14,last=-1,inMatch=false,wasOver=false;
+var st=document.createElement('style');
+st.textContent='#cdArena{position:fixed;left:0;top:0;width:100vw;height:100vh;height:100dvh;z-index:-1;pointer-events:none;background:#0b1115 center/cover no-repeat;display:none}'+
+'html.cdArenaOn #cdArena{display:block}html.cdArenaOn #cdBgVid,html.cdArenaOn #cdBgImg{display:none!important}';
+document.head.appendChild(st);
+var bg=document.createElement('div');bg.id='cdArena';bg.setAttribute('aria-hidden','true');
+var after=document.getElementById('cdBgImg');
+if(after)after.parentNode.insertBefore(bg,after.nextSibling);else document.body.appendChild(bg);
+function pick(){
+ var i;do{i=1+Math.floor(Math.random()*N)}while(i===last);last=i;
+ var src='arena_'+(i<10?'0':'')+i+'.webp',im=new Image();
+ /* ถ้าไม่พบไฟล์ภาพ ให้กลับไปใช้พื้นหลังเดิม */
+ im.onload=function(){if(!inMatch)return;bg.style.backgroundImage='linear-gradient(rgba(5,10,14,.25),rgba(5,10,14,.25)),url('+src+')';document.documentElement.classList.add('cdArenaOn');var v=document.getElementById('cdBgVid');if(v)v.pause()};
+ im.src=src;
+}
+window.__cdArena=function(g){
+ var now=!!(g&&!g.test);
+ if(now&&(!inMatch||(wasOver&&!g.over))){inMatch=true;pick()}
+ else if(!now&&inMatch){
+  inMatch=false;document.documentElement.classList.remove('cdArenaOn');
+  var v=document.getElementById('cdBgVid');if(v&&v.getAttribute('src')){var p=v.play();if(p&&p.catch)p.catch(function(){})}
+ }
+ wasOver=!!(g&&g.over);
+};
 })();
 </script>
 </body></html>
