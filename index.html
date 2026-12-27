@@ -1073,6 +1073,7 @@ body[data-drag="char"] .slot.target .cardbox{--g:rgba(255,90,90,.55)}
         <div class="nh">ผู้เล่นในห้อง</div>
         <div class="nslot on" id="netSlot1"><i></i><div><small>เจ้าของห้อง</small><b id="netP1Name"></b></div></div>
         <div class="nslot" id="netSlot2"><i></i><div><small>ผู้เล่น 2</small><b id="netP2Name"></b></div></div>
+        <div class="nslot" id="netSlot3" hidden><i></i><div><small>ผู้เล่น 3</small><b id="netP3Name"></b></div></div>
       </section>
       <section class="ncard">
         <div class="nh">โหมด</div>
@@ -1080,7 +1081,7 @@ body[data-drag="char"] .slot.target .cardbox{--g:rgba(255,90,90,.55)}
           <option value="classic">Classic</option>
           <option value="draft">Draft Mode</option>
           <option value="random">สุ่มทีม</option>
-        </select>
+        <option value="ffa3">3 คน (กำลังพัฒนา)</option></select>
         <div id="netModeView" hidden style="font-size:16px;font-weight:700"></div>
         <span id="netModeBox" hidden></span>
       </section>
@@ -7844,7 +7845,7 @@ function netLeave(){
   NET.unsub.forEach(function(f){try{if(typeof f==='function')f();else if(typeof f==='number')clearInterval(f)}catch(e){}});NET.unsub=[];clearInterval(NET.hbT);NET.hbT=0;NET.inSeen={};NET.polling=false;NET.lastBody=null;try{$('#netWarn').hidden=true;netBar(null)}catch(e){}
   clearTimeout(NET.flushT);NET.flushT=0;clearTimeout(NET.pumping);NET.inq=[];
   var wasGuest=NET.role==='guest';
-  NET.imgs={};NET.imgLoaded=false;NET.loading=false;NET.pend=null;NET.retry=0;NET.upCache={};NET.role='';NET.lobby='';NET.code='';NET.wait=false;NET.hostBusy=false;NET.seen=0;NET.seq=0;NET.ack=0;NET.iseq=0;NET.lastW='';NET.endShown='';NET.imgMap=null;NET.toss=null;NET.pn=null;NET.evs=[];NET.lastEv=-1;NET.guestName='';NET.hostName='';NET.chatSeen={};NET.chatUn=0;NET.chatTurn=undefined;NET.dirty=false;NET.writing=false;NET.again=false;vcClose();NET.wh=null;NET.whShown=0;
+  NET.imgs={};NET.imgLoaded=false;NET.loading=false;NET.pend=null;NET.retry=0;NET.upCache={};NET.role='';NET.lobby='';NET.code='';NET.wait=false;NET.hostBusy=false;NET.seen=0;NET.seq=0;NET.ack=0;NET.iseq=0;NET.lastW='';NET.endShown='';NET.imgMap=null;NET.toss=null;NET.pn=null;NET.evs=[];NET.lastEv=-1;NET.guestName='';NET.hostName='';NET.g3='';NET.gkey='';NET.guestHere=false;NET.chatSeen={};NET.chatUn=0;NET.chatTurn=undefined;NET.dirty=false;NET.writing=false;NET.again=false;vcClose();NET.wh=null;NET.whShown=0;
   var ag=$('#againBtn');if(ag)ag.style.display='';
   try{$('#bwModal').hidden=true;$('#comboModal').hidden=true}catch(e){}
   try{tossRender();chatVis();$('#chatLog').textContent='';$('#chatBox').hidden=true}catch(e){}
@@ -7876,16 +7877,17 @@ function netCreate(){
     netLeave();
     var code=NET.pre||netCode();NET.pre='';NET.code=code;NET.lobby='host';NET.upCache={};NET.imgN=0;
     var base='rooms/'+code;
-    Promise.all([NET.db.doc(base+'/ev/state').delete(),NET.db.doc(base+'/ev/guest').delete(),NET.db.doc(base+'/ev/prog').delete().catch(function(){}),NET.db.doc(base+'/ev/hb').delete().catch(function(){}),netGuestCleanDb(code)]).catch(function(){}).then(function(){return NET.db.doc(base).set({t:Date.now(),name:netMyName(true),mode:$('#netMode').value})}).then(function(){
+    Promise.all([NET.db.doc(base+'/ev/state').delete(),NET.db.doc(base+'/ev/guest').delete(),NET.db.doc(base+'/ev/guest2').delete().catch(function(){}),NET.db.doc(base+'/ev/prog').delete().catch(function(){}),NET.db.doc(base+'/ev/hb').delete().catch(function(){}),netGuestCleanDb(code)]).catch(function(){}).then(function(){return NET.db.doc(base).set({t:Date.now(),name:netMyName(true),mode:$('#netMode').value})}).then(function(){
       netChatSub(base);
       $('#netCodeBig').textContent=code;$('#netGo').hidden=false;$('#netGo').disabled=true;$('#netWaitMsg').textContent='รอเพื่อนตอบรับคำเชิญ';netLobbyDraw();
       netUi('wait','ห้องของคุณ');
       NET.unsub.push(NET.db.doc(base+'/ev/guest').onSnapshot(function(s){
-        NET.guestHere=!!(s&&s.exists);NET.guestName=(s&&s.exists&&s.data().name)||'';NET.guestCf=(s&&s.exists&&s.data().cf)||'default';NET.guestCs=(s&&s.exists&&s.data().cs)||{};NET.guestCk=(s&&s.exists&&s.data().ck)||null;netLobbyDraw();
+        NET.guestHere=!!(s&&s.exists);NET.guestName=(s&&s.exists&&s.data().name)||'';NET.guestCf=(s&&s.exists&&s.data().cf)||'default';NET.guestCs=(s&&s.exists&&s.data().cs)||{};NET.guestCk=(s&&s.exists&&s.data().ck)||null;netLobbyDraw();setTimeout(netWait3,0);
         if(NET.role==='host')return;
         $('#netGo').disabled=!NET.guestHere;
         $('#netWaitMsg').textContent=NET.guestHere?((NET.guestName||'เพื่อน')+' เข้าห้องแล้ว กดเริ่มเกมได้เลย'):'รอเพื่อนตอบรับคำเชิญ';
       },function(){}));
+      NET.unsub.push(NET.db.doc(base+'/ev/guest2').onSnapshot(function(s){NET.g3=(s&&s.exists&&(s.data().name||'เพื่อน'))||'';netLobbyDraw();netWait3()},function(){}));
     }).catch(function(e){netUi('home','สร้างห้องไม่สำเร็จ: '+netErr(e))});
   });
 }
@@ -7899,16 +7901,23 @@ function netJoin(){
     NET.db.doc(base).get().then(function(s){
       if(!s.exists){netUi('home','ไม่พบห้อง '+code);return}
       var hn=(s.data()&&s.data().name)||'';netLeave();NET.code=code;NET.lobby='guest';NET.hostName=hn;NET.hostMode=(s.data()&&s.data().mode)||'classic';
-      return NET.db.doc(base+'/ev/guest').set({t:Date.now(),name:netMyName(),cf:(window.cdFrameMine?window.cdFrameMine():'default'),cs:(window.cdSkinsMine?window.cdSkinsMine():{}),ck:(window.cdCardSkinsMine?window.cdCardSkinsMine():{})}).then(function(){
-        netChatSub(base);vcOpen();
+      var tri=NET.hostMode==='ffa3';
+      return Promise.all([NET.db.doc(base+'/ev/guest').get(),NET.db.doc(base+'/ev/guest2').get()]).then(function(r){
+      var me=netMyName(),free=function(d){return !d.exists||d.data().name===me};
+      NET.gkey=!tri||free(r[0])?'guest':free(r[1])?'guest2':'';
+      if(!NET.gkey){netLeave();netUi('home','ห้อง '+code+' เต็มแล้ว');return}
+      return NET.db.doc(base+'/ev/'+NET.gkey).set({t:Date.now(),name:netMyName(),cf:(window.cdFrameMine?window.cdFrameMine():'default'),cs:(window.cdSkinsMine?window.cdSkinsMine():{}),ck:(window.cdCardSkinsMine?window.cdCardSkinsMine():{})}).then(function(){
+        netChatSub(base);if(NET.gkey==='guest')vcOpen();
+        ['guest','guest2'].forEach(function(k){NET.unsub.push(NET.db.doc(base+'/ev/'+k).onSnapshot(function(s){if(NET.role)return;var n=(s&&s.exists&&(s.data().name||'เพื่อน'))||'';if(k==='guest'){NET.guestHere=!!n;NET.guestName=n}else NET.g3=n;netLobbyDraw();netWait3()},function(){}))});
         NET.hbAt=Date.now();NET.lastRx=Date.now();
         NET.unsub.push(NET.db.doc(base).onSnapshot(function(sn){var m=sn&&sn.exists&&sn.data();if(!m)return;NET.hostName=m.name||NET.hostName;NET.hostMode=m.mode||'classic';if(!NET.role)netLobbyDraw()},function(){}));
         NET.unsub.push(NET.db.doc(base+'/ev/prog').onSnapshot(function(sn){var p=sn&&sn.exists&&sn.data();if(!p||NET.role)return;if(p.ph==='up')netBar(p.n?p.d/p.n:1,'เจ้าของห้องกำลังส่งรูปการ์ด '+p.d+'/'+p.n+'…');else if(p.ph==='done')netBar(-1,'กำลังรับรูปการ์ดและเตรียมเกม…')},function(){}));
         NET.unsub.push(NET.db.doc(base+'/ev/hb').onSnapshot(function(sn){var h=sn&&sn.exists&&sn.data();if(!h)return;NET.hbAt=Date.now();if(h.seq>NET.seen)netPollState()},function(){}));
         NET.unsub.push(setInterval(netWatch,3000));NET.unsubI=1;
         $('#netCodeBig').textContent=code;$('#netGo').hidden=true;netLobbyDraw();$('#netWaitMsg').textContent='เข้าห้อง'+(hn?' ของ '+hn:'')+' แล้ว รอเจ้าของห้องกดเริ่มเกม…';
-        netUi('wait','ห้อง '+code);
-        NET.unsub.push(NET.db.doc(base+'/ev/state').onSnapshot(function(sn){if(sn&&sn.exists){NET.latest=sn.data();if(!NET.applyT)NET.applyT=setTimeout(function(){NET.applyT=0;var d=NET.latest;NET.latest=null;if(d)netGuestApply(d)},0)}},function(e){$('#netWaitMsg').textContent='เชื่อมต่อห้องไม่ได้: '+netErr(e)}));
+        netUi('wait','ห้อง '+code);netWait3();
+        NET.unsub.push(NET.db.doc(base+'/ev/state').onSnapshot(function(sn){if(sn&&sn.exists){NET.latest=sn.data();if(!NET.applyT)NET.applyT=setTimeout(function(){NET.applyT=0;var d=NET.latest;NET.latest=null;if(d&&NET.gkey==='guest'&&NET.hostMode!=='ffa3')netGuestApply(d)},0)}},function(e){$('#netWaitMsg').textContent='เชื่อมต่อห้องไม่ได้: '+netErr(e)}));
+      });
       });
     }).catch(function(e){netUi('home','เข้าห้องไม่สำเร็จ: '+netErr(e))});
   });
@@ -7950,6 +7959,7 @@ function netUpload(srcs,onProg){
   return Promise.all([worker(),worker(),worker()]).then(function(){return map});
 }
 function netHostStart(){
+  if($('#netMode').value==='ffa3'){netWait3();return}
   var mode=($('#netMode')&&$('#netMode').value)||'classic';
   var usable=deck.chars.filter(function(c){return isOn(c)&&!/leviathan/i.test(c.name)});
   if(usable.length<2){toast('ต้องติ๊กใช้งานการ์ดตัวละครอย่างน้อย 2 ใบ');return}
@@ -8220,19 +8230,24 @@ function whRender(w){
     else res.className=w.res==='DEAD'?'dead':'alive';
   }
 }
-var NET_MODE_L={classic:'Classic',draft:'Draft Mode',random:'สุ่มทีม'};
+var NET_MODE_L={classic:'Classic',draft:'Draft Mode',random:'สุ่มทีม',ffa3:'3 คน (กำลังพัฒนา)'};
+function netIs3(){return NET.lobby==='host'?$('#netMode').value==='ffa3':NET.lobby==='guest'&&NET.hostMode==='ffa3'}
+function netWait3(){if(!netIs3()||NET.role)return;var n=1+(NET.guestHere?1:0)+(NET.g3?1:0);$('#netGo').disabled=true;$('#netWaitMsg').textContent=n<3?'ผู้เล่นในห้อง '+n+'/3':'ครบ 3 คนแล้ว · ระบบต่อสู้ 3 คนยังไม่เปิดใช้'}
 function netLobbyDraw(){
   var host=NET.lobby==='host'||NET.role==='host',me=netMyName();
   var hn=host?(me||'เจ้าของห้อง'):(NET.hostName||'เจ้าของห้อง');
   var gOn=host?!!NET.guestHere:true,gn=host?(NET.guestName||'เพื่อน'):(me||'เพื่อน');
+  var tri=netIs3();$('#netSlot3').hidden=!tri;
+  if(!host&&tri){gOn=!!NET.guestHere;gn=NET.guestName||'เพื่อน';if(NET.gkey==='guest')gn+=' (คุณ)'}
+  $('#netP3Name').textContent=NET.g3?NET.g3+(NET.gkey==='guest2'?' (คุณ)':''):'รอผู้เล่นเข้าห้อง…';$('#netSlot3').classList.toggle('on',!!NET.g3);
   $('#netP1Name').textContent=hn+(host?' (คุณ)':'');
-  $('#netP2Name').textContent=gOn?gn+(host?'':' (คุณ)'):'รอผู้เล่นเข้าห้อง…';
+  $('#netP2Name').textContent=gOn?gn+(host||tri?'':' (คุณ)'):'รอผู้เล่นเข้าห้อง…';
   $('#netSlot2').classList.toggle('on',gOn);
   $('#netMode').hidden=!host;$('#netModeView').hidden=host;
   if(!host)$('#netModeView').textContent=NET_MODE_L[NET.hostMode]||NET_MODE_L.classic;
 }
 function netModePub(){if(NET.lobby==='host'&&NET.db&&NET.code)NET.db.doc('rooms/'+NET.code).set({t:Date.now(),name:netMyName(true),mode:$('#netMode').value}).catch(function(){})}
-$('#netMode').addEventListener('change',netModePub);
+$('#netMode').addEventListener('change',function(){netModePub();netLobbyDraw();if(netIs3())netWait3();else{$('#netGo').disabled=!NET.guestHere;$('#netWaitMsg').textContent=NET.guestHere?'เพื่อนเข้าห้องแล้ว กดเริ่มเกมได้เลย':'รอเพื่อนตอบรับคำเชิญ'}});
 function netBar(f,txt){
   var b=$('#netBar'),i=$('#netBarI');if(!b)return;
   if(f===undefined||f===null||f===-2){b.hidden=true;return}
@@ -14629,7 +14644,7 @@ function ensureRoom(){
 function invite(n){
   if(!loggedIn()||!db){toast('เชิญไม่ได้','ต้อง Login ด้วยโปรไฟล์ก่อน');return}
   if(NET.role||NET.lobby==='guest'){toast('เชิญไม่ได้','คุณอยู่ในห้องของคนอื่นหรือกำลังเล่นอยู่');return}
-  if(NET.lobby==='host'&&NET.guestHere){toast('ห้องเต็มแล้ว','มีผู้เล่นในห้องแล้ว กดเริ่มเกมได้เลย');return}
+  if(NET.lobby==='host'&&NET.guestHere&&(!netIs3()||NET.g3)){toast('ห้องเต็มแล้ว','มีผู้เล่นในห้องแล้ว กดเริ่มเกมได้เลย');return}
   var p=PR[n];
   if(!live(p)||p.st!=='idle'){toast(n+' ไม่พร้อมรับคำเชิญ','ออฟไลน์หรือไม่ว่าง');return}
   var id=uid();
@@ -16061,7 +16076,7 @@ window.addEventListener('load',function(){setTimeout(run,6000)});
    ทุกครั้งที่อัปเดตเกม: เพิ่มรายการใหม่ "ไว้บนสุด" ของ OPCU_NEWS ด้านล่าง (v = เลขเวอร์ชันใหม่, d = วันที่, t = ชื่อหัวข้อ, items = รายการที่เพิ่ม/แก้)
    เวอร์ชันบนสุดจะแสดงเป็นเวอร์ชันปัจจุบัน และมีจุดแดงขึ้นที่ไอคอนให้ผู้เล่นที่ยังไม่ได้อ่าน */
 var OPCU_NEWS=[
- {v:'opcu.v.2.10',d:'27 ธ.ค. 2026',t:'แก้ไข Catarina Devon',items:['Mirror Egde ยืมบัฟดีได้ครบทุกชนิด และคืนเวลาที่เหลือ','Tail of Dangerous ไม่สุ่มได้การ์ดที่ถูกแบน']},
+ {v:'opcu.v.2.10',d:'27 ธ.ค. 2026',t:'แก้ไข Catarina Devon',items:['เพิ่มห้องเชิญ 3 คน (ระบบต่อสู้ยังไม่เปิด)','Mirror Egde ยืมบัฟดีได้ครบทุกชนิด และคืนเวลาที่เหลือ','Tail of Dangerous ไม่สุ่มได้การ์ดที่ถูกแบน']},
  {v:'opcu.v.2.9',d:'27 ธ.ค. 2026',t:'ตัวละครใหม่: Catarina Devon',items:['พาสซีฟ Dark Portrait (กดใช้ไม่ได้): เปลี่ยนตามสกิลตัวละครหรือพาสซีฟของศัตรูที่อยู่ด้านหน้า ถ้าเป็นสกิลที่กดได้ก็ใช้งานได้','Mirror Egde: เลือกศัตรู 1 ตัว ยืมบัฟดีมาใช้จนถึงเทิร์นหน้าแล้วคืนกลับ','Tail of Dangerous: เลือกเพื่อน 1 ตัว สุ่มการ์ดสกิล (ยกเว้นอันติเมต) ขึ้นมือ ใช้ได้ทันทีไม่นับโควตา','Unpredictable: สุ่มแปลงเป็นศัตรู 1 ตัว (ยกเว้น HP) จนถึงเทิร์นหน้า','Terror Wave: Heal เพื่อน 1 ตัว เท่ากับดาเมจที่ตัวนั้นทำในเทิร์นก่อนหน้า','Inu Inu no Mi: แปลงเป็นศัตรูที่เลือกอย่างถาวร (ยกเว้น HP) และสุ่มได้การ์ดอันติของตัวนั้นอีกครั้ง']},
  {v:'opcu.v.2.8',d:'27 ธ.ค. 2026',t:'ปรับสกิล',items:['Air Crack: ดาเมจ 100 และตัวเองได้ Invisible ในเทิร์นหน้า','Kurouzu: ดาเมจ 100 และได้รับความเสียหายลดลง 50% ในเทิร์นหน้า','Liberation: เลือกศัตรู 1 ตัว แล้วสุ่มการ์ดสกิลของตัวนั้น 1 ใบมาใช้ได้','Tensho Kogeki: ศัตรูที่ HP สูงกว่าตัวเอง โดน 35 และใช้การ์ดสกิลไม่ได้ในเทิร์นหน้า','Ama no Murakuma: ศัตรูที่ HP สูงกว่าตัวเอง โดน 35 และโจมตีไม่ได้ในเทิร์นหน้า','Yata no Kagami: ศัตรูที่ HP ต่ำกว่าตัวเอง โดน 35 และใช้สกิลตัวละครไม่ได้ในเทิร์นหน้า','Ama no Marakumo: ศัตรูทุกตัวโดน 35 และใช้การ์ดกลางไม่ได้ในเทิร์นหน้า','Logia Instangibility: ผลเดิม และพลังโจมตีปกติของตัวเอง +10 ทุกเทิร์นของตัวเอง','Nami Commander: ศัตรูทุกตัวกลายเป็นเป้าหมาย (รวม HP) 3 เทิร์น ตัวที่รอดได้ HP เดิมคืน']},
  {v:'opcu.v.2.7',d:'27 ธ.ค. 2026',t:'ไอเทมใหม่: ตั๋ว Bounty x2',items:['ชนะ Rank Match หรือ Friend Match โดยเหลือการ์ดบนสนามตัวเอง 3 ใบขึ้นไป จะมีให้เลือกใช้ตั๋ว 1 ใบ เพื่อรับค่าหัวที่ได้ x2 (ขึ้นเฉพาะเมื่อมีตั๋วในคลัง)','มินิเกมทุกชนิด: โอกาส 10% ได้ 1 ใบ','Rank Match / Friend Match: โอกาส 20% ได้ 1 ใบ · ตั๋วที่ได้จากเกมที่ชนะจะใช้ได้ครั้งถัดไป']},
