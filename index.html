@@ -3640,7 +3640,22 @@ CASTS.dvtail={pool:'ally',need:1,dmg:false};CASTS.dvwave={pool:'ally',need:1,dmg
 CAST_LABEL.dvedge='ยืมบัฟดีของศัตรูถึงเทิร์นหน้า';CAST_LABEL.dvtail='เพื่อน 1 ตัว: จั่วการ์ดสกิลใช้ฟรี';CAST_LABEL.dvrand='แปลงเป็นศัตรูสุ่มถึงเทิร์นหน้า';
 CAST_LABEL.dvwave='Heal เพื่อนเท่าดาเมจที่ตัวนั้นทำเทิร์นก่อน';CAST_LABEL.dvinu='แปลงเป็นศัตรูที่เลือกถาวร';
 ['dvedge','dvtail','dvrand','dvwave','dvinu'].forEach(function(k){CAST_SHORT[k]=CAST_LABEL[k]});
-var DV_FLAG=['refl','amp','mes','edge','rec','kaifu','shuron','surv','kop','untar','hidden'],DV_NUM=['tsM','tsT','xAtk','xExp','raiB','ryB','swBonus','mtB','immLeft','logia','lgB','tempo','krz'];
+/* บัฟดีทั้งหมดที่ Mirror Egde ยืมได้ */
+var DV_FLAG=['refl','amp','mes','edge','rec','kaifu','shuron','surv','nonorm','chaos','smoke','hidden','mass','untar','kop','kopPerm','kopRdy','immFresh','kfFresh','oboOn','bgImm'],
+    DV_NUM=['fe','kfLeft','tempo','raiB','ryB','tsM','tsT','nemAtk','hpB','oboAtk','swBonus','mtB','immLeft','logia','lgB','store','xAtk','xExp','krz'],
+    DV_MAX=['fe','kfLeft','tempo','tsM','tsT','immLeft','logia','lgB','xExp']; /* ไม่บวกซ้อน ใช้ค่าที่มากกว่า */
+function dvBorrow(c,f){var t=[];
+  DV_FLAG.forEach(function(k){if(f[k]){t.push({k:k,flag:true,was:c[k]||false});c[k]=f[k];f[k]=false}});
+  DV_NUM.forEach(function(k){var v=f[k]||0;if(v<=0||(k==='tempo'&&v<=1))return;var was=c[k]||0,got=DV_MAX.indexOf(k)>=0?Math.max(was,v):was+v;t.push({k:k,was:was,v:v,got:got});c[k]=got;f[k]=0});
+  ['dx','rf'].forEach(function(k){if(!wOn(f,k))return;var w=f.win[k],own=c.win&&c.win[k];t.push({k:k,win:w,own:own});wSet(c,k,w[0],w[1]);delete f.win[k]});
+  return t}
+function dvReturn(c,f,t){t.forEach(function(e){var k=e.k;
+  if(e.win){if(wOn(c,k)){f.win=f.win||{};f.win[k]=e.win;if(e.own)c.win[k]=e.own;else delete c.win[k]}return}
+  var cur=c[k];if(!cur)return; /* หมดเวลาหรือถูกลบไปแล้ว ไม่ต้องคืน */
+  if(e.flag){f[k]=cur;c[k]=e.was;return}
+  var used=e.got-cur,back=Math.max(0,DV_MAX.indexOf(k)>=0?e.v-used:Math.min(e.v,e.v-used));
+  if(DV_MAX.indexOf(k)>=0)c[k]=e.was>0?Math.max(0,e.was-used):0;else c[k]=Math.max(0,cur-back);
+  f[k]=(f[k]||0)+back})}
 function dvCopy(ms){return ms.filter(function(m){return !m.dpc}).map(function(m){return {n:m.n,d:m.d}})}
 function dvInto(c,t){c.name=t.name;c.src=t.src;c.moves=dvCopy(t.moves)}
 function dvSync(){if(!G||!G.fields)return;['p1','p2'].forEach(function(sd){G.fields[sd].forEach(function(z,i){
@@ -3650,10 +3665,10 @@ function dvSync(){if(!G||!G.fields)return;['p1','p2'].forEach(function(sd){G.fie
   if(!own.some(function(m){return /dark\s*portrait/i.test(m.n)}))own.push({n:'Dark Portrait',d:0});
   z.moves=own.concat(got)})})}
 function dvShift(from,to,k){to[k]=from[k];from[k]=typeof to[k]==='boolean'?false:0}
-function dvTemp(from,to){var v=from.temp||0;if(!v)return;from.max=Math.max(1,from.max-v);from.hp=Math.max(1,from.hp-v);to.max+=v;to.hp+=v;to.temp=v;to.tempT=from.tempT;from.temp=0;from.tempT=0}
+function dvTemp(from,to){var v=from.temp||0;if(!v)return;from.max=Math.max(1,from.max-v);from.hp=Math.max(1,from.hp-v);to.max+=v;to.hp+=v;to.temp=(to.temp||0)+v;to.tempT=Math.max(to.tempT||0,from.tempT||0);from.temp=0;from.tempT=0}
 function dvBegin(){G.dvE=(G.dvE||[]).filter(function(e){
   if(e.side!==G.current||G.turn<e.until)return true;var c=e.c,f=e.f;
-  e.k.forEach(function(k){if(c[k])dvShift(c,f,k)});if(e.temp)dvTemp(c,f);return false});
+  dvReturn(c,f,e.k);if(e.temp>0){var v=Math.min(e.temp,c.temp||0);if(v>0){var keep=c.temp-v;c.temp=v;dvTemp(c,f);if(keep){c.temp=keep;c.tempT=e.own}}}return false});
   G.fields[G.current].forEach(function(z){if(z&&z.dvo&&G.turn>=z.dvo.until){z.name=z.dvo.name;z.src=z.dvo.src;z.moves=z.dvo.moves;z.dvo=null}})}
 function startCast(side,hi,si,k,fx,own,mvn){
   var sp=CASTS[fx],foe=other(side),cc=G.fields[side][si];
@@ -4658,11 +4673,11 @@ function resolveCast0(p){
     }
   }else if(fx==='dvedge'){
     var ef=G.fields[foe][p.chosen[0]],took=[],tp=false;
-    if(ef){DV_FLAG.concat(DV_NUM).forEach(function(k){if(ef[k]&&!c[k]){dvShift(ef,c,k);took.push(k)}});if(ef.temp>0&&!c.temp){dvTemp(ef,c);tp=true}}
-    if(took.length||tp){G.dvE=G.dvE||[];G.dvE.push({side:side,c:c,f:ef,k:took,temp:tp,until:G.turn+2})}
-    msg=pre+(took.length||tp?' · ยืมบัฟของ '+ef.name+' ถึงเทิร์นหน้า':' · เป้าหมายไม่มีบัฟ');render();
+    if(ef){var tv=ef.temp||0,ow=c.tempT||0;took=dvBorrow(c,ef);if(tv>0){dvTemp(ef,c);tp=true}
+       if(took.length||tp){G.dvE=G.dvE||[];G.dvE.push({side:side,c:c,f:ef,k:took,temp:tv,own:ow,until:G.turn+2})}}
+     msg=pre+(took.length||tp?' · ยืมบัฟของ '+ef.name+' ถึงเทิร์นหน้า':' · เป้าหมายไม่มีบัฟ');render();
   }else if(fx==='dvtail'){
-    var tz=G.fields[side][p.chosen[0]],tl=tz?deck.skills.filter(function(k){return isOn(k)&&!k.once&&nameMatch(tz.name,k.name)&&!k.moves.some(function(m){return fxOf(m.n)==='dvtail'})}):[];
+    var tz=G.fields[side][p.chosen[0]],tl=tz?deck.skills.filter(function(k){return isOn(k)&&!k.once&&nameMatch(tz.name,k.name)&&!((G.ban&&G.ban[side])||[]).some(function(n){return nameMatch(n,k.name)})&&!k.moves.some(function(m){return fxOf(m.n)==='dvtail'})}):[];
     if(tl.length){var tk=tl[Math.floor(Math.random()*tl.length)];G.hands[side].push({sid:tk.id,once:false,free:true,name:tk.name,src:tk.src,skills:tk.moves.filter(cdMvOk).map(function(m){return {n:m.n,d:effD(m.n,m.d,tk.name)}}),used:false,choice:-1});msg=pre+' · ได้การ์ด '+tk.name+' ใช้ได้เลย ไม่นับโควตา'}
     else msg=pre+' · ไม่มีการ์ดสกิลให้จั่ว';render();
   }else if(fx==='dvwave'){
@@ -16046,6 +16061,7 @@ window.addEventListener('load',function(){setTimeout(run,6000)});
    ทุกครั้งที่อัปเดตเกม: เพิ่มรายการใหม่ "ไว้บนสุด" ของ OPCU_NEWS ด้านล่าง (v = เลขเวอร์ชันใหม่, d = วันที่, t = ชื่อหัวข้อ, items = รายการที่เพิ่ม/แก้)
    เวอร์ชันบนสุดจะแสดงเป็นเวอร์ชันปัจจุบัน และมีจุดแดงขึ้นที่ไอคอนให้ผู้เล่นที่ยังไม่ได้อ่าน */
 var OPCU_NEWS=[
+ {v:'opcu.v.2.10',d:'27 ธ.ค. 2026',t:'แก้ไข Catarina Devon',items:['Mirror Egde ยืมบัฟดีได้ครบทุกชนิด และคืนเวลาที่เหลือ','Tail of Dangerous ไม่สุ่มได้การ์ดที่ถูกแบน']},
  {v:'opcu.v.2.9',d:'27 ธ.ค. 2026',t:'ตัวละครใหม่: Catarina Devon',items:['พาสซีฟ Dark Portrait (กดใช้ไม่ได้): เปลี่ยนตามสกิลตัวละครหรือพาสซีฟของศัตรูที่อยู่ด้านหน้า ถ้าเป็นสกิลที่กดได้ก็ใช้งานได้','Mirror Egde: เลือกศัตรู 1 ตัว ยืมบัฟดีมาใช้จนถึงเทิร์นหน้าแล้วคืนกลับ','Tail of Dangerous: เลือกเพื่อน 1 ตัว สุ่มการ์ดสกิล (ยกเว้นอันติเมต) ขึ้นมือ ใช้ได้ทันทีไม่นับโควตา','Unpredictable: สุ่มแปลงเป็นศัตรู 1 ตัว (ยกเว้น HP) จนถึงเทิร์นหน้า','Terror Wave: Heal เพื่อน 1 ตัว เท่ากับดาเมจที่ตัวนั้นทำในเทิร์นก่อนหน้า','Inu Inu no Mi: แปลงเป็นศัตรูที่เลือกอย่างถาวร (ยกเว้น HP) และสุ่มได้การ์ดอันติของตัวนั้นอีกครั้ง']},
  {v:'opcu.v.2.8',d:'27 ธ.ค. 2026',t:'ปรับสกิล',items:['Air Crack: ดาเมจ 100 และตัวเองได้ Invisible ในเทิร์นหน้า','Kurouzu: ดาเมจ 100 และได้รับความเสียหายลดลง 50% ในเทิร์นหน้า','Liberation: เลือกศัตรู 1 ตัว แล้วสุ่มการ์ดสกิลของตัวนั้น 1 ใบมาใช้ได้','Tensho Kogeki: ศัตรูที่ HP สูงกว่าตัวเอง โดน 35 และใช้การ์ดสกิลไม่ได้ในเทิร์นหน้า','Ama no Murakuma: ศัตรูที่ HP สูงกว่าตัวเอง โดน 35 และโจมตีไม่ได้ในเทิร์นหน้า','Yata no Kagami: ศัตรูที่ HP ต่ำกว่าตัวเอง โดน 35 และใช้สกิลตัวละครไม่ได้ในเทิร์นหน้า','Ama no Marakumo: ศัตรูทุกตัวโดน 35 และใช้การ์ดกลางไม่ได้ในเทิร์นหน้า','Logia Instangibility: ผลเดิม และพลังโจมตีปกติของตัวเอง +10 ทุกเทิร์นของตัวเอง','Nami Commander: ศัตรูทุกตัวกลายเป็นเป้าหมาย (รวม HP) 3 เทิร์น ตัวที่รอดได้ HP เดิมคืน']},
  {v:'opcu.v.2.7',d:'27 ธ.ค. 2026',t:'ไอเทมใหม่: ตั๋ว Bounty x2',items:['ชนะ Rank Match หรือ Friend Match โดยเหลือการ์ดบนสนามตัวเอง 3 ใบขึ้นไป จะมีให้เลือกใช้ตั๋ว 1 ใบ เพื่อรับค่าหัวที่ได้ x2 (ขึ้นเฉพาะเมื่อมีตั๋วในคลัง)','มินิเกมทุกชนิด: โอกาส 10% ได้ 1 ใบ','Rank Match / Friend Match: โอกาส 20% ได้ 1 ใบ · ตั๋วที่ได้จากเกมที่ชนะจะใช้ได้ครั้งถัดไป']},
