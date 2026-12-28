@@ -10144,26 +10144,43 @@ var seen={};o.log=loc.log.concat(o.log).filter(function(x){var k=x.t+x.d;if(seen
 return o;
 }
 function kvHead(x){x.apikey=KK;x.Authorization='Bearer '+KK;return x}
+/* เขียนแบบมีเงื่อนไข: เขียนได้เฉพาะเมื่อแถวบนเซิร์ฟเวอร์ยังเป็นรุ่นเดียวกับที่ดึงมา กันเครื่องอื่นเขียนทับกัน · พลาดเกิน 3 ครั้งหรือเซิร์ฟเวอร์ไม่รับ จะเขียนแบบเดิม */
+var qMiss={};
+function qput(row,ver,n){
+function send(method,q,prefer,body){return fetch(KV+q,{method:method,keepalive:true,headers:kvHead({'Content-Type':'application/json',Prefer:prefer}),body:JSON.stringify(body)})}
+function force(){return send('POST','?on_conflict=path','resolution=merge-duplicates,return=minimal',[row]).then(function(r){if(!r.ok)throw 0;qMiss[n]=0;return true})}
+if((qMiss[n]||0)>=3)return force();
+var req=ver?send('PATCH','?path=eq.'+encodeURIComponent(row.path)+'&ts='+(ver.ts==null?'is.null':'eq.'+encodeURIComponent(ver.ts)),'return=representation',{data:row.data,ts:row.ts})
+:send('POST','?on_conflict=path','resolution=ignore-duplicates,return=representation',[row]);
+return req.then(function(r){if(!r.ok)return force();return r.json().then(function(a){if(a&&a.length){qMiss[n]=0;return true}qMiss[n]=(qMiss[n]||0)+1;return false})});
+}
 function qsync(){
 if(qBusy)return;qBusy=true;qLast=Date.now();
-fetch(KV+'?select=path,data&parent=eq.'+encodeURIComponent(QP),{headers:kvHead({})}).then(function(r){if(!r.ok)throw 0;return r.json()}).then(function(list){
-var rows=[],sent={},changed=false;Q=load();
+/* จำฐานข้อมูลก่อนดึง: ถ้าแท็บอื่นซิงก์ไปแล้วระหว่างรอ ข้อมูลที่ดึงมาถือว่าเก่า ห้ามนำมารวม (ไม่งั้นกล่อง/ไอเทมถูกหักซ้ำจนหาย) */
+var s0={};Q=load();NAMES.forEach(function(n){s0[n]=(Q[n]&&Q[n].s)||''});
+fetch(KV+'?select=path,data,ts&parent=eq.'+encodeURIComponent(QP),{headers:kvHead({})}).then(function(r){if(!r.ok)throw 0;return r.json()}).then(function(list){
+var rows=[],sent={},vers={},changed=false;Q=load();
 NAMES.forEach(function(n){
 var row=list.filter(function(x){return x.path===QP+'/'+n})[0],r=rec(n),rem=data(row&&row.data);
+if((r.s||'')!==s0[n])return;
 if(r.tx&&canon(rem)===r.tx)r.s=r.tx; /* ส่งสำเร็จแล้วแต่ไม่ได้รับคำตอบ: ไม่บวกซ้ำ */
 var out=merge(data(r),baseOf(r),rem);
 if(canon(out)!==canon(data(r)))changed=true;
 for(var k in out)r[k]=out[k];
 r.s=canon(rem);
-if(canon(out)!==r.s){rows.push({path:QP+'/'+n,parent:QP,data:out,ts:Date.now()});sent[n]=canon(out)}
+if(canon(out)!==r.s){rows.push({path:QP+'/'+n,parent:QP,data:out,ts:Math.max(Date.now(),((row&&+row.ts)||0)+1)});sent[n]=canon(out);vers[n]=row?{ts:row.ts}:null}
 });
 store();qReady=true;
 if(changed&&!inv.hidden&&(tab==='qs'||tab==='bag'))drawInv();
 if(!rows.length)return;
 NAMES.forEach(function(n){if(sent[n])rec(n).tx=sent[n]});store();
-return fetch(KV+'?on_conflict=path',{method:'POST',keepalive:true,headers:kvHead({'Content-Type':'application/json',Prefer:'resolution=merge-duplicates,return=minimal'}),body:JSON.stringify(rows)}).then(function(r){
-if(!r.ok)throw 0;Q=load();Object.keys(sent).forEach(function(n){rec(n).s=sent[n]});store();
+return rows.reduce(function(chain,row){return chain.then(function(){
+var n=row.path.slice(QP.length+1);
+return qput(row,vers[n],n).then(function(ok){
+Q=load();var m=rec(n);
+if(m.tx===sent[n]){if(ok)m.s=sent[n];else delete m.tx;store()}
 });
+})},Promise.resolve());
 }).then(function(){qBusy=false;qWarn=false}).catch(function(){qBusy=false;if(!qWarn){qWarn=true;toast('ซิงก์ภารกิจ/คลังไม่สำเร็จ','จะลองใหม่อัตโนมัติ')}});
 }
 function online(){if(qReady)return true;toast('กำลังดึงข้อมูลจากเซิร์ฟเวอร์','ลองใหม่อีกครั้งในอีกสักครู่');qsync();return false}
@@ -15938,13 +15955,48 @@ setInterval(function(){if(fm&&!fm.hidden&&!gOpen())draw()},3000);
     if(n)tips.push(['การ์ดสกิลของตัวนี้','มีการ์ดสกิล '+n+' ใบ ต้องให้ตัวนี้อยู่ในสนามและยังไม่ตายจึงจะได้การ์ดสกิลมาใช้ ถ้ามันเสี่ยงตายให้ใช้การ์ดสกิลก่อน']);
     return tips;
   }
+  /* ---- การ์ดกลาง: [คำอธิบาย, คำแนะนำ] ---- */
+  var NEU={
+    nheal:['เลือกเพื่อนร่วมทีม 1 ตัว ฮีล +30 HP','ใช้กับตัวหลักที่ HP ลดลงและเสี่ยงถูกทำลายในเทิร์นศัตรู'],
+    ndinner:['ฮีลเพื่อนร่วมทีมทุกตัว +20 HP','คุ้มที่สุดเมื่อหลายตัว HP ไม่เต็มพร้อมกัน'],
+    ncleanse:['เลือกเพื่อนร่วมทีม 1 ตัว ปิดสถานะผิดปกติ (ใบ้ แช่แข็ง ห้ามใช้สกิล ห้ามโจมตีปกติ รับดาเมจเพิ่ม) ชั่วคราวจนจบเทิร์นนี้','ใช้ก่อนสั่งตัวนั้นโจมตีหรือใช้สกิล สถานะจะกลับมาหลังจบเทิร์น'],
+    nrevive:['ล้างสถานะผิดปกติของเพื่อนร่วมทีมทุกตัวถาวร (ยกเว้น Soul Stole, Bombadian ของ Usopp และ Omori Karyudon ของ King)','เก็บจังหวะที่ทีมติดสถานะหลายตัวหรือติดพิษ/เผาหลายรายการ'],
+    nrepos:['เลือก 2 ช่องในสนามฝั่งเรา (ตัวละครหรือช่องว่าง) สลับตำแหน่งถาวร','ย้ายตัว HP น้อยออกจากตำแหน่งที่โดนท่าตีตัวข้างหรือท่าด้านหน้า'],
+    nappear:['ลบสถานะ Invisible ของศัตรูทุกตัวทันที','ใช้ก่อนโจมตี เมื่อตัวที่ต้องการปิดกำลังหายตัวอยู่'],
+    ndouble:['เลือกเพื่อนร่วมทีม 1 ตัว โจมตีปกติได้สูงสุด 2 ครั้งในเทิร์นนี้ (นับเป็น 1 โควตาโจมตี)','เลือกตัวที่โจมตีปกติแรงที่สุด'],
+    nsmoke:['เลือกเพื่อนร่วมทีม 1 ตัว ให้ Invisible ในเทิร์นหน้าของศัตรู','ใช้ซ่อนตัวที่ HP ใกล้หมด'],
+    narmor:['เลือกศัตรู 1 ตัว รับดาเมจ ×2 จนจบเทิร์นนี้','ใช้ก่อนรุมโจมตีเป้าหมายเดียว'],
+    nhaki:['ศัตรูทุกตัวรับความเสียหายเพิ่ม 20% จนจบเทิร์นนี้ (ใช้ซ้อนกันได้)','ใช้ก่อนโจมตีหรือก่อนใช้ท่าดาเมจหมู่'],
+    nbball:['เลือกศัตรู 1 ตัว ทำดาเมจ 50 (นับเป็นดาเมจจากการ์ด)','ใช้ปิดตัวที่ HP ใกล้หมดโดยไม่เสียโควตาโจมตี'],
+    nryuo:['เลือกเพื่อนร่วมทีม 1 ตัว โจมตีปกติ +30 ในเทิร์นนี้','ใช้กับตัวที่โจมตีได้หลายครั้งจะคุ้มกว่า'],
+    nmflame:['ลบสถานะบวก (Buff) ของศัตรูทั้งหมด · ถ้า Law สลับตำแหน่งอยู่ การ์ดที่ถูกสลับจะกลับที่เดิม','เก็บไว้ลบอมตะ โล่ สะท้อนดาเมจ หรือ Invisible ก่อนบุก'],
+    nluck:['เทิร์นถัดไปของเรา สุ่มได้การ์ดกลาง 2 ใบ','ใช้ในเทิร์นที่โควตาสกิลยังเหลือ'],
+    npoison:['เลือกศัตรู 1 ตัว ติดพิษ โดน 20 ดาเมจต้นเทิร์นของศัตรู เป็นเวลา 3 เทิร์น','ใช้เร็วกับตัวที่ HP หนา เพื่อให้พิษออกครบ'],
+    nfreeze:['เลือกศัตรู 1 ตัว แช่แข็ง 1 เทิร์นของศัตรู (โจมตี ใช้สกิล และใช้การ์ดสกิลไม่ได้)','ล็อกตัวที่อันตรายที่สุดของศัตรู'],
+    nsoul:['เลือกศัตรู 2 ตัว ลดพลังโจมตี 15 ถาวร (ล้างไม่ได้)','เลือกตัวตีแรงที่สุด ใช้ยิ่งเร็วยิ่งได้ผลนาน'],
+    nrelife:['ชุบตัวละครที่ตายของทีมเรา 1 ตัว กลับมาที่ช่องว่างแบบสุ่ม HP เต็ม (ต้องมีช่องว่าง)','เลือกตัวหลักที่แรงที่สุดในสุสาน']
+  };
+  function neutralList(){
+    var seen={};
+    return neutralPool().filter(function(c){var fx=c&&c.src&&neutralFx(c.name);if(!fx||!NEU[fx]||seen[fx])return false;return seen[fx]=true});
+  }
+  function neutralTips(c){return [['วิธีใช้',NEU[neutralFx(c.name)][1]]]}
+
   function openInfo(c,kind){
     inf.textContent='';
     var bx=h('div','gdBox sm');
     bx.appendChild(head(inf,c.name,false));
     var big=h('div','gdBig'),im=new Image();im.src=c.src;im.alt=c.name;big.appendChild(im);bx.appendChild(big);
     var s1=sec('ข้อมูลการ์ด');
-    if(kind==='char'){
+    if(kind==='neutral'){
+      var nfx=neutralFx(c.name);
+      s1.appendChild(kv('ประเภท','การ์ดกลาง'));
+      s1.appendChild(kv('ผู้ใช้','ใช้ได้ทุกทีม'));
+      s1.appendChild(kv('จำกัดต่อเกม',NEUTRAL_MAX[nfx]?'ฝั่งละ '+NEUTRAL_MAX[nfx]+' ครั้ง':'ไม่จำกัด'));
+      bx.appendChild(s1);
+      var sn2=sec('ผลของการ์ด');sn2.appendChild(h('div','gdTx',NEU[nfx][0]));bx.appendChild(sn2);
+      bx.appendChild(tipSection(c,neutralTips,'n-'+nfx));
+    }else if(kind==='char'){
       s1.appendChild(kv('ประเภท','การ์ดตัวละคร'));
       s1.appendChild(kv('HP',String(c.hp>0?c.hp:BASE_HP)));
       s1.appendChild(kv('จำนวนท่า',String((c.moves||[]).filter(cdMvOk).length)));
@@ -16015,6 +16067,14 @@ setInterval(function(){if(fm&&!fm.hidden&&!gOpen())draw()},3000);
       var g2=h('div','gdGrid');
       loose.forEach(function(s){g2.appendChild(thumb(s,'',function(){openInfo(s,'skill')},false))});
       g2w.appendChild(g2);cards.appendChild(g2w);
+    }
+    var neu=neutralList();
+    if(neu.length){
+      var g3w=h('div','gdGrp'),gh3=h('div','gdGh');gh3.appendChild(h('span','','การ์ดกลาง'));gh3.appendChild(h('small','',neu.length+' ใบ'));g3w.appendChild(gh3);
+      g3w.appendChild(h('div','gdNote','ได้สุ่มเข้ามือเทิร์นละ 1 ใบ · ใช้แล้วนับรวมในโควตาการ์ดสกิลของเทิร์น · แตะการ์ดเพื่อดูผล'));
+      var g3=h('div','gdGrid m');
+      neu.forEach(function(n){g3.appendChild(thumb(n,'',function(){openInfo(n,'neutral')},true))});
+      g3w.appendChild(g3);cards.appendChild(g3w);
     }
     pg.appendChild(bx);pg.hidden=false;
   }
@@ -16163,7 +16223,7 @@ window.addEventListener('load',function(){setTimeout(run,6000)});
    ทุกครั้งที่อัปเดตเกม: เพิ่มรายการใหม่ "ไว้บนสุด" ของ OPCU_NEWS ด้านล่าง (v = เลขเวอร์ชันใหม่, d = วันที่, t = ชื่อหัวข้อ, items = รายการที่เพิ่ม/แก้)
    เวอร์ชันบนสุดจะแสดงเป็นเวอร์ชันปัจจุบัน และมีจุดแดงขึ้นที่ไอคอนให้ผู้เล่นที่ยังไม่ได้อ่าน */
 var OPCU_NEWS=[
- {v:'opcu.v.2.11',d:'28 ธ.ค. 2026',t:'กล่องใหม่ Office Box · ปรับ AI และสกิล',items:['กล่องสุ่มใหม่ Office Box ราคา 5,000 เบรี ขายถึง 29 ธ.ค. 2026 เวลา 23:59 น.','Office Box: ลุ้นสกิน Office 10 แบบ (Nami, Luffy, Monkey D. Garp, King, Doflamingo, Nico Robin, Kizaru, Zoro, Dracule Mihawk, Boa Hancock), ตั๋วสล็อต, Bounty Shield, Bounty x2, Double Coin และ Scraps','AI ใช้การ์ดสกิลสายบัฟ/ดีบัฟบ่อยขึ้น และใช้สกิลของ Law, Catarina Devon, Burgess และอีกหลายตัวได้แล้ว','AI เลือกเป้าหมายฉลาดขึ้น ไม่ทุ่มโจมตีใส่ศัตรูที่อมตะ มีโล่ สะท้อนดาเมจ หรือยังทำลายไม่ได้','Dead Wink: ศัตรู 2 ตัวโดน 50 แล้วติดสถานะรับดาเมจ ×2 จนจบเทิร์นถัดไปของผู้ใช้','God Thread: ตัวละครศัตรูรับดาเมจ ×2 ตลอดช่วงที่คุมกระดาน']},
+ {v:'opcu.v.2.11',d:'28 ธ.ค. 2026',t:'กล่องใหม่ Office Box · ปรับ AI และสกิล',items:['กล่องสุ่มใหม่ Office Box ราคา 5,000 เบรี ขายถึง 29 ธ.ค. 2026 เวลา 23:59 น.','Office Box: ลุ้นสกิน Office 10 แบบ (Nami, Luffy, Monkey D. Garp, King, Doflamingo, Nico Robin, Kizaru, Zoro, Dracule Mihawk, Boa Hancock), ตั๋วสล็อต, Bounty Shield, Bounty x2, Double Coin และ Scraps','AI ใช้การ์ดสกิลสายบัฟ/ดีบัฟบ่อยขึ้น และใช้สกิลของ Law, Catarina Devon, Burgess และอีกหลายตัวได้แล้ว','AI เลือกเป้าหมายฉลาดขึ้น ไม่ทุ่มโจมตีใส่ศัตรูที่อมตะ มีโล่ สะท้อนดาเมจ หรือยังทำลายไม่ได้','Dead Wink: ศัตรู 2 ตัวโดน 50 แล้วติดสถานะรับดาเมจ ×2 จนจบเทิร์นถัดไปของผู้ใช้','God Thread: ตัวละครศัตรูรับดาเมจ ×2 ตลอดช่วงที่คุมกระดาน','คู่มือ: เพิ่มข้อมูลการ์ดกลางทุกใบ','แก้บัค: กล่องสุ่มในคลังหายเมื่อซิงก์ชนกัน (เช่น เปิดเกมหลายแท็บหรือหลายเครื่อง)']},
  {v:'opcu.v.2.10',d:'27 ธ.ค. 2026',t:'แก้ไข Catarina Devon',items:['เพิ่มห้องเชิญ 3 คน (ระบบต่อสู้ยังไม่เปิด)','Mirror Egde ยืมบัฟดีได้ครบทุกชนิด และคืนเวลาที่เหลือ','Tail of Dangerous ไม่สุ่มได้การ์ดที่ถูกแบน']},
  {v:'opcu.v.2.9',d:'27 ธ.ค. 2026',t:'ตัวละครใหม่: Catarina Devon',items:['พาสซีฟ Dark Portrait (กดใช้ไม่ได้): เปลี่ยนตามสกิลตัวละครหรือพาสซีฟของศัตรูที่อยู่ด้านหน้า ถ้าเป็นสกิลที่กดได้ก็ใช้งานได้','Mirror Egde: เลือกศัตรู 1 ตัว ยืมบัฟดีมาใช้จนถึงเทิร์นหน้าแล้วคืนกลับ','Tail of Dangerous: เลือกเพื่อน 1 ตัว สุ่มการ์ดสกิล (ยกเว้นอันติเมต) ขึ้นมือ ใช้ได้ทันทีไม่นับโควตา','Unpredictable: สุ่มแปลงเป็นศัตรู 1 ตัว (ยกเว้น HP) จนถึงเทิร์นหน้า','Terror Wave: Heal เพื่อน 1 ตัว เท่ากับดาเมจที่ตัวนั้นทำในเทิร์นก่อนหน้า','Inu Inu no Mi: แปลงเป็นศัตรูที่เลือกอย่างถาวร (ยกเว้น HP) และสุ่มได้การ์ดอันติของตัวนั้นอีกครั้ง']},
  {v:'opcu.v.2.8',d:'27 ธ.ค. 2026',t:'ปรับสกิล',items:['Air Crack: ดาเมจ 100 และตัวเองได้ Invisible ในเทิร์นหน้า','Kurouzu: ดาเมจ 100 และได้รับความเสียหายลดลง 50% ในเทิร์นหน้า','Liberation: เลือกศัตรู 1 ตัว แล้วสุ่มการ์ดสกิลของตัวนั้น 1 ใบมาใช้ได้','Tensho Kogeki: ศัตรูที่ HP สูงกว่าตัวเอง โดน 35 และใช้การ์ดสกิลไม่ได้ในเทิร์นหน้า','Ama no Murakuma: ศัตรูที่ HP สูงกว่าตัวเอง โดน 35 และโจมตีไม่ได้ในเทิร์นหน้า','Yata no Kagami: ศัตรูที่ HP ต่ำกว่าตัวเอง โดน 35 และใช้สกิลตัวละครไม่ได้ในเทิร์นหน้า','Ama no Marakumo: ศัตรูทุกตัวโดน 35 และใช้การ์ดกลางไม่ได้ในเทิร์นหน้า','Logia Instangibility: ผลเดิม และพลังโจมตีปกติของตัวเอง +10 ทุกเทิร์นของตัวเอง','Nami Commander: ศัตรูทุกตัวกลายเป็นเป้าหมาย (รวม HP) 3 เทิร์น ตัวที่รอดได้ HP เดิมคืน']},
