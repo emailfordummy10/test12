@@ -1792,7 +1792,7 @@ function fxOf(n){
 function ksD(n,d,o){var k=String(n).toLowerCase().replace(/[^a-z]/g,'');if(k==='barabarabomb')return 20;if(k==='punch'&&d>0&&/luffy/i.test(String(o||'')))return 30;return /^(kick|slash)$/.test(k)&&d>0?35:d}
 function effD(n,d,o){d=ksD(n,d,o);var f=fxOf(n);var nw={aircrack:100,kurouzu:100,yata:35,tensho:35,amahigh:35,amalow:35}[f];if(nw)return nw;return f==='multi2'?40:(f==='exec'?60:(f==='phoenix'?150:d))}
 var CAST_LABEL={delit:'เลือกศัตรู 1 ตัว ใช้สกิลตัวละครและพาสซีฟไม่ได้จนจบเทิร์นศัตรู',theal:'Heal ทั้งทีม 25 HP',bshock:'ศัตรูทั้งหมดโดน 35 ดาเมจ',bless:'ศัตรูทุกตัวโดน 50 ต้นเทิร์นศัตรู · ทีมเรา Heal 30 ต้นเทิร์นเรา · ฝั่งละ 3 เทิร์น',gdivide:'เลือกศัตรู 2 ตัว โดน 50 และแช่แข็งจนจบเทิร์นศัตรู',lhero:'ศัตรูโจมตีปกติใส่ตัวนี้และซ้าย-ขวาไม่ได้ · ซ้าย-ขวาโจมตีเพิ่มได้ตัวละ 1 ครั้ง (ไม่นับโควตา)',bhole:'ศัตรู 1 ตัวโดน 120 · ตัวข้างๆ ซ้าย-ขวาโดน 30',gimpact:'ศัตรูทุกตัวโดนสุ่ม 80-280 (สุ่มแยกแต่ละตัว)',sparking:'ศัตรูด้านหน้าโดน 35 ดาเมจทุกเทิร์น เป็นเวลา 3 เทิร์น',experiment:'เทิร์นถัดไปของศัตรู: ทุกครั้งที่ศัตรูใช้การ์ดสกิล ศัตรูทั้งหมดโดน 20 ดาเมจ (ยกเว้น Tsar Bomba)',plague:'เทิร์นถัดไปของศัตรู: ทุกครั้งที่ศัตรูโจมตีปกติ ศัตรูทุกตัวโดน 20 ดาเมจ (ยกเว้น Tsar Bomba)',pcoll:'เลือกศัตรูที่ติด Debuff แล้วแพร่ Debuff ทั้งหมดไปศัตรูทุกตัว 2 เทิร์นของศัตรู',interv:'ถาวร: ช่องว่างของศัตรูจะถูกเติมด้วย Tsar Bomba',pcharge:'ชาร์จ 3 เทิร์นศัตรู แล้วโจมตีศัตรูด้านหน้า 300',sentinel:'Heal ตัวเอง 20% ของ HP ศัตรูที่สูงที่สุด',pguard:'เทิร์นถัดไป ทีมเราทั้งหมด (ยกเว้น Jack) ตกเป็นเป้าหมายไม่ได้',pheal:'เลือกเพื่อน 1 ตัว · Heal ตัวเองเท่าดาเมจที่เพื่อนทำในเทิร์นนี้',nemesis:'โจมตีปกติ Jack +ครึ่งหนึ่งของฮีลทั้งหมดของทีม ถาวร',lucky:'ทีมโชคดีถาวร: การ์ดตรงสถานการณ์ขึ้น · Buggy Wheel jackpot 25%',xguild:'เรียก Mihawk & Crocodile (250 HP) ลงช่องว่าง 2 ช่องที่เลือก',vboost:'ศัตรู Invisible ทุกตัว 50',redraw:'สุ่มการ์ดสกิลเพิ่ม 3 ใบ · ลิมิตเป็น 5',bwheel:'หมุนวงล้อสุ่มเอฟเฟค',bbomb:'ศัตรู 1 ตัว · 50 + heal ทีม 20',kari:'ศัตรู 2 ตัว · 35 + สุ่ม debuff',raigo:'ศัตรู 1 ตัว · 50 + สุ่ม debuff',volt30:'ศัตรูทั้งหมด 10 × จำนวนครั้งที่ใช้',volt60:'ศัตรู 1 ตัว · 20 × จำนวนครั้งที่ใช้',chaos:'จั่วการ์ด God Enel อย่างน้อย 1 ใบทุกเทิร์น (จนกว่าจะตาย)',omori:'ศัตรูทุกตัว · สุ่ม 15–35 ทุกเทิร์น (แยกตัว)',clearl:'ศัตรู 1 ตัว · 30 ทุกเทิร์น 3 เทิร์น (ซ้อนได้)',bird:'เทิร์นศัตรู: สะท้อนดาเมจกลับผู้ใช้',fsword:'ศัตรู 1 ตัว · 50 · เทิร์นหน้าไม่รับ heal',wingb:'ศัตรูทุกตัว 10 · Invisible 100 (หลบไม่ได้)',nika:'ล้าง debuff ทั้งทีมในเทิร์นนี้',rewind:'ย้อนสนามฝั่งเราไปตอนจบเทิร์นที่แล้ว',timelapse:'ย้อนสนามฝั่งเราไปเทิร์นที่ 5 ของเรา',nde:'ศัตรู 2 ตัว · 15 + 10% HP เป้าหมาย',bigfist:'ศัตรู 1 ตัว · 15% ของ HP เป้าหมาย',parasite:'ศัตรู 1 ตัว · 10% ของ HP เป้าหมาย',recov:'เทิร์นศัตรู: ทีมรับดาเมจ −50%',untch:'เทิร์นศัตรู: ทีมไม่ตกเป็นเป้าสกิล/การ์ด',pforce:'ศัตรู 2 ตัว · 75',edgec:'เทิร์นศัตรู: ดาเมจที่ทีมโดนส่งกลับผู้ทำ',rebirth:'เลือกเพื่อน 1 + ศัตรู 1 · สลับ HP ถาวร',cfire:'ศัตรู 1 · 10% HP ตัวเอง (เสีย 10%)',shira:'ศัตรู 2 · 5% HP ตัวเอง (เสีย 5%)',fheal:'ศัตรูทั้งหมด 25 + heal เท่าดาเมจรวม',fpillar:'ศัตรูด้านหน้า 50 + heal ตัวเอง 50',femp:'10 เทิร์น: ดาเมจที่ทำได้ heal ตัวเอง',pcdio:'ศัตรู 1 ตัว · 50 + ห้ามใช้การ์ดสกิลเทิร์นหน้า',metalm:'ศัตรู 1 ตัว · 60 + ไม่รับ heal เทิร์นหน้า',mpol:'ศัตรู 1 ตัว · 35 × จำนวนครั้งที่ใช้',mflight:'ศัตรูทั้งหมด · 5 × จำนวนครั้งที่ใช้',dpunk:'เลือกเพื่อน 1 ตัว + ศัตรู 1 ตัว · ดาเมจ = HP ของเพื่อน',bwhite:'ศัตรู 2 ตัว · 50 + 10% HP ปัจจุบัน + ห้ามโจมตีปกติเทิร์นหน้า',bblack:'ศัตรู 1 ตัว · 50 + ห้ามโจมตีปกติเทิร์นหน้า',breakw:'ศัตรู 1 ตัวบังคับตีอีกตัว · 50 + 10% HP ผู้ถูกตี ทั้งคู่',gthread:'สลับไปคุมกระดานฝั่งตรงข้ามจนจบเทิร์น',heal:'Heal 25',heal2:'Heal 50 × 2 ตัว',tatsu:'ศัตรู 2 ตัว · 25',smoke:'เพื่อนหายตัว 1 เทิร์น',vuln:'เป้าหมายรับ ×2',silence:'ปิดสกิลตัวละคร + การ์ดสกิลของเป้าหมาย',cold:'10 × จำนวนศัตรู',thunder:'10 ใส่ศัตรูทั้งหมด',clutch:'สั่งศัตรูโจมตีพวกเดียวกัน',lava:'ศัตรูด้านหน้า 50',freeze:'แช่แข็งเป้าหมาย 1 เทิร์น',consume:'15 ทุกเทิร์น + heal 15',precis:'ศัตรูด้านหน้ารับ ×2',punk:'พวกเดียวกัน 25 · ศัตรู 50',punisher:'35 + heal 15',mantra:'50 × 4 เทิร์น',shamble:'สลับตำแหน่ง',karyu:'15 ทุกเทิร์น',fulgora:'ศัตรู 2 ตัว 25 + heal 25',passive:'ติดตัวตลอด · กดใช้ไม่ได้',observer:'ห้ามใช้การ์ดสกิล 2 เทิร์น',obskill:'ซ้ายสุด + ขวาสุด 80',infuse:'150 + heal 50',newgen:'Swordmanship + ½ HP Luffy',divine:'ทำลายเป้าหมายทิ้ง',skywalk:'40 (ศัตรู HP>450 ห้ามการ์ดสกิล)',mouton:'30 ใส่ศัตรู HP>470 ทุกตัว',catcher:'200 ใส่ศัตรู HP สูงสุด',bajrang:'ทำลายเป้าหมาย + ทำลายตัวเอง',halve:'HP ทุกตัวทั้งสองฝั่งเหลือครึ่ง',cull:'สุ่มทำลายครึ่งหนึ่งทั้งสองฝั่ง',guardpt:'เป้าหมายตีได้เฉพาะ Chopper',diable:'40 + 40 ในเทิร์นศัตรู',monster:'Kung Fu Point +200 × 2 เทิร์นของตัวเอง (นับรวมเทิร์นที่ใช้)',ocho:'35 + ห้ามการ์ดสกิล',cien:'การ์ดสกิลศัตรูเหลือ 2 ใบ',spider:'หน้า 50 (เทิร์นศัตรู) + ห้ามโจมตีปกติ',demonio:'50 ทุกเทิร์น (HP ต่ำกว่า)',cannon:'75 · HP เหลือ <150 ทำลายทิ้ง',super:'ทีม +50 HP ในเทิร์นศัตรู',repair:'heal ตัวเอง 100',tank:'การ์ดสกิลเทิร์นหน้าเป็นของตัวที่เลือก',aubade:'HP กลับไปเท่าเทิร์นก่อนหน้า',revive:'ชุบตัวละครที่ตาย HP เต็ม',milky:'ศัตรูใช้สกิลตัวละครไม่ได้ 1 เทิร์น',fortune:'ศัตรูสุ่มการ์ดสกิลได้ 2 ใบ',tempo:'โจมตีได้ 3 ครั้งในเทิร์นนี้',mirage:'ศัตรู 3 ตัว 30 × 3 เทิร์น',tstrike:'ศัตรู 3 ตัว 100',cmd:'ศัตรูทุกตัวกลายเป็นเป้าหมาย',iceblock:'+250 HP แล้วเสีย 50 ทุกเทิร์น',icewave:'สุ่มศัตรู 2 ตัวทำอะไรไม่ได้ 1 เทิร์น',freezing:'อมตะ 2 เทิร์นของตัวเอง',abszero:'ศัตรูทั้งหมดทำอะไรไม่ได้ 2 เทิร์น',donut:'ทำลายตัวด้านหน้า',mblast:'สุ่มศัตรู 3 ตัว 70',mpunch:'ศัตรูด้านหน้า 100',mrain:'สุ่มศัตรู 4 ตัว 50',ryusei:'ศัตรู 2 ตัว สุ่ม 40–150',removal:'ศัตรู 1 ตัวหายจากสนามในเทิร์นศัตรู',selfrem:'ตัวเองหายจากสนามในเทิร์นศัตรู',explode:'สุ่มศัตรู 2 ตัวใช้การ์ดสกิลไม่ได้',idial:'100 + ซ้าย/ขวา 50',bomb:'นับถอยหลัง 8 เทิร์น ทำลายเป้าหมาย',fmk:'80 + heal ตัวเอง 40',jus:'HP เป้าหมายเหลือ 50% จนจบเทิร์น',gawara:'สลับตำแหน่ง + 40 ดาเมจ',ofa:'ศัตรูตีปกติใส่เพื่อน (ยกเว้น Jinbe) ไม่ได้ 1 เทิร์น',callsea:'เรียก Leviathan ลงสนามถาวร',lib:'copy สกิลตัวละครของศัตรู',shock:'สุ่มศัตรู 4 ตัว 40',hole:'ลบศัตรูออกจากสนามจนเทิร์น 25',eq:'ศัตรูทุกตัว สุ่ม 50–300',yata:'ศัตรู HP ต่ำกว่า 1 ตัว 60',amalow:'ศัตรู HP ต่ำกว่า 2 ตัว 35',tensho:'ศัตรู HP สูงกว่า 1 ตัว 60',amahigh:'ศัตรู HP สูงกว่า 2 ตัว 35',logia:'ศัตรูทุกตัวโดน 50 · ศัตรูใช้สกิล/การ์ดสกิลใส่ตัวนี้ไม่ได้ (ถาวร)',gmanip:'HP ศัตรูทุกตัว = HP ตัวเอง',grepel:'เสีย 100 HP · 30 ใส่ศัตรูทั้งหมด',grev:'เสีย 40 HP · 80 ใส่ศัตรู 1 ตัว',garea:'เสีย 100 HP · 20 ใส่ศัตรูทั้งหมด',wthorn:'heal ตัวเอง 25 × ศัตรู',tconsume:'heal ทีม 10 × ศัตรู',transf:'HP ตัวเอง = HP ศัตรูสูงสุด',hakai:'Raimei Hakke +500 เทิร์นนี้',boro:'65 + heal ตัวเอง 40',kaifu:'เทิร์นศัตรูหน้า ทำอะไรตัวนี้ไม่ได้',dd:'ชาร์จ 2 เทิร์น แล้ว 150',shuron:'เก็บดาเมจที่โดน → เสริม Raimei Hakke',dragond:'เหลือตัวเดียว · 300 ใส่ศัตรูทั้งหมด',rengoku:'120 ใส่ศัตรูทั้งหมด',bufb:'เสีย 100 HP · 200 ใส่ศัตรูทั้งหมด',hellmem:'HP < 150 · 300 ใส่ศัตรู 1 ตัว',amput:'เพื่อน 1 ตัว สะท้อนโจมตีปกติ',mes:'เพื่อน 1 ตัว ไม่ถูกเลือกโดยสกิลตัวละคร',lswap:'ศัตรู 2 ตัว · 25 + สลับตำแหน่งถาวร',kroom:'HP ต่ำสุด 100 ส่วนเกินกระจาย',gfinal:'เพื่อน 1 ตัว สลับกับศัตรู 1 ตัว',eshake:'ศัตรูทั้งหมด สุ่ม 50-200',shsmash:'ศัตรู 2 ตัว · 50',seis:'ศัตรู 2 ตัว · 40 ปิดสกิลส่วนตัว',tect:'ศัตรู 2 ตัว · 40 ปิดการ์ดสกิล',manem:'30 ศัตรูทั้งหมด + Invisible เทิร์นหน้า',mtrans:'Reflect ดาเมจในเทิร์นหน้าของศัตรู',evol:'Mochi Tsuki +30 ถาวร',fdest:'นับถอยหลัง 35 เทิร์น ทำลายศัตรูทั้งหมด',cognac:'ศัตรู 1 ตัว · 70 + ฮีลตัวเอง 30',napo:'ศัตรู 1 ตัว · 70 + แช่แข็งเทิร์นหน้า',maser:'ศัตรู 1 ตัว · 50 + โดน 50 ทุกครั้งที่ทำการในเทิร์นหน้า',hela:'เพื่อนโจมตีปกติ ฮีล Big Mom 25 ต่อครั้ง (เทิร์นนี้)',obo:'ศัตรู 1 ตัว ห้ามเลือก Big Mom ถาวร · โจมตีปกติ +20 สะสมทุกครั้ง',doa:'ศัตรู 1 ตัว · 200 ถ้าตายโยนหัวก้อย COMBO',kokuto:'ศัตรู 2 ตัว · 40 ห้ามโจมตีปกติเทิร์นหน้า',yoru:'ศัตรู 1 ตัว · 50 + Invisible เทิร์นหน้า',supreme:'ศัตรู 1 ตัว · 75 ดาเมจตรง ไม่สนการป้องกัน',sandst:'ศัตรู 1 ตัว · 30 + ปิดพาสซีฟเทิร์นนี้',spada:'ศัตรู 2 ตัว · 50',dryseason:'50 ศัตรูทั้งหมด + ห้ามฮีลเทิร์นหน้า',dgrande:'ศัตรู 1 ตัว · 100 + ลบการ์ดสกิลของตัวนั้นถาวร',peerless:'สุ่มศัตรู 2 ตัว · 20',massacre:'อมตะ ไม่รับสกิล/การ์ด/debuff 10 เทิร์น แล้วถูกทำลาย',basher:'ศัตรู 1 ตัว · 40 + 50% แช่แข็งเทิร์นหน้า',dtap:'โจมตีปกติได้ 3 ครั้ง (นับ 1 โควตา)',critical:'ศัตรู 1 ตัว · 40 + 50% ดาเมจ ×2',kamaa:'โจมตีปกติได้ 2 ครั้ง (นับ 1 โควตา)'};
-var CAST_SHORT={hofp:'ลบดีบัฟ → ATK +5/อัน',hpump:'กันตาย 1 เทิร์น',ladyb:'25 ทั้งหมด+×2',lgbt:'ดาเมจ ×2',dwink:'45 ×2',lhorm:'+100HP ATK×2',rfield:'ทุกใบ ×2 +10',kop:'กันเป้า+แบ่งดาเมจ',kopx:'ประหาร 1 ตัว',nikyu:'หาย 4 เทิร์น+75',tskip:'หาย 4 เทิร์น+ATK',kpain:'50% ดาเมจทีม',famt:'ทีมล่องหน',delit:'ล็อกสกิล+พาสซีฟ',theal:'heal ทีม 25',bshock:'35 ทั้งหมด',bless:'50 / heal 30 ×3',gdivide:'50+แช่แข็ง ×2',lhero:'กัน+โจมตีเพิ่ม',bhole:'120 / 30',gimpact:'80-280 ทั้งหมด',sparking:'35×3',experiment:'20/การ์ด',plague:'20/โจมตี',pcoll:'แพร่ Debuff',interv:'เรียก Tsar',pcharge:'ชาร์จ 300',sentinel:'heal 20%',pguard:'กันทีม',pheal:'heal=ดาเมจเพื่อน',nemesis:'ATK+ถาวร',lucky:'โชคถาวร',xguild:'เรียก 2 ตัว',vboost:'50 Invis',redraw:'+3 การ์ด',bwheel:'วงล้อ',bbomb:'50+heal 20',kari:'35+debuff',raigo:'50+debuff',volt30:'10×n',volt60:'20×n',chaos:'การ์ด Enel',omori:'15–35/เทิร์น',clearl:'30×3',bird:'สะท้อน',fsword:'50+ห้าม heal',wingb:'10/100',nika:'ล้าง debuff',rewind:'ย้อนเวลา',timelapse:'ย้อน T5',nde:'15+10%',bigfist:'15% HP',parasite:'10% HP เป้า',recov:'ทีมรับ −50%',untch:'ทีมไม่ตกเป้า',pforce:'75 ×2',edgec:'ส่งดาเมจกลับ',rebirth:'สลับ HP',cfire:'10% HP',shira:'5% HP ×2',fheal:'25 ทั้งหมด+heal',fpillar:'50 + heal 50',femp:'ดูดเลือด 10 เทิร์น',pcdio:'50 ห้ามการ์ด',metalm:'60 ห้ามฮีล',mpol:'35×ครั้ง',mflight:'5×ครั้ง ทั้งหมด',dpunk:'ดาเมจ=HP เพื่อน',bwhite:'50+10% ×2',bblack:'50 ห้ามตี',breakw:'บังคับตีกัน',gthread:'สลับกระดาน',heal:'+25',heal2:'+50×2',tatsu:'25×2',smoke:'หลบ',vuln:'×2',silence:'ปิด',cold:'10×N',thunder:'10 ทั้งหมด',clutch:'สั่งศัตรู',lava:'50 หน้า',freeze:'แช่แข็ง',consume:'15+♥',precis:'×2',punk:'25/50',punisher:'35+♥',mantra:'50×4',shamble:'สลับ',karyu:'15/เทิร์น',fulgora:'25×2+♥',passive:'ติดตัว',observer:'ห้ามการ์ด',obskill:'80 สุดขอบ',infuse:'150+♥',newgen:'Sword+',divine:'ทำลาย',skywalk:'40',mouton:'30 HP>470',catcher:'200 สูงสุด',bajrang:'ทำลายคู่',halve:'ครึ่ง HP',cull:'สุ่มทำลาย',guardpt:'ตีแค่ Chopper',diable:'40+40',monster:'+200',ocho:'35+ห้าม',cien:'ตัดเหลือ 2',spider:'50 หน้า',demonio:'50/เทิร์น',cannon:'75+ทำลาย',super:'+50 ทีม',repair:'+100',tank:'สกิลเทิร์นหน้า',aubade:'ย้อน HP',revive:'ชุบ',milky:'ห้ามสกิล',fortune:'ศัตรู 2 ใบ',tempo:'ตี 3 ครั้ง',mirage:'30×3×3',tstrike:'100×3',cmd:'ก๊อปตัวละคร',iceblock:'+250',icewave:'แช่ 2 ตัว',freezing:'อมตะ',abszero:'แช่ทั้งหมด',donut:'ทำลายหน้า',peerless:'20×2 สุ่ม',massacre:'อมตะ 10 เทิร์น',basher:'40 + 50% แช่แข็ง',dtap:'โจมตี 3 ครั้ง',critical:'40 (50% ×2)',kamaa:'โจมตี 2 ครั้ง',mblast:'70×3',mpunch:'100 หน้า',mrain:'50×4',ryusei:'40–150×2',removal:'ลบออกจากสนาม',selfrem:'ซ่อนตัวเอง',explode:'ห้ามการ์ด 2 ตัว',idial:'100+50',bomb:'ระเบิด 8 เทิร์น',fmk:'80+heal 40',jus:'HP 50%',gawara:'สลับ+40',ofa:'ห้ามตีเพื่อน',callsea:'เรียก Leviathan',lib:'copy สกิล',shock:'40×4',hole:'หลุมดำ',eq:'50–300',yata:'60 (HP ต่ำกว่า)',amalow:'35×2 (ต่ำกว่า)',tensho:'60 (HP สูงกว่า)',amahigh:'35×2 (สูงกว่า)',logia:'50 ทั้งหมด+กันสกิล',gmanip:'HP เท่าเรา',grepel:'30 ทั้งหมด -100♥',grev:'80 -40♥',garea:'20 ทั้งหมด -100♥',wthorn:'+25×N',tconsume:'+10×N ทีม',transf:'HP = สูงสุด',hakai:'Raimei +500',boro:'65+♥40',kaifu:'ห้ามแตะ',dd:'ชาร์จ 150',shuron:'เก็บดาเมจ',dragond:'300 ทั้งหมด',rengoku:'120 ทั้งหมด',bufb:'200 ทั้งหมด -100♥',hellmem:'300',amput:'สะท้อน',mes:'ไม่โดนสกิล',lswap:'25×2 สลับ',kroom:'100 ต่ำสุด',gfinal:'สลับข้าม',eshake:'50-200 ทั้งหมด',shsmash:'50×2',seis:'40×2 ปิดสกิล',tect:'40×2 ปิดการ์ด',manem:'30 ทั้งหมด',sandst:'30 ปิดพาสซีฟ',spada:'50×2',dryseason:'50 ทั้งหมด ห้ามฮีล',dgrande:'100 ลบการ์ดสกิล',doa:'200 + COMBO',kokuto:'40×2 ห้ามโจมตี',yoru:'50 + Invisible',supreme:'75 ตรง',cognac:'70 +♥30',napo:'70 แช่แข็ง',maser:'50 + 50/ครั้ง',hela:'ฮีลตามโจมตี',obo:'ห้ามเลือก Big Mom ถาวร',mtrans:'Reflect',evol:'Tsuki +30',fdest:'นับ 35'};
+var CAST_SHORT={hofp:'ลบดีบัฟ → ATK +5/อัน',hpump:'กันตาย 1 เทิร์น',ladyb:'25 ทั้งหมด+×2',lgbt:'ดาเมจ ×2',dwink:'50 ×2 + รับดาเมจ ×2',lhorm:'+100HP ATK×2',rfield:'ทุกใบ ×2 +10',kop:'กันเป้า+แบ่งดาเมจ',kopx:'ประหาร 1 ตัว',nikyu:'หาย 4 เทิร์น+75',tskip:'หาย 4 เทิร์น+ATK',kpain:'50% ดาเมจทีม',famt:'ทีมล่องหน',delit:'ล็อกสกิล+พาสซีฟ',theal:'heal ทีม 25',bshock:'35 ทั้งหมด',bless:'50 / heal 30 ×3',gdivide:'50+แช่แข็ง ×2',lhero:'กัน+โจมตีเพิ่ม',bhole:'120 / 30',gimpact:'80-280 ทั้งหมด',sparking:'35×3',experiment:'20/การ์ด',plague:'20/โจมตี',pcoll:'แพร่ Debuff',interv:'เรียก Tsar',pcharge:'ชาร์จ 300',sentinel:'heal 20%',pguard:'กันทีม',pheal:'heal=ดาเมจเพื่อน',nemesis:'ATK+ถาวร',lucky:'โชคถาวร',xguild:'เรียก 2 ตัว',vboost:'50 Invis',redraw:'+3 การ์ด',bwheel:'วงล้อ',bbomb:'50+heal 20',kari:'35+debuff',raigo:'50+debuff',volt30:'10×n',volt60:'20×n',chaos:'การ์ด Enel',omori:'15–35/เทิร์น',clearl:'30×3',bird:'สะท้อน',fsword:'50+ห้าม heal',wingb:'10/100',nika:'ล้าง debuff',rewind:'ย้อนเวลา',timelapse:'ย้อน T5',nde:'15+10%',bigfist:'15% HP',parasite:'10% HP เป้า',recov:'ทีมรับ −50%',untch:'ทีมไม่ตกเป้า',pforce:'75 ×2',edgec:'ส่งดาเมจกลับ',rebirth:'สลับ HP',cfire:'10% HP',shira:'5% HP ×2',fheal:'25 ทั้งหมด+heal',fpillar:'50 + heal 50',femp:'ดูดเลือด 10 เทิร์น',pcdio:'50 ห้ามการ์ด',metalm:'60 ห้ามฮีล',mpol:'35×ครั้ง',mflight:'5×ครั้ง ทั้งหมด',dpunk:'ดาเมจ=HP เพื่อน',bwhite:'50+10% ×2',bblack:'50 ห้ามตี',breakw:'บังคับตีกัน',gthread:'สลับกระดาน',heal:'+25',heal2:'+50×2',tatsu:'25×2',smoke:'หลบ',vuln:'×2',silence:'ปิด',cold:'10×N',thunder:'10 ทั้งหมด',clutch:'สั่งศัตรู',lava:'50 หน้า',freeze:'แช่แข็ง',consume:'15+♥',precis:'×2',punk:'25/50',punisher:'35+♥',mantra:'50×4',shamble:'สลับ',karyu:'15/เทิร์น',fulgora:'25×2+♥',passive:'ติดตัว',observer:'ห้ามการ์ด',obskill:'80 สุดขอบ',infuse:'150+♥',newgen:'Sword+',divine:'ทำลาย',skywalk:'40',mouton:'30 HP>470',catcher:'200 สูงสุด',bajrang:'ทำลายคู่',halve:'ครึ่ง HP',cull:'สุ่มทำลาย',guardpt:'ตีแค่ Chopper',diable:'40+40',monster:'+200',ocho:'35+ห้าม',cien:'ตัดเหลือ 2',spider:'50 หน้า',demonio:'50/เทิร์น',cannon:'75+ทำลาย',super:'+50 ทีม',repair:'+100',tank:'สกิลเทิร์นหน้า',aubade:'ย้อน HP',revive:'ชุบ',milky:'ห้ามสกิล',fortune:'ศัตรู 2 ใบ',tempo:'ตี 3 ครั้ง',mirage:'30×3×3',tstrike:'100×3',cmd:'ก๊อปตัวละคร',iceblock:'+250',icewave:'แช่ 2 ตัว',freezing:'อมตะ',abszero:'แช่ทั้งหมด',donut:'ทำลายหน้า',peerless:'20×2 สุ่ม',massacre:'อมตะ 10 เทิร์น',basher:'40 + 50% แช่แข็ง',dtap:'โจมตี 3 ครั้ง',critical:'40 (50% ×2)',kamaa:'โจมตี 2 ครั้ง',mblast:'70×3',mpunch:'100 หน้า',mrain:'50×4',ryusei:'40–150×2',removal:'ลบออกจากสนาม',selfrem:'ซ่อนตัวเอง',explode:'ห้ามการ์ด 2 ตัว',idial:'100+50',bomb:'ระเบิด 8 เทิร์น',fmk:'80+heal 40',jus:'HP 50%',gawara:'สลับ+40',ofa:'ห้ามตีเพื่อน',callsea:'เรียก Leviathan',lib:'copy สกิล',shock:'40×4',hole:'หลุมดำ',eq:'50–300',yata:'60 (HP ต่ำกว่า)',amalow:'35×2 (ต่ำกว่า)',tensho:'60 (HP สูงกว่า)',amahigh:'35×2 (สูงกว่า)',logia:'50 ทั้งหมด+กันสกิล',gmanip:'HP เท่าเรา',grepel:'30 ทั้งหมด -100♥',grev:'80 -40♥',garea:'20 ทั้งหมด -100♥',wthorn:'+25×N',tconsume:'+10×N ทีม',transf:'HP = สูงสุด',hakai:'Raimei +500',boro:'65+♥40',kaifu:'ห้ามแตะ',dd:'ชาร์จ 150',shuron:'เก็บดาเมจ',dragond:'300 ทั้งหมด',rengoku:'120 ทั้งหมด',bufb:'200 ทั้งหมด -100♥',hellmem:'300',amput:'สะท้อน',mes:'ไม่โดนสกิล',lswap:'25×2 สลับ',kroom:'100 ต่ำสุด',gfinal:'สลับข้าม',eshake:'50-200 ทั้งหมด',shsmash:'50×2',seis:'40×2 ปิดสกิล',tect:'40×2 ปิดการ์ด',manem:'30 ทั้งหมด',sandst:'30 ปิดพาสซีฟ',spada:'50×2',dryseason:'50 ทั้งหมด ห้ามฮีล',dgrande:'100 ลบการ์ดสกิล',doa:'200 + COMBO',kokuto:'40×2 ห้ามโจมตี',yoru:'50 + Invisible',supreme:'75 ตรง',cognac:'70 +♥30',napo:'70 แช่แข็ง',maser:'50 + 50/ครั้ง',hela:'ฮีลตามโจมตี',obo:'ห้ามเลือก Big Mom ถาวร',mtrans:'Reflect',evol:'Tsuki +30',fdest:'นับ 35'};
 CAST_LABEL.kamusari='ศัตรูทุกตัว 150 ดาเมจ · โอกาส 50% Critical ×2 (สุ่มแยกทุกตัว)';CAST_SHORT.kamusari='150 ทั้งหมด · Crit 50%';
 CAST_LABEL.swordace='เลือกศัตรู 3 ตัว โดน 50 · ผู้ใช้ Invisible (3 เทิร์นรวมเทิร์นที่ใช้)';CAST_SHORT.swordace='50 ×3 + Invisible';
 CAST_LABEL.voat='สุ่มการ์ดกลาง 1 ใบ · เลือกเพื่อน 3 ตัว โจมตีปกติ +20 จนจบเทิร์น';CAST_SHORT.voat='การ์ดกลาง + ATK 20';
@@ -1910,6 +1910,7 @@ function calcDmg(tt,base,via,hostile){
   var csrc=(curSrc&&G.fields[curSrc.s])?G.fields[curSrc.s][curSrc.i]:null;
   if(csrc&&hostile!==false&&base>0&&via!=='direct'){if(wOn(csrc,'rf'))base+=10;if(wOn(csrc,'dx'))base*=2}
   if(wOn(tt,'dmx'))m*=2;
+  if(G.gt&&hostile!==false&&via!=='direct'&&G.fields[G.gt.owner].indexOf(tt)>=0)m*=2; /* God Thread: ตัวละครศัตรูที่ถูกคุมรับดาเมจ ×2 */
   if(tt.vuln)m*=Math.pow(2,Math.max(1,+tt.vuln||1));
   if(tt.mark2)m*=Math.pow(2,Math.max(1,+tt.mark2||1));
   if(tt.empV&&via!=='direct')m*=2; /* Empress: ×2 ครั้งเดียว */
@@ -4482,7 +4483,7 @@ function resolveCast0(p){
       G.gt={owner:side};G.ff=null;G.skillUses=0;G.attacks=0;
       G.fields.p1.concat(G.fields.p2).forEach(function(z){if(z){z.attacked=false;z.cardAttacked=false;z.casting=false;z.charge=null;z.atkN=0;z.tempo=0}});
       if(!G.test){G.hands[side]=drawSkills(side,3);addNeutral(side)}else G.hands[side].forEach(function(hh){hh.used=false;hh.choice=-1});
-      msg=pre+' · สลับกระดาน! การ์ดในสนามของ '+PN[side]+' กลายเป็นตัวละครของ '+PN[foe]+' ทั้งหมด (โควตา/การ์ดสกิลสุ่มใหม่ · โจมตีและใช้สกิลใส่พวกเดียวกันเองได้) · กดจบเทิร์นเพื่อสลับกลับ';render();toast('God Thread!','สลับกระดานแล้ว');
+      msg=pre+' · สลับกระดาน! การ์ดในสนามของ '+PN[side]+' กลายเป็นตัวละครของ '+PN[foe]+' ทั้งหมด (โควตา/การ์ดสกิลสุ่มใหม่ · โจมตีและใช้สกิลใส่พวกเดียวกันเองได้) · ตัวละครศัตรูรับดาเมจ ×2 · กดจบเทิร์นเพื่อสลับกลับ';render();toast('God Thread!','สลับกระดานแล้ว');
     };
     if(GT_VIDEO){busy=true;playGtFx(function(){busy=false;if(!G||G.over)return;gtRun()},'godthread.mp4',!G.ai&&side==='p2')}else gtRun();
   }else if(fx==='basher'){
@@ -4554,7 +4555,10 @@ function resolveCast0(p){
     if(ivl){wSet(ivl,'dx',G.turn,G.turn+1);wSet(ivl,'dmx',G.turn+1,G.turn+4);floatGood(side,p.chosen[0],'ดาเมจ ×2')}
     msg=pre+' · '+(ivl?ivl.name:'')+' ทำดาเมจ ×2 ในเทิร์นนี้ · ติดสถานะรับดาเมจ ×2 ตลอด 2 เทิร์นของศัตรู';render();
   }else if(fx==='dwink'){
-    applyHits(p.chosen.map(function(i){return {ts:foe,ti:i,dmg:45,via:VIA}}),pre,side);
+    var dwT=p.chosen.map(function(i){return G.fields[foe][i]});
+    applyHits(p.chosen.map(function(i){return {ts:foe,ti:i,dmg:50,via:VIA}}),pre,side,'รับดาเมจ ×2 จนจบเทิร์นถัดไปของเรา',function(){
+      dwT.forEach(function(z){if(z&&!z.dying)wSet(z,'dmx',G.turn,G.turn+3)});render(); /* ติดหลังดาเมจ 50 */
+    });
   }else if(fx==='lhorm'){
     var ivr=G.fields[side][p.chosen[0]];
     if(ivr){ivr.max+=100;ivr.hp+=100;ivr.xAtk=(+ivr.xAtk||0)+2;ivr.xExp=G.turn;wSet(ivr,'dx',G.turn,G.turn+4);wSet(ivr,'dmx',G.turn,G.turn+4);floatGood(side,p.chosen[0],'+100 HP')}
@@ -5143,12 +5147,20 @@ function aiLoop(g){
   aiGo=true;try{endTurn()}finally{aiGo=false}
 }
 var AI_S='p2',AI_F='p1';
-function aiDmg(t,base,via){var d=calcDmg(t,base,via,true),fl=(has(t,'marco')&&via!=='normal')?1:0;return Math.max(0,Math.min(d,t.hp-fl))}
+/* เป้าที่ทำลายไม่ได้ในจังหวะนี้: เหลือ HP อย่างน้อย 1 */
+function aiFloor(t,via){return ((has(t,'marco')&&via!=='normal')||t.surv)?1:0}
+/* โจมตีแล้วไม่เข้า (อมตะ/โล่/สะท้อน) */
+function aiNoHurt(t,via){return t.immLeft>0||!!t.kaifu||(t.logia>0&&via!=='normal')||!!t.refl||(!!t.amp&&via==='normal')}
+function aiDmg(t,base,via){
+  if(aiNoHurt(t,via))return 0;
+  var d=calcDmg(t,base,via,true);if(t.krz>G.turn)d=Math.ceil(d/2);
+  return Math.max(0,Math.min(d,t.hp-aiFloor(t,via)));
+}
 function aiThreat(c){var m=0;aiPlain(c).forEach(function(x){if(x.d>m)m=x.d});if(has(c,'queen')||has(c,'jack')||has(c,'shanks')||has(c,'croc')||has(c,'buggy'))m+=60;return m}
 function aiPlain(c){return xMoves(c).filter(function(m){var f=fxOf(m.n);return !f||f==='multi2'||f==='exec'})}
 function sm(){return !!G&&(!!G.aiv||!!G.smartAi)&&!(G.smartOff&&G.smartOff[AI_S])}
 function aiVal(t,base,via,instant){
-  var mar=has(t,'marco')&&via!=='normal',a=instant?t.hp-(mar?1:0):aiDmg(t,base,via);
+  var mar=aiFloor(t,via)>0,a=instant?t.hp-(mar?1:0):aiDmg(t,base,via);
   if(a<=0)return 0;
   var kill=a>=t.hp&&!mar;
   if(sm()){
@@ -5208,8 +5220,12 @@ function aiCands(){
 function aiCardCands(hi,si,k,h,c,mv,cost,add){
   var S=AI_S,F=AI_F,fx=fxOf(mv.n),sp=CASTS[fx],t,own=!h,atkOk=G.attacks<maxAtk()||!!h,foes;
   var vv=own?(fx?'skill':'normal'):'card';
-  if(sm()&&sp&&!sp.dmg&&h)cost=0;
-  if(fx==='passive'||fx==='shamble')return;
+  if(h&&sp){ /* การ์ดสกิลไม่กินการโจมตีของตัวละคร: หักค่าเสียโอกาสเฉพาะการ์ดดาเมจตอนโควตาโจมตีไม่พอ */
+    if(!sp.dmg)cost=0;
+    else{var rdy=0;for(var q0=0;q0<SLOTS;q0++)if(aiCanNormal(q0))rdy++;if(rdy<maxAtk()-G.attacks)cost=0}
+  }
+  if(fx==='passive')return;
+  if(h&&sp&&!sp.dmg&&!AI_NOBOOST[fx]){var add0=add;add=function(sc0,key0,run0){if(sc0>0)add0(sc0+16,key0,run0)}}
   if(G.peace===S&&(!sp||sp.dmg))return;
   if(own&&c.noSkill&&fx)return;
   if(fx==='phoenix'){
@@ -5244,6 +5260,37 @@ function aiCardCands(hi,si,k,h,c,mv,cost,add){
   var hv=function(a){return a.reduce(function(x,y){return x+y},0)};
   var V=function(j,d){return aiVal(G.fields[F][j],d,vv)};
   var pairs=function(list,f){for(var x=0;x<list.length;x++)for(var y=x+1;y<list.length;y++)add(f(list[x],list[y]),'.'+list[x]+'.'+list[y],cast([list[x],list[y]]))};
+  if(fx==='shamble'){
+    if(G.swap)return;
+    var shA=-1;G.fields[S].forEach(function(z,i2){if(alive(z)&&!z.gone&&!z.swapMark&&(shA<0||z.hp/z.max<G.fields[S][shA].hp/G.fields[S][shA].max))shA=i2});
+    if(shA<0)return;
+    var shP={kind:'cast',fx:fx,side:S,hi:hi,si:si,k:k,pool:'enemy',need:1,chosen:[],psid:F,dual:true,second:true,a:shA,own:own};
+    castEligible(shP).forEach(function(j){add(10+aiThreat(G.fields[F][j])*0.25+(1-G.fields[S][shA].hp/G.fields[S][shA].max)*20-cost,'.'+j,cast([j],{a:shA,second:true,pool:'enemy',psid:F}))});
+    return;
+  }
+  if(fx==='gfinal'){
+    var wth=function(z){return z.hp*0.25+aiThreat(z)*0.8},gfA=-1;
+    G.fields[S].forEach(function(z,i2){if(alive(z)&&!z.gone&&!z.swapMark&&(gfA<0||wth(z)<wth(G.fields[S][gfA])))gfA=i2});
+    if(gfA<0)return;
+    var gfP={kind:'cast',fx:fx,side:S,hi:hi,si:si,k:k,pool:'enemy',need:1,chosen:[],psid:F,dual:true,second:true,a:gfA,own:own};
+    castEligible(gfP).forEach(function(j){var gain=wth(G.fields[F][j])-wth(G.fields[S][gfA]);if(gain>25)add(gain-cost,'.'+j,cast([j],{a:gfA,second:true,pool:'enemy',psid:F}))});
+    return;
+  }
+  if(fx==='dvedge'){el.forEach(function(j){var n0=buffCount(G.fields[F][j]);if(n0>0)add(14+8*n0-cost,'.'+j,cast([j]))});return}
+  if(fx==='dvinu'){if(!c.dvPerm)el.forEach(function(j){var z=G.fields[F][j];add(18+aiThreat(z)*0.2-cost,'.'+j,cast([j]))});return}
+  if(fx==='dvrand'){if(!c.dvo&&!c.dvPerm&&visibleFoes(F).length)add(18-cost,'',cast([]));return}
+  if(fx==='dvtail'){el.forEach(function(j){var z=G.fields[S][j];if(deck.skills.some(function(q){return isOn(q)&&!q.once&&nameMatch(z.name,q.name)&&!q.moves.some(function(m){return fxOf(m.n)==='dvtail'})}))add(26-cost,'.'+j,cast([j]))});return}
+  if(fx==='dvwave'){el.forEach(function(j){var z=G.fields[S][j];add(aiHealVal(j,z.dealtP||0)-cost,'.'+j,cast([j]))});return}
+  if(fx==='bgrock'||fx==='bgmad'){ /* Burgess */
+    var bgm=fx==='bgrock'?60:65,bgs=fx==='bgrock'?30:35;
+    var bgv=function(j){var sc=V(j,bgm);[j-1,j+1].forEach(function(n){var z=G.fields[F][n];if(z&&alive(z)&&!z.hidden&&!blockReason(c,F,n,vv))sc+=V(n,bgs)});return sc};
+    if(fx==='bgrock')el.forEach(function(j){add(bgv(j)-cost,'.'+j,cast([j]))});
+    else{var bgf=G.fields[F][si];if(alive(bgf)&&!bgf.hidden&&!blockReason(c,F,si,vv))add(bgv(si)-cost,'',cast([si]))}
+    return}
+  if(fx==='bgelbow'){el.forEach(function(j){add(V(j,50)+14-cost,'.'+j,cast([j]))});return}
+  if(fx==='bgover'){if(c.hp<=100)return;var bov=0;visibleFoes(F).forEach(function(j){if(!blockReason(c,F,j,vv))bov+=V(j,25)});if(bov>0)add(bov-cost,'',cast([]));return}
+  if(fx==='bgworld'){if(!c.bgImm)add(40-cost,'',cast([]));return}
+  if(fx==='aircrack'||fx==='kurouzu'){el.forEach(function(j){add(V(j,100)+12-cost,'.'+j,cast([j]))});return}
   if(fx==='fpunch'){if(el.length<2)el.forEach(function(j){add(V(j,50)+14-cost,'.'+j,cast([j]))});else pairs(el,function(a,b){return V(a,50)+V(b,50)+28});return}
   if(fx==='fwall'){var fwv=0;G.fields[S].forEach(function(z){if(alive(z)&&!z.holeUntil&&!z.gone&&!z.noHeal)fwv+=Math.max(0,Math.min(40,z.max-z.hp))});if(fwv>=20&&!(G.bless||[]).some(function(b){return b.side===S&&b.hv===20&&b.hl>0}))add(fwv*0.7-cost,'',cast([]));return}
   if(fx==='ryuso'){if(el.length<2)el.forEach(function(j){add(V(j,45)+8-cost,'.'+j,cast([j]))});else pairs(el,function(a,b){return V(a,45)+V(b,45)+16});return}
@@ -5296,7 +5343,6 @@ function aiCardCands(hi,si,k,h,c,mv,cost,add){
   if(fx==='evol'){if(xMoves(c).some(function(m){return /mochitsuki/.test(lt(m.n))}))add(16-cost,'',cast([]));return}
   if(fx==='fdest'){if(!c.fd)add(45-cost,'',cast([]));return}
   if(fx==='amput'||fx==='mes'){el.forEach(function(j){add(6+aiThreat(G.fields[S][j])*0.08-cost,'.'+j,cast([j]))});return}
-  if(fx==='gfinal')return;
   if(fx==='lswap'||fx==='shsmash'||fx==='seis'||fx==='tect'){var l1={lswap:25,shsmash:50,seis:40,tect:40}[fx],l2=fx==='seis'||fx==='tect'?10:0;if(el.length<2)el.forEach(function(j){add(V(j,l1)+l2-cost,'.'+j,cast([j]))});else pairs(el,function(a,b){return V(a,l1)+V(b,l1)+l2*2});return}
   if(fx==='eshake'){var ev2=visibleFoes(F).filter(function(i){return !blockReason(c,F,i,vv)});if(ev2.length)add(hv(ev2.map(function(j){return V(j,125)}))-cost,'',cast([]));return}
   if(fx==='kroom'){var kv=visibleFoes(F).filter(function(i){return !blockReason(c,F,i,vv)}).sort(function(a,b){return G.fields[F][a].hp-G.fields[F][b].hp});if(kv.length){var kq=G.fields[F][kv[0]],ko=Math.max(0,100-kq.hp),kvv=V(kv[0],100);kv.slice(1).forEach(function(j){kvv+=V(j,ko)});add(kvv-cost,'',cast([]))}return}
@@ -5324,7 +5370,6 @@ function aiCardCands(hi,si,k,h,c,mv,cost,add){
     else add(aiVal(ft,aiExtra(si),vv)*0.9-cost,'',cast([si]));
     return;
   }
-  if(fx==='zrush')return;
   if(fx==='sclash'){el.forEach(function(j){add(5-cost,'.'+j,cast([j]))});return}
   if(fx==='scontrol'){el.forEach(function(j){var ap=atkPower(G.fields[F][j]),sc=0;[j-1,j+1].forEach(function(n){if(n>=0&&n<G.fields[F].length&&alive(G.fields[F][n])&&!G.fields[F][n].hidden&&!blockReason(c,F,n,vv))sc+=V(n,ap)});if(sc>0)add(sc-cost,'.'+j,cast([j]))});return}
   if(fx==='bheal'){
@@ -5334,7 +5379,7 @@ function aiCardCands(hi,si,k,h,c,mv,cost,add){
     castEligible(bdp).forEach(function(j){var ap=atkPower(G.fields[F][j]);add(V(j,ap)+aiHealVal(bai,ap)-cost,'.'+j,cast([j],{a:bai,second:true,pool:'enemy',psid:F}))});
     return;
   }
-  if(fx==='ymine'){
+  if(fx==='ymine'||fx==='zrush'){
     if(!G.fields[S].some(function(z){return !z}))return;
     var ybk=null;['p1','p2'].forEach(function(gs){((G.grave&&G.grave[gs])||[]).forEach(function(e,q){if(!ybk||e.c.max>ybk.m)ybk={gs:gs,k:q,m:e.c.max}})});
     if(ybk)add(55-cost,'',cast([ybk.k],{gs:ybk.gs}));
@@ -5361,16 +5406,19 @@ function aiCardCands(hi,si,k,h,c,mv,cost,add){
   if(fx==='smoke'){el.forEach(function(j){var z=G.fields[S][j];add((1-z.hp/z.max)*60-cost,'.'+j,cast([j]))});return}
   if(fx==='tatsu'){if(el.length<2)el.forEach(function(j){add(V(j,25),'.'+j,cast([j]))});else pairs(el,function(a,b){return V(a,25)+V(b,25)});return}
   if(c.guard&&(fx==='thunder'||fx==='obskill'||fx==='mouton'))return;
-  if(fx==='halve'||fx==='cull')return;
+  if(fx==='halve'||fx==='cull'){ /* ใช้เมื่อเสียเปรียบเท่านั้น */
+    var tot=function(sd){return G.fields[sd].reduce(function(a,z){return a+(alive(z)?z.hp:0)},0)},mine=tot(S),his=tot(F);
+    if(fx==='halve'?his>mine*1.3:(his>mine*1.3&&Math.floor(aliveCnt(F)/2)>=Math.floor(aliveCnt(S)/2)))add(20+(his-mine)*0.1-cost,'',cast([]));
+    return}
   if(fx==='ofa'){add(10-cost,'',cast([]));return}
   if(fx==='callsea'){if(G.fields[S].some(function(z){return !z})&&!G.fields[S].some(function(z){return alive(z)&&/leviathan/i.test(z.name)})&&deck.chars.some(function(z){return /leviathan/i.test(z.name)}))add(60-cost,'',cast([]));return}
-  if(fx==='lib'){return}
+  if(fx==='lib'){el.forEach(function(j){var z=G.fields[F][j];if(deck.skills.some(function(q){return isOn(q)&&nameMatch(z.name,q.name)}))add(14+aiThreat(z)*0.05-cost,'.'+j,function(){aiLib(cast([j],{_pd:1}),si)})});return}
   if(fx==='hofp'){el.forEach(function(j){var z=G.fields[S][j];if(z&&(z.frozen||z.silenced||z.noSkill||z.noBasic||z.vuln||z.mark2||z.noHeal||z.delPass||z.noPassive||z.maser))add(16-cost,'.'+j,cast([j]))});return}
   if(fx==='kop'){add(6-cost,'',cast([]));return}
   if(fx==='hpump'){el.forEach(function(j){var z=G.fields[S][j];if(z&&z.hp<75)add(25-z.hp/5-cost,'.'+j,cast([j]))});return}
   if(fx==='ladyb'){aoeCtx=true;var lbv=0;visibleFoes(F).forEach(function(j){if(!blockReason(c,F,j,vv))lbv+=V(j,25)});aoeCtx=false;if(lbv>0)add(lbv-cost,'',cast([]));return}
   if(fx==='lgbt'){el.forEach(function(j){add(10-cost,'.'+j,cast([j]))});return}
-  if(fx==='dwink'){if(el.length<2)el.forEach(function(j){add(V(j,45),'.'+j,cast([j]))});else pairs(el,function(a,b){return V(a,45)+V(b,45)});return}
+  if(fx==='dwink'){if(el.length<2)el.forEach(function(j){add(V(j,50)+20-cost,'.'+j,cast([j]))});else pairs(el,function(a,b){return V(a,50)+V(b,50)+40-cost});return}
   if(fx==='lhorm'){el.forEach(function(j){add(18-cost,'.'+j,cast([j]))});return}
   if(fx==='rfield'){add(3-cost,'',cast([]));return}
   if(fx==='famt'){add(8-cost,'',cast([]));return}
@@ -5537,6 +5585,23 @@ function aiCardCands(hi,si,k,h,c,mv,cost,add){
       });
     });
   }
+}
+var AI_NOBOOST={selfrem:1,rfield:1,explode:1};
+/* Liberation ของ AI: เลือกสกิลที่ copy และเป้าหมายเองให้จบ ไม่เปิดหน้าต่างค้าง */
+function aiLib(run,si){
+  var S=AI_S,F=AI_F;run();
+  if(picking&&picking.mode==='lib'){var best=0;picking.opts.forEach(function(o,q){var cur=picking.opts[best];if(o.fx!=='passive'&&(cur.fx==='passive'||o.d>cur.d))best=q});choosePick(best)}
+  var guard=0;
+  while(pend2&&pend2.kind==='cast'&&guard++<6){
+    var p=pend2,el=castEligible(p);if(!el.length)break;
+    var ally=p.psid===S&&p.pool==='ally';
+    el.sort(function(a,b){var x=G.fields[p.psid][a],y=G.fields[p.psid][b];if(!x||!y)return 0;return ally?x.hp/x.max-y.hp/y.max:aiVal(y,60,'skill')-aiVal(x,60,'skill')});
+    castPick(el[0]);
+  }
+  if(pend2&&pend2.kind==='phoenix'){var pt=aiFoes(G.fields[S][si],'skill')[0];if(pt!==undefined)finishSecond(pt)}
+  if(pend2){pend2=null;clearPend()}
+  var c=G.fields[S][si];
+  if(c&&c.charge&&c.charge.own&&!c.dying){var fo=aiFoes(c,'skill');fo.sort(function(a,b){return aiVal(G.fields[F][b],c.charge.d||50,'skill')-aiVal(G.fields[F][a],c.charge.d||50,'skill')});if(fo.length)attack(S,si,fo[0],null,fo[1]===undefined?null:fo[1])}
 }
 function aiSig(){return G.attacks*1000+G.skillUses*100+G.hands[AI_S].filter(function(h){return h.used}).length*10+G.fields[AI_S].filter(function(c){return c&&c.attacked}).length*3+(busy?1:0)+(pend2?1:0)}
 function aiGtAct(){
@@ -10166,9 +10231,25 @@ var BOXES=[
 {id:'chibi',name:'Chibi Box',img:'chibi_box.webp',price:3000,sale:true,until:Date.UTC(2026,11,28,16,59,59,999),tiers:[
  {s:'portgas_d_ace_chibi',p:0.005},{s:'katakuri_chibi',p:0.005},{s:'sanji_chibi',p:0.005},{s:'zoro_chibi',p:0.005},{s:'eustass_kid_chibi',p:0.005},{s:'ticket_1',p:0.02},{s:'dc_1',p:0.02},
  {s:'scrap_gold_2',p:0.035},{s:'scrap_gold_1',p:0.05},{s:'scrap_silver_2',p:0.065},{s:'scrap_silver_1',p:0.08}]},
+{id:'office',name:'Office Box',img:'office_box.webp',price:5000,sale:true,until:Date.UTC(2026,11,29,16,59,59,999),tiers:[
+ {s:'nami_office',p:0.0025},{s:'luffy_office',p:0.0025},{s:'monkey_d_garp_office',p:0.0025},{s:'king_office',p:0.0025},{s:'doflamingo_office',p:0.0025},{s:'nico_robin_office',p:0.0025},{s:'kizaru_office',p:0.0025},{s:'zoro_office',p:0.0025},{s:'dracule_mihawk_office',p:0.0025},{s:'boa_hancock_office',p:0.0025},
+ {s:'ticket_1',p:0.02},{s:'bs_1',p:0.01},{s:'b2_1',p:0.01},{s:'dc_1',p:0.02},
+ {s:'scrap_gold_2',p:0.035},{s:'scrap_gold_1',p:0.05},{s:'scrap_silver_2',p:0.065},{s:'scrap_silver_1',p:0.08}]},
 {id:'test',name:'Test',img:'zoro_treasure.png',price:2000,noMoney:true,tiers:[
  {s:'luffy_limited1',p:1}]}];
 var SKX={
+  nami_office:{n:'Nami Office',c:'#5ce1e6',t:'Office'},
+  luffy_office:{n:'Luffy Office',c:'#5ce1e6',t:'Office'},
+  monkey_d_garp_office:{n:'Monkey D. Garp Office',c:'#5ce1e6',t:'Office'},
+  king_office:{n:'King Office',c:'#5ce1e6',t:'Office'},
+  doflamingo_office:{n:'Doflamingo Office',c:'#5ce1e6',t:'Office'},
+  nico_robin_office:{n:'Nico Robin Office',c:'#5ce1e6',t:'Office'},
+  kizaru_office:{n:'Kizaru Office',c:'#5ce1e6',t:'Office'},
+  zoro_office:{n:'Zoro Office',c:'#5ce1e6',t:'Office'},
+  dracule_mihawk_office:{n:'Dracule Mihawk Office',c:'#5ce1e6',t:'Office'},
+  boa_hancock_office:{n:'Boa Hancock Office',c:'#5ce1e6',t:'Office'},
+  bs_1:{n:'Bounty Shield x1',c:'#6fb7ff',t:'ไอเทม',bs:1},
+  b2_1:{n:'Bounty x2 x1',c:'#ff9f43',t:'ไอเทม',b2:1},
   portgas_d_ace_chibi:{n:'Portgas D. Ace Chibi',c:'#ff8fc7',t:'Chibi'},
   katakuri_chibi:{n:'Katakuri Chibi',c:'#ff8fc7',t:'Chibi'},
   sanji_chibi:{n:'Sanji Chibi',c:'#ff8fc7',t:'Chibi'},
@@ -10295,13 +10376,13 @@ function tierX(p){var k=p.sk||p.ky;return k?[SKX[k].c,SKX[k].t]:tier(p)}
 function cellX(p){
  if(!p.sk&&!p.ky)return cell(p);
  var c=E('div','rlCell'+((p.sk&&SKX[p.sk]&&SKX[p.sk].rb)?' rb':''));c.style.setProperty('--r',tierX(p)[0]);
- c.appendChild(p.tix?mqImg('slot_ticket.png','🎫'):p.dc?mqImg('doublecoin.png','🪙'):p.ky?scrapImg(p.sc):prizeImg(p.sk));c.appendChild(E('span','',SKX[p.sk||p.ky].n));return c;
+ c.appendChild(p.tix?mqImg('slot_ticket.png','🎫'):p.dc?mqImg('doublecoin.png','🪙'):p.bs?bsImg():p.b2?b2Img():p.ky?scrapImg(p.sc):prizeImg(p.sk));c.appendChild(E('span','',SKX[p.sk||p.ky].n));return c;
 }
 
 /* ---- สุ่ม ---- */
 function rollRaw(box,mult){
  var r=Math.random(),acc=0;
- for(var i=0;i<box.tiers.length;i++){acc+=box.tiers[i].p*(mult||1);if(r<acc){var tk=box.tiers[i].s,sx=SKX[tk];return sx&&sx.tix?{ky:tk,tix:sx.tix,bx:box.id}:sx&&sx.dc?{ky:tk,dc:sx.dc,bx:box.id}:sx&&sx.sc?{ky:tk,sc:sx.sc,q:sx.q,bx:box.id}:{sk:tk,bx:box.id}}}
+ for(var i=0;i<box.tiers.length;i++){acc+=box.tiers[i].p*(mult||1);if(r<acc){var tk=box.tiers[i].s,sx=SKX[tk];return sx&&sx.tix?{ky:tk,tix:sx.tix,bx:box.id}:sx&&sx.dc?{ky:tk,dc:sx.dc,bx:box.id}:sx&&sx.sc?{ky:tk,sc:sx.sc,q:sx.q,bx:box.id}:sx&&sx.bs?{ky:tk,bs:sx.bs,bx:box.id}:sx&&sx.b2?{ky:tk,b2:sx.b2,bx:box.id}:{sk:tk,bx:box.id}}}
  return {a:100+Math.floor(Math.random()*301),bx:box.id};
 }
 function rollFor(n,box,mult){
@@ -10319,6 +10400,8 @@ var xSettle0=settle;settle=function(n){
   if(dcN(m,'dcp')<DC_CAP)m.dcp=Math.min(DC_CAP,dcN(m,'dcp')+p.dc);
   else{if(!window.cdCoins||!window.cdCoins.add(n,400,'เปิด '+bx.name))return;toast('Double Coin รอรับเต็มแล้ว','ได้รับ 400 เบรีแทน')}
  }
+ else if(p.bs){m.bs=bsN(m)+p.bs}
+ else if(p.b2){m.b2=b2N(m)+p.b2}
  else if(p.ky){var sb=bxMap(m),sid=SCID[p.sc];sb[sid]=(+sb[sid]||0)+(+p.q||0)}
  else if(p.sk)skMapOf(m)[p.sk]=1;
  else if(!window.cdCoins||!window.cdCoins.add(n,p.a,'เปิด '+bx.name))return;
@@ -10372,9 +10455,11 @@ function prizeRows(prizes){
   else if(sx.tix)im=mqImg('slot_ticket.png','🎫');
   else if(sx.dc)im=mqImg('doublecoin.png','🪙');
   else if(sx.sc)im=scrapImg(sx.sc);
+  else if(sx.bs)im=bsImg();
+  else if(sx.b2)im=b2Img();
   else im=prizeImg(x.k);
   t.appendChild(im);t.appendChild(E('span','',x.l));
-  if(sx&&!sx.tix&&!sx.dc&&!sx.sc&&own[x.k]){t.classList.add('own');t.appendChild(E('div','ownB','✔ ได้รับแล้ว'))}
+  if(sx&&!sx.tix&&!sx.dc&&!sx.sc&&!sx.bs&&!sx.b2&&own[x.k]){t.classList.add('own');t.appendChild(E('div','ownB','✔ ได้รับแล้ว'))}
   g.appendChild(t);
  });
  return g;
@@ -10452,6 +10537,8 @@ function pic10(p){
  if(p.nikka){var i=nikkaImg();i.className='';return i}
  if(p.tix)return mqImg('slot_ticket.png','🎫');
  if(p.dc)return mqImg('doublecoin.png','🪙');
+ if(p.bs)return bsImg();
+ if(p.b2)return b2Img();
  if(p.ky)return scrapImg(p.sc);
  return p.sk?prizeImg(p.sk):coinIco();
 }
@@ -15951,7 +16038,7 @@ function eliteOn(){var s=G&&G.sty&&G.sty[AI_S];return !!(s&&s.elite)}
 var aiVal0=aiVal;
 aiVal=function(t,base,via,instant){
   if(!eliteOn())return aiVal0.apply(this,arguments);
-  var mar=has(t,'marco')&&via!=='normal',raw=instant?t.hp-(mar?1:0):calcDmg(t,base,via,true),a=instant?raw:aiDmg(t,base,via);
+  var mar=aiFloor(t,via)>0,raw=instant?t.hp-(mar?1:0):calcDmg(t,base,via,true),a=instant?raw:aiDmg(t,base,via);
   if(a<=0)return 0;
   var kill=a>=t.hp&&!mar,th=aiThreat(t),left=G.fields[AI_F].filter(function(z){return alive(z)&&!z.dying}).length;
   var v=a*(1+th/55)+a/Math.max(1,t.hp)*105;
@@ -16076,6 +16163,7 @@ window.addEventListener('load',function(){setTimeout(run,6000)});
    ทุกครั้งที่อัปเดตเกม: เพิ่มรายการใหม่ "ไว้บนสุด" ของ OPCU_NEWS ด้านล่าง (v = เลขเวอร์ชันใหม่, d = วันที่, t = ชื่อหัวข้อ, items = รายการที่เพิ่ม/แก้)
    เวอร์ชันบนสุดจะแสดงเป็นเวอร์ชันปัจจุบัน และมีจุดแดงขึ้นที่ไอคอนให้ผู้เล่นที่ยังไม่ได้อ่าน */
 var OPCU_NEWS=[
+ {v:'opcu.v.2.11',d:'28 ธ.ค. 2026',t:'กล่องใหม่ Office Box · ปรับ AI และสกิล',items:['กล่องสุ่มใหม่ Office Box ราคา 5,000 เบรี ขายถึง 29 ธ.ค. 2026 เวลา 23:59 น.','Office Box: ลุ้นสกิน Office 10 แบบ (Nami, Luffy, Monkey D. Garp, King, Doflamingo, Nico Robin, Kizaru, Zoro, Dracule Mihawk, Boa Hancock), ตั๋วสล็อต, Bounty Shield, Bounty x2, Double Coin และ Scraps','AI ใช้การ์ดสกิลสายบัฟ/ดีบัฟบ่อยขึ้น และใช้สกิลของ Law, Catarina Devon, Burgess และอีกหลายตัวได้แล้ว','AI เลือกเป้าหมายฉลาดขึ้น ไม่ทุ่มโจมตีใส่ศัตรูที่อมตะ มีโล่ สะท้อนดาเมจ หรือยังทำลายไม่ได้','Dead Wink: ศัตรู 2 ตัวโดน 50 แล้วติดสถานะรับดาเมจ ×2 จนจบเทิร์นถัดไปของผู้ใช้','God Thread: ตัวละครศัตรูรับดาเมจ ×2 ตลอดช่วงที่คุมกระดาน']},
  {v:'opcu.v.2.10',d:'27 ธ.ค. 2026',t:'แก้ไข Catarina Devon',items:['เพิ่มห้องเชิญ 3 คน (ระบบต่อสู้ยังไม่เปิด)','Mirror Egde ยืมบัฟดีได้ครบทุกชนิด และคืนเวลาที่เหลือ','Tail of Dangerous ไม่สุ่มได้การ์ดที่ถูกแบน']},
  {v:'opcu.v.2.9',d:'27 ธ.ค. 2026',t:'ตัวละครใหม่: Catarina Devon',items:['พาสซีฟ Dark Portrait (กดใช้ไม่ได้): เปลี่ยนตามสกิลตัวละครหรือพาสซีฟของศัตรูที่อยู่ด้านหน้า ถ้าเป็นสกิลที่กดได้ก็ใช้งานได้','Mirror Egde: เลือกศัตรู 1 ตัว ยืมบัฟดีมาใช้จนถึงเทิร์นหน้าแล้วคืนกลับ','Tail of Dangerous: เลือกเพื่อน 1 ตัว สุ่มการ์ดสกิล (ยกเว้นอันติเมต) ขึ้นมือ ใช้ได้ทันทีไม่นับโควตา','Unpredictable: สุ่มแปลงเป็นศัตรู 1 ตัว (ยกเว้น HP) จนถึงเทิร์นหน้า','Terror Wave: Heal เพื่อน 1 ตัว เท่ากับดาเมจที่ตัวนั้นทำในเทิร์นก่อนหน้า','Inu Inu no Mi: แปลงเป็นศัตรูที่เลือกอย่างถาวร (ยกเว้น HP) และสุ่มได้การ์ดอันติของตัวนั้นอีกครั้ง']},
  {v:'opcu.v.2.8',d:'27 ธ.ค. 2026',t:'ปรับสกิล',items:['Air Crack: ดาเมจ 100 และตัวเองได้ Invisible ในเทิร์นหน้า','Kurouzu: ดาเมจ 100 และได้รับความเสียหายลดลง 50% ในเทิร์นหน้า','Liberation: เลือกศัตรู 1 ตัว แล้วสุ่มการ์ดสกิลของตัวนั้น 1 ใบมาใช้ได้','Tensho Kogeki: ศัตรูที่ HP สูงกว่าตัวเอง โดน 35 และใช้การ์ดสกิลไม่ได้ในเทิร์นหน้า','Ama no Murakuma: ศัตรูที่ HP สูงกว่าตัวเอง โดน 35 และโจมตีไม่ได้ในเทิร์นหน้า','Yata no Kagami: ศัตรูที่ HP ต่ำกว่าตัวเอง โดน 35 และใช้สกิลตัวละครไม่ได้ในเทิร์นหน้า','Ama no Marakumo: ศัตรูทุกตัวโดน 35 และใช้การ์ดกลางไม่ได้ในเทิร์นหน้า','Logia Instangibility: ผลเดิม และพลังโจมตีปกติของตัวเอง +10 ทุกเทิร์นของตัวเอง','Nami Commander: ศัตรูทุกตัวกลายเป็นเป้าหมาย (รวม HP) 3 เทิร์น ตัวที่รอดได้ HP เดิมคืน']},
