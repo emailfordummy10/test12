@@ -2313,6 +2313,8 @@ CAST_LABEL.nfreeze='เลือกศัตรู 1 ตัว แช่แข�
 CAST_LABEL.nsoul='เลือกศัตรู 2 ตัว ลบพลังโจมตี 15 ถาวร (ล้างไม่ได้ · ใช้ได้ทีมละ 1 ครั้ง)';
 CAST_LABEL.nrelife='ชุบชีวิตตัวละครที่ตายของทีมเรา 1 ตัว (ใช้ได้ทีมละ 1 ครั้ง)';
 CAST_SHORT.nmflame='ลบ Buff ศัตรู';CAST_SHORT.nluck='การ์ดกลาง ×2';CAST_SHORT.npoison='พิษ 20×3';CAST_SHORT.nfreeze='แช่แข็ง';CAST_SHORT.nsoul='ATK −15 ถาวร';CAST_SHORT.nrelife='ชุบชีวิต';
+CAST_LABEL.nbuster='เลือกเพื่อน 1 ตัว รับการ์ดอันติของตัวนั้น 1 ใบทันที (ใช้ได้ทีมละ 1 ครั้ง)';CAST_SHORT.nbuster='รับการ์ดอันติ';
+CAST_LABEL.nbless='เลือกเพื่อน 2 ตัว โจมตีปกติ +15 ถาวร ล้างไม่ได้ (ใช้ได้ทีมละ 1 ครั้ง)';CAST_SHORT.nbless='ATK +15 ถาวร';
 CAST_LABEL.nrevive='ล้างสถานะผิดปกติทั้งหมดของเพื่อนร่วมทีมทุกตัว (ยกเว้น Soul Stole, สถานะจาก Rage Stinger ของ Usopp และ Omori Karyudon ของ King ที่ล้างไม่ได้)';CAST_SHORT.nrevive='ล้างสถานะทีม';
 CAST_LABEL.zrush='เลือกตัวละครจากสุสานทั้งสองฝั่งมาเล่น 1 ตัว (ต้องมีช่องว่าง) จบเทิร์นแล้วถูกทำลายกลับลงสุสานเดิม';
 CAST_LABEL.sclash='ศัตรู 1 ตัว HP −100 ชั่วคราว จบเทิร์นแล้ว HP กลับมา (ใช้กับตัวที่ HP ≤ 100 ไม่ได้)';
@@ -2325,7 +2327,7 @@ CAST_SHORT.zrush='ชุบจากสุสาน 1 เทิร์น';CAST_S
 function atkPower(z){
   if(!z||tsarName(z))return 0;var m=0;
   (z.moves||[]).forEach(function(mv){if(mv.d>0||/^(\d)/.test(String(mv.n)))m=Math.max(m,mdmg(z,mv))});
-  m+=(z.oboAtk||0)+(z.nemAtk||0)+(z.hpB||0)+(z.ryB||0);
+  m+=(z.oboAtk||0)+(z.nemAtk||0)+(z.hpB||0)+(z.ryB||0)+(z.pbAtk||0);
   if(z.tsM>1)m*=z.tsM;
   return Math.max(0,m);
 }
@@ -2344,7 +2346,7 @@ function zombieEnd(){
   });
   if(any)checkOver(s);
 }
-var NEUTRAL_MAX={nmflame:2,nsoul:1,nrelife:1}; /* จำนวนครั้งที่ใช้ได้ต่อฝั่งต่อเกม */
+var NEUTRAL_MAX={nmflame:2,nsoul:1,nrelife:1,nbuster:1,nbless:1}; /* จำนวนครั้งที่ใช้ได้ต่อฝั่งต่อเกม */
 var NEUTRAL_BUILTIN=[
   {fx:'nmflame',name:'Mother Flame',c1:'#ff8a3d',c2:'#7a1d0a',ic:'\uD83D\uDD25',sub:'ลบ Buff ศัตรู'},
   {fx:'nluck',name:'Luck Draw',c1:'#ffd45c',c2:'#7a5a0a',ic:'\uD83C\uDF40',sub:'เทิร์นหน้าได้ 2 ใบ'},
@@ -2352,7 +2354,9 @@ var NEUTRAL_BUILTIN=[
   {fx:'nfreeze',name:'Freezing Area',c1:'#7fd8ff',c2:'#12467a',ic:'\u2744',sub:'แช่แข็ง 1 เทิร์น'},
   {fx:'nsoul',name:'Soul Stole',c1:'#c58bff',c2:'#3a1470',ic:'\uD83D\uDC80',sub:'ATK −15 ถาวร'},
   {fx:'nrelife',name:'Re-Life',c1:'#ff9ec7',c2:'#7a1747',ic:'\u2764',sub:'ชุบชีวิต 1 ตัว'},
-  {fx:'nrevive',name:'Pure Reviva',c1:'#7ef2c8',c2:'#0d5c4a',ic:'\u2728',sub:'ล้างสถานะผิดปกติทีม'}
+  {fx:'nrevive',name:'Pure Reviva',c1:'#7ef2c8',c2:'#0d5c4a',ic:'\u2728',sub:'ล้างสถานะผิดปกติทีม'},
+  {fx:'nbuster',name:'Buster Call',c1:'#ff6b5e',c2:'#4a0a0a',ic:'\uD83D\uDCA3',sub:'รับการ์ดอันติ 1 ใบ'},
+  {fx:'nbless',name:'Pure Blessing',c1:'#fff0a8',c2:'#8a6a10',ic:'\uD83D\uDE4F',sub:'ATK +15 สองตัว'}
 ];
 function nBuiltinSrc(b){
   var sv='<svg xmlns="http://www.w3.org/2000/svg" width="200" height="280"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="'+b.c1+'"/><stop offset="1" stop-color="'+b.c2+'"/></linearGradient></defs><rect width="200" height="280" rx="14" fill="url(#g)"/><rect x="8" y="8" width="184" height="264" rx="10" fill="none" stroke="#ffffff" stroke-opacity=".55" stroke-width="3"/><text x="100" y="120" font-size="70" text-anchor="middle" font-family="sans-serif">'+b.ic+'</text><text x="100" y="180" font-size="24" font-weight="700" text-anchor="middle" fill="#fff" font-family="sans-serif">'+b.name+'</text><text x="100" y="212" font-size="14" text-anchor="middle" fill="#fff" fill-opacity=".9" font-family="sans-serif">'+b.sub+'</text></svg>';
@@ -2423,6 +2427,8 @@ function neutralFx(name){
   if(n.indexOf('soulstole')>=0)return 'nsoul';
   if(n.indexOf('relife')>=0)return 'nrelife';
   if(n.indexOf('purereviva')>=0)return 'nrevive';
+  if(n.indexOf('bustercall')>=0)return 'nbuster';
+  if(n.indexOf('pureblessing')>=0)return 'nbless';
   return '';
 }
 function useNeutral(side,hi){
@@ -2582,6 +2588,21 @@ function resolveNeutral0(p){
     var sl=[];
     p.chosen.forEach(function(i){var sz=E(i);if(sz){sz.soulD=(sz.soulD||0)+15;sl.push(sz.name);floatGood(foe,i,'ATK −15')}});
     msg=pre+' · '+sl.join(', ')+' พลังโจมตี −15 ถาวร (ล้างไม่ได้)';render();
+  }else if(fx==='nbuster'){
+    var bt=A(p.chosen[0]),ul=bcUlts(bt);
+    G.hands[side]=G.hands[side].filter(function(x){return x===h||!(x.neutral&&neutralFx(x.name)===fx)});
+    if(ul.length){
+      var uc=ul[Math.floor(Math.random()*ul.length)];
+      G.usedOnce[uc.id]=true;if(G.dvR)delete G.dvR[side][uc.id];
+      G.hands[side].push({sid:uc.id,once:true,name:uc.name,src:uc.src,skills:uc.moves.map(function(m){return {n:m.n,d:effD(m.n,m.d,uc.name)}}),used:false,choice:-1});
+      msg=pre+' · '+bt.name+' ได้รับการ์ดอันติ '+uc.name;floatGood(side,p.chosen[0],'อันติ!');
+    }else msg=pre+' · ไม่มีการ์ดอันติให้รับ';
+    render();
+  }else if(fx==='nbless'){
+    var bl=[];
+    p.chosen.forEach(function(i){var z=A(i);if(z){z.pbAtk=(z.pbAtk||0)+15;bl.push(z.name);floatGood(side,i,'ATK +15')}});
+    G.hands[side]=G.hands[side].filter(function(x){return x===h||!(x.neutral&&neutralFx(x.name)===fx)});
+    msg=pre+' · '+bl.join(', ')+' โจมตีปกติ +15 ถาวร (ล้างไม่ได้)';render();
   }else if(fx==='nrelife'){
     G.grave=G.grave||{p1:[],p2:[]};
     var rle=G.grave[side][p.chosen[0]],rrt=rle&&rle.c,rrs=-1;
@@ -3574,6 +3595,8 @@ function hasMate(side,i){return visibleFoes(side).some(function(j){return j!==i}
 function xMoves(x){if(x&&tsarName(x))return [{n:'Tsar Bomba',d:0}];var l=(x.moves&&x.moves.length)?x.moves:[{n:'โจมตีปกติ',d:BASIC_DMG}];
  if(x&&/(^|[^a-z])shiryu([^a-z]|$)/i.test(x.name)&&!l.some(function(m){return !fxOf(m.n)}))return [{n:'โจมตีปกติ',d:BASIC_DMG}].concat(l); /* Shiryu มีโจมตีปกติเสมอ */
  return l}
+/* การ์ดอันติ (1 time) ของตัวละครที่ยังไม่ถูกใช้ */
+function bcUlts(z){return z?deck.skills.filter(function(c){return isOn(c)&&c.once&&!G.usedOnce[c.id]&&nameMatch(z.name,c.name)}):[]}
 function castEligible(p){
   var out=[],sp=CASTS[p.fx],cc=G.fields[p.side][p.si];
   G.fields[p.psid].forEach(function(c,i){
@@ -3585,6 +3608,7 @@ function castEligible(p){
     }
     if(!c||c.dying||p.chosen.indexOf(i)>=0)return;
     if(p.fx==='pcoll'&&!hasDeb(c))return;
+    if(p.fx==='nbuster'&&!bcUlts(c).length)return;
     if(p.fx==='lsick'&&p.pool==='ally'&&!hcDeb(c))return;
     if(p.fx==='mstealer'&&p.pool==='enemy'&&!(buffCount(c)>0))return;
     if(p.pool==='enemy'&&p.psid===p.side&&i===p.si)return;
@@ -3638,7 +3662,7 @@ CAST_LABEL.amahigh='ศัตรู HP สูงกว่า: 35 · ห้าม
 ['aircrack','kurouzu','yata','tensho','amahigh','amalow','lib'].forEach(function(k){CAST_SHORT[k]=CAST_LABEL[k]});
 /* ===== Catarina Devon ===== */
 CASTS.dvedge={pool:'enemy',need:1,dmg:false};CASTS.dvinu={pool:'enemy',need:1,dmg:false};CASTS.dvrand={pool:'none',need:0,dmg:false};
-CASTS.dvtail={pool:'ally',need:1,dmg:false};CASTS.dvwave={pool:'ally',need:1,dmg:false};
+CASTS.dvtail={pool:'ally',need:1,dmg:false};CASTS.nbuster={pool:'ally',need:1,dmg:false};CASTS.nbless={pool:'ally',need:2,dmg:false};CASTS.dvwave={pool:'ally',need:1,dmg:false};
 CAST_LABEL.dvedge='ยืมบัฟดีของศัตรูถึงเทิร์นหน้า';CAST_LABEL.dvtail='เพื่อน 1 ตัว: จั่วการ์ดสกิลใช้ฟรี';CAST_LABEL.dvrand='แปลงเป็นศัตรูสุ่มถึงเทิร์นหน้า';
 CAST_LABEL.dvwave='Heal เพื่อนเท่าดาเมจที่ตัวนั้นทำเทิร์นก่อน';CAST_LABEL.dvinu='แปลงเป็นศัตรูที่เลือกถาวร';
 ['dvedge','dvtail','dvrand','dvwave','dvinu'].forEach(function(k){CAST_SHORT[k]=CAST_LABEL[k]});
@@ -5630,6 +5654,8 @@ function aiNeutralPlan(h,hi){
   else if(fx==='nappear'){if(!G.fields[F].some(function(z){return alive(z)&&z.hidden}))return null;sc=24}
   else if(fx==='nrevive'){var rvc=nReviveRun(S,false);if(!rvc)return null;sc=10+rvc*9}
   else if(fx==='ndouble'){var bd=el.filter(function(i){return aiCanNormal(i)});if(!bd.length)return null;bd.sort(function(a,b){return aiBestNormal(G.fields[S][b],b)-aiBestNormal(G.fields[S][a],a)});ch=[bd[0]];sc=14+aiBestNormal(G.fields[S][bd[0]],bd[0])/4}
+  else if(fx==='nbuster'){if(!el.length)return null;el.sort(function(a,b){return aiThreat(G.fields[S][b])-aiThreat(G.fields[S][a])});ch=[el[0]];sc=32}
+  else if(fx==='nbless'){el.sort(function(a,b){return aiThreat(G.fields[S][b])-aiThreat(G.fields[S][a])});ch=el.slice(0,2);sc=22}
   else if(fx==='narmor'){el.sort(function(a,b){return aiThreat(G.fields[F][b])-aiThreat(G.fields[F][a])});ch=[el[0]];sc=14}
   else if(fx==='ndinner'){G.fields[S].forEach(function(z,i){if(alive(z))sc+=(1-z.hp/z.max)*14})}
   else if(fx==='nbball'){el.sort(function(a,b){return aiVal(G.fields[F][b],50,'card')-aiVal(G.fields[F][a],50,'card')});ch=[el[0]];sc=aiVal(G.fields[F][el[0]],50,'card')}
@@ -5713,6 +5739,7 @@ function attack(side,from,to,mv,to2){
     if(a.oboOn)a.oboAtk=(a.oboAtk||0)+20;
     if(a.oboAtk)dv+=a.oboAtk;
     if(a.nemAtk)dv+=a.nemAtk;
+    if(a.pbAtk)dv+=a.pbAtk;
     if(a.ryB)dv+=a.ryB;
     if(a.hpB)dv+=a.hpB;
     if(a.tsM>1)dv*=a.tsM;
@@ -6080,6 +6107,7 @@ function decorate(){
       if(c.untar&&!c.kopPerm)list.push(['guard','Primal Guardian · ตกเป็นเป้าหมายไม่ได้']);
       if(c.nemAtk)list.push(['power','Nemesis โจมตีปกติ +'+c.nemAtk+' ถาวร']);
       if(c.zomb)list.push(['bomb','Zombie Rush · ถูกปลุกจากสุสาน จะถูกทำลายลงสุสานเดิมเมื่อจบเทิร์นนี้']);
+      if(c.pbAtk)list.push(['power','Pure Blessing โจมตีปกติ +'+c.pbAtk+' ถาวร (ล้างไม่ได้)']);
       if(c.soulD>0)list.push(['vuln','Soul Stole · พลังโจมตี −'+c.soulD+' ถาวร (ล้างไม่ได้)']);
       if(c.hpB)list.push(['power','โบนัส · โจมตีปกติ +'+c.hpB+' ถาวร']);
       if(c.ryB)list.push(['power','บัฟ · โจมตีปกติ +'+c.ryB+' (เทิร์นนี้เท่านั้น)']);
@@ -15974,7 +16002,9 @@ setInterval(function(){if(fm&&!fm.hidden&&!gOpen())draw()},3000);
     npoison:['เลือกศัตรู 1 ตัว ติดพิษ โดน 20 ดาเมจต้นเทิร์นของศัตรู เป็นเวลา 3 เทิร์น','ใช้เร็วกับตัวที่ HP หนา เพื่อให้พิษออกครบ'],
     nfreeze:['เลือกศัตรู 1 ตัว แช่แข็ง 1 เทิร์นของศัตรู (โจมตี ใช้สกิล และใช้การ์ดสกิลไม่ได้)','ล็อกตัวที่อันตรายที่สุดของศัตรู'],
     nsoul:['เลือกศัตรู 2 ตัว ลดพลังโจมตี 15 ถาวร (ล้างไม่ได้)','เลือกตัวตีแรงที่สุด ใช้ยิ่งเร็วยิ่งได้ผลนาน'],
-    nrelife:['ชุบตัวละครที่ตายของทีมเรา 1 ตัว กลับมาที่ช่องว่างแบบสุ่ม HP เต็ม (ต้องมีช่องว่าง)','เลือกตัวหลักที่แรงที่สุดในสุสาน']
+    nrelife:['ชุบตัวละครที่ตายของทีมเรา 1 ตัว กลับมาที่ช่องว่างแบบสุ่ม HP เต็ม (ต้องมีช่องว่าง)','เลือกตัวหลักที่แรงที่สุดในสุสาน'],
+    nbuster:['เลือกเพื่อน 1 ตัว รับการ์ดอันติของตัวนั้นทันที อันติใบนั้นจะไม่ถูกสุ่มขึ้นอีก (ทีมละ 1 ครั้ง)','ใช้ตอนโควตาสกิลยังเหลือ จะได้กดอันติต่อในเทิร์นเดียวกัน'],
+    nbless:['เลือกเพื่อน 2 ตัว โจมตีปกติ +15 ถาวร ล้างไม่ได้ (ทีมละ 1 ครั้ง)','ใช้ตั้งแต่ต้นเกมกับตัวที่ตีบ่อย']
   };
   function neutralList(){
     var seen={};
