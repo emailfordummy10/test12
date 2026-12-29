@@ -1561,6 +1561,7 @@ var EXEC_HP=100;
 function fxOf(n){
   var rawN=String(n);if(/30[\s,._]*0{3}[\s,._]*0{3}\s*volt/i.test(rawN))return 'volt30';if(/60[\s,._]*0{3}[\s,._]*0{3}\s*volt/i.test(rawN))return 'volt60';
   n=String(n).toLowerCase().replace(/[^a-z]/g,'');
+  var DQ={fairtrade:'dqfair',prescription:'dqrx',cancertraveller:'dqcancer',cancertraveler:'dqcancer',thestronger:'dqstrong',poisonexplosion:'dqboom',death:'dqdeath'};if(Object.prototype.hasOwnProperty.call(DQ,n))return DQ[n];
   if(n==='durablebody')return 'passive';
   var bgf={rockthrows:'bgrock',surgeelbow:'bgelbow',madness:'bgmad',overwhelming:'bgover',worldchampions:'bgworld'}[n];if(bgf)return bgf;
   /* Gol D Roger */
@@ -2030,6 +2031,9 @@ function nameMatch(a,b){
   if(RC.test(y))return RG.test(x)||x===y;
   if(KID_CARDS.indexOf(x)>=0&&/(^|\s)kid(\s|$)/.test(y))return true;
   if(KID_CARDS.indexOf(y)>=0&&/(^|\s)kid(\s|$)/.test(x))return true;
+  var DQC=/^(witch doctor|the stronger|doctor of (the )?death)$/,DQN=/(^| )doc ?q( |$)/;
+  if(DQC.test(x))return DQN.test(y)||x===y;
+  if(DQC.test(y))return DQN.test(x)||x===y;
   if(x===y)return true;
   if(x.length>=2&&y.length>=2&&(x.indexOf(y)>=0||y.indexOf(x)>=0))return true;
   var tx=x.split(' ').filter(function(t){return t.length>=3});
@@ -2851,7 +2855,7 @@ function rogerTick(){
   var i=el[Math.floor(Math.random()*el.length)],z=G.fields[G.current][i];z.noSkill=true;
   msg='Phenomenal (Roger): '+z.name+' ใช้สกิลตัวละครไม่ได้ในเทิร์นนี้';return i;
 }
-function mkChar(c){var hp=c.hp>0?c.hp:BASE_HP;return {name:c.name,moves:(c.moves||[]).filter(cdMvOk).map(function(m){return {n:m.n,d:ksD(m.n,m.d,c.name)}}).concat(/(^|[^a-z])roger([^a-z]|$)/i.test(c.name)&&!(c.moves||[]).some(function(m){return /phenomenal/i.test(m.n)})?[{n:'Phenomenal',d:0}]:(/(^|[^a-z])shiryu([^a-z]|$)/i.test(c.name)&&!(c.moves||[]).some(function(m){return /^invisible$/i.test(m.n)})?[{n:'Invisible',d:0}]:[])),src:c.src,hp:hp,max:hp,charge:null,attacked:false,hit:false,dying:false}}
+function mkChar(c){var hp=c.hp>0?c.hp:BASE_HP;return {name:c.name,moves:(c.moves||[]).filter(cdMvOk).map(function(m){return {n:m.n,d:ksD(m.n,m.d,c.name)}}).concat(/(^|[^a-z])roger([^a-z]|$)/i.test(c.name)&&!(c.moves||[]).some(function(m){return /phenomenal/i.test(m.n)})?[{n:'Phenomenal',d:0}]:(/(^|[^a-z])shiryu([^a-z]|$)/i.test(c.name)&&!(c.moves||[]).some(function(m){return /^invisible$/i.test(m.n)})?[{n:'Invisible',d:0}]:[])).concat(/(^|[^a-z])doc[ _]?q([^a-z]|$)/i.test(c.name)&&!(c.moves||[]).some(function(m){return /fair\s*trade/i.test(m.n)})?[{n:'Fair Trade',d:0}]:[]),src:c.src,hp:hp,max:hp,charge:null,attacked:false,hit:false,dying:false}}
 var lastMode='classic',lastAiv=false,lastActSide='';
 function askMode(ai){$('#modeModal').dataset.ai=ai?'1':'';$('#modeModal').hidden=false}
 function startGame(ai,mode,aiv){
@@ -3500,6 +3504,27 @@ CAST_LABEL.raiu='นับจากนี้ ทุกครั้งที่ S
 Object.assign(CASTS,{shsword:{pool:'enemy',need:1,dmg:true},suke:{pool:'none',need:0,dmg:true},sstrike:{pool:'ally',need:1,dmg:true},blind:{pool:'enemy',need:1,dmg:true},raiu:{pool:'none',need:0,dmg:false}});
 Object.assign(CASTS,{kamusari:{pool:'none',need:0,dmg:true},swordace:{pool:'enemy',need:3,dmg:true},voat:{pool:'ally',need:3,dmg:false},kpirates:{pool:'none',need:0,dmg:false},bgrock:{pool:'enemy',need:1,dmg:true},bgelbow:{pool:'enemy',need:1,dmg:true},bgmad:{pool:'none',need:0,dmg:true},bgover:{pool:'none',need:0,dmg:true},bgworld:{pool:'none',need:0,dmg:false},shaki:{pool:'none',need:0,dmg:false}});
 Object.assign(CASTS,{dhunt:{pool:'none',need:0,dmg:true},sgaze:{pool:'enemy',need:1,dmg:true},lsick:{pool:'ally',need:1,dmg:true,dual:true},mstealer:{pool:'ally',need:1,dmg:false,dual:true},empt:{pool:'none',need:0,dmg:true}});
+/* ---- Doc Q ---- */
+Object.assign(CASTS,{dqfair:{pool:'enemy',need:2,dmg:false,lim:1},dqrx:{pool:'ally',need:1,dmg:false},dqcancer:{pool:'none',need:0,dmg:false},dqstrong:{pool:'none',need:0,dmg:false},dqboom:{pool:'none',need:0,dmg:false},dqdeath:{pool:'none',need:0,dmg:true}});
+[['dqfair','สลับ HP ศัตรู 2 ตัว ถาวร · 1 ครั้งต่อเกม'],['dqrx','ล้างดีบัฟเพื่อน 1 ตัว · ฮีล 25 ต่อดีบัฟ'],['dqcancer','ศัตรูสุ่ม 3 ตัว ติด Cancer 1 สแต็ก'],['dqstrong','เพื่อนที่ HP ต่ำกว่า 150 ฮีลสุ่ม 25–100'],['dqboom','สแต็ก Cancer ของศัตรู ×3 (สูงสุด 10)'],['dqdeath','ศัตรูที่ติด Cancer โดน 40 × สแต็ก']].forEach(function(a){CAST_LABEL[a[0]]=a[1];CAST_SHORT[a[0]]=a[1]});
+function dqDot(z){return (G.dots||[]).filter(function(d){return d.tgt===z&&d.fx==='cancer'})[0]}
+function dqFoes(foe){var o=[];G.fields[foe].forEach(function(z,i){if(alive(z)&&!z.dying&&!z.holeUntil&&!z.gone&&!tsarName(z))o.push(i)});return o}
+function dqSet(d,n){d.stk=Math.min(10,n);d.dmg=10*d.stk;d.nm='Cancer ×'+d.stk}
+/* ดีบัฟทั้งหมดของเพื่อน 1 ตัว (apply=false = นับอย่างเดียว) */
+function dqCure(side,z,apply){
+  var n=0,sv=z.cleanSv||{};
+  HOFP_G.concat([['soulD'],['chaos'],['locked']]).forEach(function(g){
+    if(g[0]==='hidden')return;var on=false;
+    g.forEach(function(k){if(z[k]){on=true;if(apply)z[k]=(typeof z[k]==='number')?0:false}if(sv[k]){on=true;if(apply)delete sv[k]}});
+    if(on)n++;
+  });
+  var w=z.win&&z.win.dmx;if(w&&w[1]>G.turn){n++;if(apply)z.win.dmx=null}
+  if(z.jusLoss>0){n++;if(apply){z.hp+=z.jusLoss;z.jusLoss=0;G.jus=(G.jus||[]).filter(function(e){return e.c!==z})}}
+  var bad=(G.dots||[]).filter(function(d){return d.tgt===z&&d.ss!==side});n+=bad.length;
+  if(apply)G.dots=(G.dots||[]).filter(function(d){return bad.indexOf(d)<0});
+  return n;
+}
+
 /* ---- Boa Hancock: ตัวช่วยนับ/ล้าง Debuff และติดตามจำนวน Debuff ทั้งเกม ---- */
 function hcDeb(z){
   if(!alive(z))return false;
@@ -3566,6 +3591,9 @@ function castBlock(fx,side,c){
   if(fx==='kpain'&&!(G.kpp&&G.kpp[side]>=2))return 'ใช้ K-Pain ไม่ได้|เทิร์นก่อนหน้าเพื่อนร่วมทีม (ไม่รวม Kuma) ไม่ได้รับดาเมจ';
   if(fx==='sparking'&&frontFoe(side,G.fields[side].indexOf(c),c,'card')<0)return 'ไม่มีเป้าหมาย|ไม่มีศัตรูด้านหน้าที่โจมตีได้';
   if(fx==='pcoll'&&!G.fields[other(side)].some(hasDeb))return 'ใช้ Poison Collection ไม่ได้|ไม่มีศัตรูตัวไหนติด Debuff';
+  if(fx==='dqfair'&&dqFoes(other(side)).length<2)return 'ใช้ Fair Trade ไม่ได้|ต้องมีศัตรู 2 ตัว';
+  if((fx==='dqboom'||fx==='dqdeath')&&!dqFoes(other(side)).some(function(i){return dqDot(G.fields[other(side)][i])}))return 'ใช้ไม่ได้|ยังไม่มีศัตรูติด Cancer';
+  if(fx==='dqstrong'&&!G.fields[side].some(function(z){return alive(z)&&z.hp<150}))return 'ใช้ไม่ได้|ไม่มีเพื่อนที่ HP ต่ำกว่า 150';
   if(fx==='interv'&&G.intv&&G.intv[side])return 'ใช้ Intervention ไม่ได้|มีผลถาวรอยู่แล้ว';
   if(fx==='rewind'||fx==='timelapse'){
     var rk=fx==='rewind'?'last':'t10';
@@ -3970,6 +3998,27 @@ function resolveCast0(p){
   }else if(fx==='delit'){
     var dlt=G.fields[foe][p.chosen[0]];if(dlt){dlt.noSkill=true;dlt.delPass=true}
     msg=pre+' · '+(dlt?dlt.name:'')+' ใช้สกิลตัวละครและพาสซีฟไม่ได้ จนจบเทิร์นของฝ่ายตรงข้าม';render();
+  }else if(fx==='dqfair'){
+    var fa=G.fields[foe][p.chosen[0]],fb=G.fields[foe][p.chosen[1]];c.attacked=pvA;c.casting=pvC;
+    if(fa&&fb){var t=fa.hp;fa.hp=fb.hp;fb.hp=t;fa.max=Math.max(fa.max,fa.hp);fb.max=Math.max(fb.max,fb.hp);msg=pre+' · สลับ HP '+fa.name+' ('+fa.hp+') กับ '+fb.name+' ('+fb.hp+')'}render();
+  }else if(fx==='dqrx'){
+    var rz=G.fields[side][p.chosen[0]],rn=rz?dqCure(side,rz,true):0,rg=rn?healAt(side,p.chosen[0],25*rn):0;
+    msg=pre+' · '+(rz?rz.name:'')+' ล้างดีบัฟ '+rn+' อย่าง'+(rg>0?' · +'+rg+' HP':'');render();if(rg>0)floatGood(side,p.chosen[0],'+'+rg);
+  }else if(fx==='dqcancer'){
+    var cn=[];shuffle(dqFoes(foe).filter(function(i){return !blockReason(c,foe,i,VIA)})).slice(0,3).forEach(function(i){
+      var z=G.fields[foe][i],d=dqDot(z);
+      if(!d){d={src:c,ss:side,tgt:z,ts:foe,heal:0,left:Infinity,oT:true,fx:'cancer',stk:0};G.dots=G.dots||[];G.dots.push(d)}
+      dqSet(d,d.stk+1);cn.push(z.name+' ×'+d.stk)});
+    msg=pre+' · ติด Cancer: '+cn.join(', ');render();
+  }else if(fx==='dqstrong'){
+    var sx=[],sf=[];G.fields[side].forEach(function(z,i){if(!alive(z)||z.holeUntil||z.gone||z.hp>=150)return;var g=healAt(side,i,25+Math.floor(Math.random()*76));if(g>0){sx.push(z.name+' +'+g);sf.push([i,'+'+g])}});
+    msg=pre+' · '+(sx.join(' · ')||'ไม่มีใครรับ heal ได้');render();sf.forEach(function(f){floatGood(side,f[0],f[1])});
+  }else if(fx==='dqboom'){
+    var bx=[];dqFoes(foe).forEach(function(i){var z=G.fields[foe][i],d=dqDot(z);if(d){dqSet(d,d.stk*3);bx.push(z.name+' ×'+d.stk)}});
+    msg=pre+' · '+bx.join(', ');render();
+  }else if(fx==='dqdeath'){
+    var dh=[];dqFoes(foe).forEach(function(i){var d=dqDot(G.fields[foe][i]);if(d&&!blockReason(c,foe,i,VIA))dh.push({ts:foe,ti:i,dmg:40*d.stk,via:VIA})});
+    if(dh.length)applyHits(dh,pre,side);else{msg=pre+' · ไม่มีเป้าหมาย';render()}
   }else if(fx==='theal'){
     var thx=[],thl=[];
     G.fields[side].forEach(function(z,i){if(!alive(z)||z.holeUntil||z.gone)return;var g=healAt(side,i,25);if(g<0)thx.push(z.name+' ไม่รับ heal');else{thx.push(z.name+' +'+g+' HP');if(g>0)thl.push([i,'+'+g])}});
@@ -5560,6 +5609,12 @@ function aiCardCands(hi,si,k,h,c,mv,cost,add){
   if(fx==='experiment'){if(!(G.exp&&G.exp[S]))add(16-cost,'',cast([]));return}
   if(fx==='plague'){if(!(G.plg&&G.plg[S]))add(16-cost,'',cast([]));return}
   if(fx==='pcoll'){el.forEach(function(j){var z=G.fields[F][j],n=z?(dbOf(z).f.length+dbOf(z).dots.length+(dbOf(z).v>0?1:0)):0,o=aliveCnt(F)-1;if(n&&o>0)add(n*o*7-cost,'.'+j,cast([j]))});return}
+  if(fx==='dqfair'){el.forEach(function(a){el.forEach(function(b){var x=G.fields[F][a],y=G.fields[F][b],g=x.hp-y.hp;if(g>80&&aiThreat(x)>aiThreat(y))add(g/8,'.'+a+'.'+b,cast([a,b]))})});return}
+  if(fx==='dqrx'){el.forEach(function(j){var n=dqCure(S,G.fields[S][j],false);if(n)add(14+12*n-cost,'.'+j,cast([j]))});return}
+  if(fx==='dqcancer'){add(14+6*Math.min(3,dqFoes(F).length)-cost,'',cast([]));return}
+  if(fx==='dqstrong'){var hv=0;G.fields[S].forEach(function(z){if(alive(z)&&z.hp<150)hv+=Math.min(60,z.max-z.hp)});add(hv*0.6-cost,'',cast([]));return}
+  if(fx==='dqboom'){var bv=0;dqFoes(F).forEach(function(i){var d=dqDot(G.fields[F][i]);if(d)bv+=Math.min(10,d.stk*3)-d.stk});add(bv*7-cost,'',cast([]));return}
+  if(fx==='dqdeath'){var dv=0;dqFoes(F).forEach(function(i){var d=dqDot(G.fields[F][i]);if(d)dv+=aiVal(G.fields[F][i],40*d.stk,'card')});add(dv-cost,'',cast([]));return}
   if(fx==='interv'){if(!(G.intv&&G.intv[S]))add(18-cost,'',cast([]));return}
   if(fx==='pcharge'){if(!c.pch)add(24-cost,'',cast([]));return}
   if(fx==='theal'){var thv=0;G.fields[S].forEach(function(z){if(alive(z)&&!z.holeUntil&&!z.gone&&!z.noHeal)thv+=Math.max(0,Math.min(25,z.max-z.hp))});if(thv>=25)add(thv*0.9-cost,'',cast([]));return}
