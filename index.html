@@ -12,6 +12,8 @@
 =====================================================================
  CHANGELOG (บันทึกการแก้ไข — เขียนต่อบนสุดทุกครั้งที่อัปเดต)
 =====================================================================
+ [2026-12-30] หน้า "ดูเหตุการณ์ในเกม": แตะรายการแล้วเด้งการ์ดป๊อปอัพ (การ์ดที่ใช้ · ชื่อสกิล · ผู้ใช้ · ผลและเป้าหมาย)
+   ค้นหา: evCardPop / evTrack / evInfo · [ต้องเช็ก] ยังไม่ได้ทดสอบฝั่งเพื่อนในออนไลน์ · ดาเมจต่อเนื่องจะแสดงข้อมูลแบบย่อ
  [2026-12-30] ไพ่คว่ำ Hawkins: ใช้หลังการ์ด (var(--card-back)) + อนิเมชั่นหงายก่อนเอฟเฟคทำงาน (2.2 วินาที)
    แก้: ชื่อไพ่แบบ "Basil Hawkins (Hawkins Bad)" หารูปเจอแล้ว และไม่ถูกจั่วขึ้นมือ · ค้นหา hkFace / hkBuild / hkUi / G.hkPick.done
    [ยังไม่แก้/ต้องเช็ก] ยังไม่ได้ทดสอบออนไลน์ 2 เครื่องจริง · ดาเมจ Hawkins Bad แก้เป็น 65 ตามรูปการ์ดแล้ว
@@ -6495,10 +6497,11 @@ function evDiff(src,snap){
 function evThumb(u){return u?{src:u.src,name:u.name}:null}
 function evPush(e){
   if(!G)return;
+  if(evAct)evAct.pushed=true;
   var side=e.src&&G.fields.p1.indexOf(e.src)>=0?'p1':(e.src&&G.fields.p2.indexOf(e.src)>=0?'p2':G.current);
   var tg=e.tgts||[],self=false;
   if(e.src&&tg.length===1&&tg[0]===e.src){self=true;tg=[]}
-  evs.push({side:side,src:evThumb(e.src),val:e.val||'',cls:e.cls||'',icon:e.icon||'',tgts:tg.map(evThumb),self:self});
+  evs.push({side:side,src:evThumb(e.src),val:e.val||'',cls:e.cls||'',icon:e.icon||'',tgts:tg.map(evThumb),self:self,info:evAct?evAct.info:null});
   while(evs.length>40)evs.shift();
   if(!evOpen)evUnread++;
   evDraw();
@@ -6516,6 +6519,8 @@ function evDraw(){
     var r=document.createElement('div');
     if(e.sep){r.className='evt';r.textContent=e.sep;bar.appendChild(r);return}
     r.className='ev '+e.side;
+    r.setAttribute('role','button');r.tabIndex=0;r.style.cursor='pointer';
+    r.onclick=function(ev){ev.stopPropagation();evCardPop(e)};
     r.appendChild(evCard(e.src));
     if(e.icon||e.val)r.appendChild(evSep('›'));
     if(e.icon)r.appendChild(mkIcon(e.icon,ICON_LABEL[e.icon]||e.icon));
@@ -6525,6 +6530,35 @@ function evDraw(){
   });
   bar.scrollTop=bar.scrollHeight;
 }
+/* แตะรายการเหตุการณ์ → การ์ดป๊อปอัพ: ใครใช้สกิลอะไร ทำอะไร */
+var evAct=null;
+function evCardPop(e){
+  var m=document.getElementById('evCardPop');
+  if(!m){m=document.createElement('div');m.id='evCardPop';m.style.cssText='position:fixed;inset:0;z-index:7300;background:rgba(0,0,0,.8);display:flex;align-items:center;justify-content:center;padding:16px';
+    m.addEventListener('click',function(ev){ev.stopPropagation();if(ev.target===m||ev.target.tagName==='BUTTON')m.hidden=true});document.body.appendChild(m)}
+  var i=e.info||{},box=document.createElement('div');
+  box.style.cssText='width:min(340px,100%);max-height:85vh;overflow-y:auto;background:var(--panel,#16232c);color:var(--fg,#fff);border:1px solid var(--line,#345);border-radius:16px;padding:14px;text-align:center';
+  function add(tag,text,css){var x=document.createElement(tag);if(text)x.textContent=text;x.style.cssText=css||'margin-top:8px';box.appendChild(x);return x}
+  var img=i.img||(e.src&&e.src.src);
+  if(img)add('img','','display:block;margin:0 auto;max-width:70%;max-height:45vh;border-radius:12px').src=img;
+  add('div',(i.name||(e.src&&e.src.name)||'เอฟเฟกต์ต่อเนื่อง')+(i.mv&&i.mv!==i.name?' · '+i.mv:''),'margin-top:10px;font-weight:800;font-size:18px');
+  if(i.by)add('div','ใช้โดย '+i.by+(i.who?' ('+i.who+')':''),'opacity:.75');
+  if(i.desc)add('div',i.desc);
+  if(i.text)add('div',i.text,'margin-top:8px;font-size:14px');
+  var res=[e.val==='ใช้สกิล'?'':e.val,e.icon?(ICON_LABEL[e.icon]||e.icon):''].filter(Boolean).join(' · '),tg=(e.tgts||[]).filter(Boolean).map(function(t){return t.name});
+  if(res||tg.length)add('div','ผล: '+res+(tg.length?' → '+tg.join(', '):e.self?' (ตัวเอง)':''),'margin-top:8px;font-weight:700');
+  add('button','ปิด','margin-top:12px;padding:8px 28px;border-radius:20px;border:1px solid var(--line,#345);background:#26343e;color:#fff;cursor:pointer').type='button';
+  m.textContent='';m.appendChild(box);m.hidden=false;
+}
+/* จำว่ากำลังทำแอคชั่นอะไร เพื่อแนบไปกับเหตุการณ์ */
+function evTrack(fn,get){return function(){
+  var a=null;if(G&&!(NET.role==='guest'&&!NET.applying)){try{a=get.apply(null,arguments)}catch(x){}}
+  if(!a)return fn.apply(this,arguments);
+  var prev=evAct,old=msg;evAct=a;
+  try{return fn.apply(this,arguments)}
+  finally{if(G&&msg!==old){a.info.text=msg;if(!a.pushed)evPush({src:a.unit,val:'ใช้สกิล'});evDraw()}evAct=prev}
+}}
+function evInfo(unit,side,o){o.by=unit?unit.name:'';o.who=PN[side];return {unit:unit,info:o}}
 function evSync(){
   var tg=$('#evTog');if(!tg)return;
   if(!G){tg.hidden=true;var b0=$('#evbar');if(b0)b0.hidden=true;evG=null;return}
@@ -7958,6 +7992,10 @@ function netDec(j){
   for(id in j.sh){var b=j.sh[id],t=objs[id];if(Array.isArray(b))b.forEach(function(x){t.push(D(x))});else for(var k in b)t[k]=D(b[k])}
   return D(j.d);
 }
+resolveCast0=evTrack(resolveCast0,function(p){var h=p.own?null:G.hands[p.side][p.hi],c=G.fields[p.side][p.si];if(!c||(!p.own&&!h))return null;var k=h&&h.skills&&h.skills[p.k];return evInfo(c,p.side,{img:h?h.src:c.src,name:h?h.name:c.name,mv:p.own?p.mvn:(k?k.n:''),desc:CAST_LABEL[p.fx]||''})});
+resolveNeutral=evTrack(resolveNeutral,function(p){var h=G.hands[p.side][p.hi];if(!h||h.used)return null;var a=evInfo(null,p.side,{img:h.src,name:h.name,desc:CAST_LABEL[p.fx]||'การ์ดกลาง'});a.info.by=PN[p.side];a.info.who='';a.unit={src:h.src,name:h.name};return a});
+attack=evTrack(attack,function(side,from,to,mv){var c=G.fields[side][from];if(!c)return null;var u=c.charge||mv||{n:'โจมตีปกติ',d:BASIC_DMG},card=c.charge&&!c.charge.own&&c.charge.csrc;return evInfo(c,side,{img:card?card.src:c.src,name:card?card.name:c.name,mv:u.n,desc:CAST_LABEL[fxOf(u.n)]||('โจมตี '+u.d)})});
+hkApply=evTrack(hkApply,function(key,side){var foe=other(side),img=hkImg(key),a=evInfo(null,foe,{img:img,name:HK_CARD[key],desc:'ไพ่คว่ำของ Hawkins'});a.info.by=PN[foe];a.info.who='';a.unit={src:img,name:HK_CARD[key]};return a});
 var O_renderDraft=renderDraft,O_d2Render=d2Render,O_attack=attack,O_resolveCast=resolveCast,O_resolveNeutral=resolveNeutral,O_finishPhoenix=finishPhoenix,O_endTurn=endTurn,O_surrender=surrender,O_prepCharge=prepCharge,O_prepOwn=prepOwn,O_render=render,O_ready=ready,O_announce=announce,O_showEnd=showEnd,O_startGame=startGame,O_startTest=startTest;
 function netGuest(){return NET.role==='guest'}
 /* ทางด่วนออนไลน์: ส่งตรงผ่าน Realtime Broadcast ไม่ต้องรอบันทึกฐานข้อมูล (ฐานข้อมูลยังเขียนคู่ไว้เป็นตัวสำรอง) */
