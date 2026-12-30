@@ -12,10 +12,13 @@
 =====================================================================
  CHANGELOG (บันทึกการแก้ไข — เขียนต่อบนสุดทุกครั้งที่อัปเดต)
 =====================================================================
+ [2026-12-30] ไพ่คว่ำ Hawkins: ใช้หลังการ์ด (var(--card-back)) + อนิเมชั่นหงายก่อนเอฟเฟคทำงาน (2.2 วินาที)
+   แก้: ชื่อไพ่แบบ "Basil Hawkins (Hawkins Bad)" หารูปเจอแล้ว และไม่ถูกจั่วขึ้นมือ · ค้นหา hkFace / hkBuild / hkUi / G.hkPick.done
+   [ยังไม่แก้/ต้องเช็ก] ยังไม่ได้ทดสอบออนไลน์ 2 เครื่องจริง · ดาเมจ Hawkins Bad แก้เป็น 65 ตามรูปการ์ดแล้ว
  [2026-12-29] ตัวละครใหม่ Basil Hawkins
    ท่าติดตัว Destiny (1 ครั้ง/เกม) ผูกดาเมจศัตรู 2 ตัวจนกว่า Hawkins ถูกทำลาย
    การ์ด Choose your Destiny (Blind Drawer / 50 Percent) · Damage Control (Another Pain / Cut off) · Scarecrow
-   การ์ดคว่ำ: Hawkins Good = ทีมผู้เลือก heal 25 · Hawkins Bad = ทีมผู้เลือกโดน 60 · Black Omen = เทิร์นหน้าโจมตี/ใช้การ์ดสกิลไม่ได้ (สกิลตัวละครได้) · White Omen = เทิร์นหน้าได้การ์ดกลาง 2 ใบ
+   การ์ดคว่ำ: Hawkins Good = ทีมผู้เลือก heal 25 · Hawkins Bad = ทีมผู้เลือกโดน 65 · Black Omen = เทิร์นหน้าโจมตี/ใช้การ์ดสกิลไม่ได้ (สกิลตัวละครได้) · White Omen = เทิร์นหน้าได้การ์ดกลาง 2 ใบ
    รูป 4 ใบ (hawkins good/bad, black omen, white omen) อัปโหลดเป็นการ์ดสกิลและติ๊กใช้งาน · ไม่ถูกจั่ว
    ค้นหา: Basil Hawkins (CASTS hk*) · hkHit / hkDrain / hkSync · G.hkL · G.hkNext / G.hkNow · แก้ hitChar, applyHits, maxSk, maxAtk, beginTurn
  [2026-12-29] การเลือกการ์ดคว่ำของ Hawkins
@@ -2715,7 +2718,7 @@ function drawSkills(side,cnt,excl){
   cnt=cnt||3;
   ['p1','p2'].forEach(function(sd){(G.hands[sd]||[]).forEach(function(h){if(h.once&&h.used){G.usedOnce[h.sid]=true;if(G.dvR)delete G.dvR[sd][h.sid]}})});
   var bn=(G.ban&&G.ban[side])||[];
-  var p=deck.skills.filter(function(c){return isOn(c)&&!(c.once&&G.usedOnce[c.id]&&!(G.dvR&&G.dvR[side][c.id]))&&!bn.some(function(n){return nameMatch(n,c.name)})});
+  var p=deck.skills.filter(function(c){return isOn(c)&&!hkFace(c)&&!(c.once&&G.usedOnce[c.id]&&!(G.dvR&&G.dvR[side][c.id]))&&!bn.some(function(n){return nameMatch(n,c.name)})});
   if(!p.length)return [];
   var fc=G.force&&G.force[side];if(G.force)G.force[side]=null;
   var fp=(fc&&alive(fc)&&G.fields[side].indexOf(fc)>=0)?p.filter(function(c){return nameMatch(fc.name,c.name)}):[];
@@ -3589,44 +3592,62 @@ function hkSync(){
 }
 /* การ์ดคว่ำ 2 ใบ ให้ฝั่งตรงข้ามเลือก */
 var HK_CARD={hawkinsgood:'Hawkins Good',hawkinsbad:'Hawkins Bad',blackomen:'Black Omen',whiteomen:'White Omen'};
-function hkImg(key){var f=(deck.skills||[]).concat(deck.neutral||[]).filter(function(x){return [x.name,x.file].some(function(v){return String(v||'').toLowerCase().replace(/\.[a-z0-9]+$/,'').replace(/[^a-z]/g,'')===key})})[0];return f?f.src:''}
+/* การ์ดคว่ำ 4 ใบ: ชื่อในคลังอาจเป็น "Basil Hawkins (Hawkins Bad)" จึงหาแบบมีคำนี้อยู่ */
+function hkNorm(c){return [c.name,c.file].map(function(v){return String(v||'').toLowerCase().replace(/\.[a-z0-9]+$/,'').replace(/[^a-z]/g,'')})}
+function hkFace(c){return hkNorm(c).some(function(v){return /hawkins(good|bad)|(black|white)omen/.test(v)})}
+function hkImg(key){var f=(deck.skills||[]).concat(deck.neutral||[]).filter(function(x){return hkNorm(x).some(function(v){return v.indexOf(key)>=0})})[0];return f?f.src:''}
 function hkApply(key,side,si){
   var foe=other(side),name=HK_CARD[key],pre=PN[foe]+' เลือกได้ '+name;
-  G.hkShow={id:(G.hkShow?G.hkShow.id:0)+1,src:hkImg(key),name:name,chooser:foe};
   G.hkNext=G.hkNext||{};G.hkNext[foe]=G.hkNext[foe]||{};
   if(key==='hawkinsgood'){var fl=[];G.fields[foe].forEach(function(z,i){if(alive(z)){var g=healAt(foe,i,25);if(g>0)fl.push([i,'+'+g])}});msg=pre+' · ทีมผู้เลือก Heal 25';render();fl.forEach(function(f){floatGood(foe,f[0],f[1])})}
-  else if(key==='hawkinsbad'){var h=[];G.fields[foe].forEach(function(z,i){if(alive(z)&&!z.holeUntil&&!z.gone)h.push({ts:foe,ti:i,dmg:60,via:'card'})});curSrc={s:side,i:si};applyHits(h,pre,side);curSrc=null}
+  else if(key==='hawkinsbad'){var h=[];G.fields[foe].forEach(function(z,i){if(alive(z)&&!z.holeUntil&&!z.gone)h.push({ts:foe,ti:i,dmg:65,via:'card'})});curSrc={s:side,i:si};applyHits(h,pre,side);curSrc=null}
   else if(key==='blackomen'){G.hkNext[foe].black=true;msg=pre+' · เทิร์นหน้าโจมตีและใช้การ์ดสกิลไม่ได้';render()}
   else{G.luck2=G.luck2||{};G.luck2[foe]=true;msg=pre+' · เทิร์นหน้าได้การ์ดกลาง 2 ใบ';render()}
 }
 function hkDraw(keys,side,si){
   var foe=other(side);if(Math.random()<0.5)keys=[keys[1],keys[0]];
-  if(aiSide(foe)){hkApply(keys[Math.floor(Math.random()*2)],side,si);return} /* Rank Match: AI สุ่มเลือกเอง */
-  G.hkPick={chooser:foe,keys:keys,side:side,si:si};render();
+  G.hkPick={chooser:foe,keys:keys,side:side,si:si,done:-1};render();
+  if(aiSide(foe)){var p=G.hkPick;setTimeout(function(){if(G&&G.hkPick===p)hkChoose(Math.floor(Math.random()*2),true)},900)} /* Rank Match: AI สุ่มเลือกเอง */
 }
-function hkChoose(q){
-  var p=G&&G.hkPick;if(!p||(q!==0&&q!==1))return;
-  if(NET.role==='guest'){if(p.chooser==='p2'){$('#hkModal').hidden=true;netSend('hkChoose',[q])}return}
-  G.hkPick=null;hkApply(p.keys[q],p.side,p.si);render();if(aiSide(G.current))aiSchedule(1500);
+/* เลือก → หงายการ์ดให้ดูก่อน → แล้วค่อยให้เอฟเฟคทำงาน */
+function hkChoose(q,byAI){
+  var p=G&&G.hkPick;if(!p||p.done>=0||(q!==0&&q!==1)||(aiSide(p.chooser)&&!byAI))return;
+  if(NET.role==='guest'){if(p.chooser==='p2')netSend('hkChoose',[q]);return}
+  p.done=q;p.src=hkImg(p.keys[q]);p.name=HK_CARD[p.keys[q]];render();
+  setTimeout(function(){
+    if(!G||G.hkPick!==p)return;G.hkPick=null;
+    if(!G.over){hkApply(p.keys[q],p.side,p.si);render();if(aiSide(G.current))aiSchedule(1500)}else hkUi();
+  },2200);
 }
-/* หันหน้าการ์ดให้คนเลือกอ่านได้: เล่นเครื่องเดียวกัน ฝั่งบน (p2) กลับหัว · ออนไลน์ แต่ละเครื่องตั้งตรง */
-function hkTurn(sd){return !NET.role&&sd==='p2'?'180deg':''}
-var hkSeen=null;
+/* หันหน้าการ์ดให้คนเลือกอ่านได้: เล่นเครื่องเดียวกัน ฝั่งบน (p2) กลับหัว · ออนไลน์/เล่นกับ AI ตั้งตรง */
+function hkTurn(sd){return !NET.role&&sd==='p2'&&!aiSide(sd)&&!aiSide(other(sd))?'180deg':''}
+function hkBuild(){
+  var st=document.createElement('style');
+  st.textContent='#hkModal{position:fixed;inset:0;z-index:7200;background:rgba(0,0,0,.8);display:flex;align-items:center;justify-content:center}#hkModal[hidden]{display:none}'+
+  '#hkModal .hkC{appearance:none;border:0;padding:0;background:none;width:min(40vw,190px);aspect-ratio:63/88;perspective:900px;cursor:pointer;transition:transform .5s,opacity .5s}'+
+  '#hkModal .hkI{position:relative;display:block;width:100%;height:100%;transform-style:preserve-3d;transition:transform .7s cubic-bezier(.3,.7,.2,1)}'+
+  '#hkModal .hkI>span{position:absolute;inset:0;border-radius:12px;backface-visibility:hidden;-webkit-backface-visibility:hidden}'+
+  '#hkModal .hkB{background:#0b1830 var(--card-back) center/cover no-repeat;border:3px solid #c9a34a}'+
+  '#hkModal .hkF{transform:rotateY(180deg);background:#24163c center/contain no-repeat;color:#ffd978;display:flex;align-items:center;justify-content:center;font:800 22px var(--f-display,inherit)}'+
+  '#hkModal .hkC.sel{transform:scale(1.15);position:relative;z-index:1}#hkModal .hkC.sel .hkI{transform:rotateY(180deg)}#hkModal .hkC.off{opacity:.25;transform:scale(.85)}';
+  document.head.appendChild(st);
+  var m=document.createElement('div');m.id='hkModal';m.hidden=true;
+  m.innerHTML='<div style="text-align:center;color:#fff;padding:16px"><b style="font-size:20px"></b><div style="display:flex;gap:18px;justify-content:center;margin-top:28px"></div></div>';
+  [0,1].forEach(function(q){var b=document.createElement('button');b.type='button';b.className='hkC';b.setAttribute('aria-label','การ์ดคว่ำใบที่ '+(q+1));b.innerHTML='<span class="hkI"><span class="hkB"></span><span class="hkF"></span></span>';b.addEventListener('click',function(){hkChoose(q)});m.firstChild.lastChild.appendChild(b)});
+  document.body.appendChild(m);return m;
+}
 function hkUi(){
-  var m=document.getElementById('hkModal'),p=G&&!G.over&&G.hkPick,w=G&&G.hkShow;
-  if(w&&hkSeen!==w.id+':'+w.name){hkSeen=w.id+':'+w.name;playedBig(w.src,w.name,'',PN[w.chooser]);document.getElementById('playedBig').style.rotate=hkTurn(w.chooser)}
-  var mine=p&&(!NET.role||p.chooser===(NET.role==='guest'?'p2':'p1'));
-  if(!mine){if(m)m.hidden=true;return}
-  if(!m){
-    m=document.createElement('div');m.id='hkModal';m.style.cssText='position:fixed;inset:0;z-index:70;background:rgba(0,0,0,.75);display:flex;align-items:center;justify-content:center';
-    m.innerHTML='<div style="text-align:center;color:#fff;padding:16px"><b style="font-size:18px"></b><div style="display:flex;gap:18px;justify-content:center;margin-top:16px"></div></div>';
-    [0,1].forEach(function(q){var b=document.createElement('button');b.type='button';b.textContent='?';b.setAttribute('aria-label','การ์ดใบที่ '+(q+1));b.style.cssText='width:120px;height:170px;border-radius:14px;border:3px solid #e8c66a;background:repeating-linear-gradient(45deg,#2a1740,#2a1740 10px,#3b2358 10px,#3b2358 20px);color:#e8c66a;font-size:56px;font-weight:700;cursor:pointer';b.addEventListener('click',function(){hkChoose(q)});m.firstChild.lastChild.appendChild(b)});
-    document.body.appendChild(m);
-  }
-  if(NET.role==='guest'&&NET.wait){m.hidden=true;return}
+  var m=document.getElementById('hkModal'),p=G&&!G.over&&G.hkPick;
+  var show=p&&(p.done>=0||!NET.role||p.chooser===(NET.role==='guest'?'p2':'p1'));
+  if(!show){if(m)m.hidden=true;return}
+  m=m||hkBuild();m.hidden=false;
   m.firstChild.style.rotate=hkTurn(p.chooser);
-  m.querySelector('b').textContent=PN[p.chooser]+' เลือกการ์ด 1 ใบ';
-  m.hidden=false;
+  m.querySelector('b').textContent=p.done>=0?PN[p.chooser]+' ได้ '+p.name:PN[p.chooser]+' เลือกการ์ด 1 ใบ';
+  [].forEach.call(m.querySelectorAll('.hkC'),function(b,q){
+    var f=b.querySelector('.hkF');
+    if(p.done===q){f.style.backgroundImage=p.src?'url("'+p.src+'")':'';f.textContent=p.src?'':p.name;void b.offsetWidth}
+    b.classList.toggle('sel',p.done===q);b.classList.toggle('off',p.done>=0&&p.done!==q);
+  });
 }
 
 /* ---- Boa Hancock: ตัวช่วยนับ/ล้าง Debuff และติดตามจำนวน Debuff ทั้งเกม ---- */
@@ -16446,7 +16467,7 @@ window.addEventListener('load',function(){setTimeout(run,6000)});
    ทุกครั้งที่อัปเดตเกม: เพิ่มรายการใหม่ "ไว้บนสุด" ของ OPCU_NEWS ด้านล่าง (v = เลขเวอร์ชันใหม่, d = วันที่, t = ชื่อหัวข้อ, items = รายการที่เพิ่ม/แก้)
    เวอร์ชันบนสุดจะแสดงเป็นเวอร์ชันปัจจุบัน และมีจุดแดงขึ้นที่ไอคอนให้ผู้เล่นที่ยังไม่ได้อ่าน */
 var OPCU_NEWS=[
- {v:'opcu.v.2.12',d:'29 ธ.ค. 2026',t:'ตัวละครใหม่: Basil Hawkins & Doc Q',items:['Doc Q · Fair Trade (ครั้งเดียวต่อเกม): สลับ HP ศัตรู 2 ตัว','Witch Doctor: Prescription ล้างดีบัฟเพื่อน 1 ตัว ฮีล 25 ต่อดีบัฟ · Cancer Traveller สุ่มศัตรู 3 ตัวติด Cancer (10 ดาเมจต่อสแต็กทุกเทิร์นของฝั่งที่ติด สูงสุด 10)','The Stronger: ฮีลเพื่อนที่ HP ต่ำกว่า 150 สุ่ม 25-100 · Poison Explosion สแต็ก Cancer ×3','D.E.A.T.H: ศัตรูที่ติด Cancer โดน 40 × จำนวนสแต็ก','Basil Hawkins · Destiny (ครั้งเดียวต่อเกม): ผูกศัตรู 2 ตัวให้รับดาเมจร่วมกัน จนกว่า Hawkins จะถูกทำลาย','Blind Drawer: ศัตรูเลือกไพ่คว่ำ Good (ทีมผู้เลือกฮีล 25) หรือ Bad (ทีมผู้เลือกโดน 60)','50 Percent: Black Omen (เทิร์นหน้าโจมตีและใช้การ์ดสกิลไม่ได้) หรือ White Omen (เทิร์นหน้าได้การ์ดกลาง 2 ใบ)','Another Pain: เทิร์นหน้าของศัตรู ดาเมจที่เพื่อนเป้าหมายได้รับจะแชร์ให้ศัตรูเป้าหมาย · Cut off: ศัตรูโจมตีและใช้การ์ดสกิลได้อย่างละ 1 ครั้ง','Scarecrow: แชร์ดาเมจและดีบัฟของ Hawkins ให้ศัตรู 1 ตัว (เป้าหมายเหลืออย่างน้อย 1 HP)','Rank Match AI สุ่มเลือกไพ่เอง · Friend Match เพื่อนเป็นคนเลือก']},
+ {v:'opcu.v.2.12',d:'29 ธ.ค. 2026',t:'ตัวละครใหม่: Basil Hawkins & Doc Q',items:['Doc Q · Fair Trade (ครั้งเดียวต่อเกม): สลับ HP ศัตรู 2 ตัว','Witch Doctor: Prescription ล้างดีบัฟเพื่อน 1 ตัว ฮีล 25 ต่อดีบัฟ · Cancer Traveller สุ่มศัตรู 3 ตัวติด Cancer (10 ดาเมจต่อสแต็กทุกเทิร์นของฝั่งที่ติด สูงสุด 10)','The Stronger: ฮีลเพื่อนที่ HP ต่ำกว่า 150 สุ่ม 25-100 · Poison Explosion สแต็ก Cancer ×3','D.E.A.T.H: ศัตรูที่ติด Cancer โดน 40 × จำนวนสแต็ก','Basil Hawkins · Destiny (ครั้งเดียวต่อเกม): ผูกศัตรู 2 ตัวให้รับดาเมจร่วมกัน จนกว่า Hawkins จะถูกทำลาย','Blind Drawer: ศัตรูเลือกไพ่คว่ำ Good (ทีมผู้เลือกฮีล 25) หรือ Bad (ทีมผู้เลือกโดน 65)','50 Percent: Black Omen (เทิร์นหน้าโจมตีและใช้การ์ดสกิลไม่ได้) หรือ White Omen (เทิร์นหน้าได้การ์ดกลาง 2 ใบ)','Another Pain: เทิร์นหน้าของศัตรู ดาเมจที่เพื่อนเป้าหมายได้รับจะแชร์ให้ศัตรูเป้าหมาย · Cut off: ศัตรูโจมตีและใช้การ์ดสกิลได้อย่างละ 1 ครั้ง','Scarecrow: แชร์ดาเมจและดีบัฟของ Hawkins ให้ศัตรู 1 ตัว (เป้าหมายเหลืออย่างน้อย 1 HP)','Rank Match AI สุ่มเลือกไพ่เอง · Friend Match เพื่อนเป็นคนเลือก']},
  {v:'opcu.v.2.11',d:'28 ธ.ค. 2026',t:'กล่องใหม่ Office Box · ปรับ AI และสกิล',items:['กล่องสุ่มใหม่ Office Box ราคา 5,000 เบรี ขายถึง 29 ธ.ค. 2026 เวลา 23:59 น.','Office Box: ลุ้นสกิน Office 10 แบบ (Nami, Luffy, Monkey D. Garp, King, Doflamingo, Nico Robin, Kizaru, Zoro, Dracule Mihawk, Boa Hancock), ตั๋วสล็อต, Bounty Shield, Bounty x2, Double Coin และ Scraps','AI ใช้การ์ดสกิลสายบัฟ/ดีบัฟบ่อยขึ้น และใช้สกิลของ Law, Catarina Devon, Burgess และอีกหลายตัวได้แล้ว','AI เลือกเป้าหมายฉลาดขึ้น ไม่ทุ่มโจมตีใส่ศัตรูที่อมตะ มีโล่ สะท้อนดาเมจ หรือยังทำลายไม่ได้','Dead Wink: ศัตรู 2 ตัวโดน 50 แล้วติดสถานะรับดาเมจ ×2 จนจบเทิร์นถัดไปของผู้ใช้','God Thread: ตัวละครศัตรูรับดาเมจ ×2 ตลอดช่วงที่คุมกระดาน','คู่มือ: เพิ่มข้อมูลการ์ดกลางทุกใบ','แก้บัค: กล่องสุ่มในคลังหายเมื่อซิงก์ชนกัน (เช่น เปิดเกมหลายแท็บหรือหลายเครื่อง)']},
  {v:'opcu.v.2.10',d:'27 ธ.ค. 2026',t:'แก้ไข Catarina Devon',items:['เพิ่มห้องเชิญ 3 คน (ระบบต่อสู้ยังไม่เปิด)','Mirror Egde ยืมบัฟดีได้ครบทุกชนิด และคืนเวลาที่เหลือ','Tail of Dangerous ไม่สุ่มได้การ์ดที่ถูกแบน']},
  {v:'opcu.v.2.9',d:'27 ธ.ค. 2026',t:'ตัวละครใหม่: Catarina Devon',items:['พาสซีฟ Dark Portrait (กดใช้ไม่ได้): เปลี่ยนตามสกิลตัวละครหรือพาสซีฟของศัตรูที่อยู่ด้านหน้า ถ้าเป็นสกิลที่กดได้ก็ใช้งานได้','Mirror Egde: เลือกศัตรู 1 ตัว ยืมบัฟดีมาใช้จนถึงเทิร์นหน้าแล้วคืนกลับ','Tail of Dangerous: เลือกเพื่อน 1 ตัว สุ่มการ์ดสกิล (ยกเว้นอันติเมต) ขึ้นมือ ใช้ได้ทันทีไม่นับโควตา','Unpredictable: สุ่มแปลงเป็นศัตรู 1 ตัว (ยกเว้น HP) จนถึงเทิร์นหน้า','Terror Wave: Heal เพื่อน 1 ตัว เท่ากับดาเมจที่ตัวนั้นทำในเทิร์นก่อนหน้า','Inu Inu no Mi: แปลงเป็นศัตรูที่เลือกอย่างถาวร (ยกเว้น HP) และสุ่มได้การ์ดอันติของตัวนั้นอีกครั้ง']},
