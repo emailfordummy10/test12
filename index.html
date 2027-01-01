@@ -2337,7 +2337,7 @@ function fillSkills(root){
     it.appendChild(box);it.appendChild(f);it.appendChild(rm);root.appendChild(it);
   });
 }
-var AUTO_MOVES=[[/cooker/i,'Cooker',25],[/tatsumaki/i,'Tatsumaki',25],[/smoke/i,'Smoke Star',0],[/doc[a-z]*\s*stage|stage/i,'Docter Stage',50],[/uchimizu/i,'Uchimizu',0],[/franky/i,'General Franky',0],[/cold\s*soul/i,'Cold Soul',10],[/thunder\s*tempo/i,'Thunder Tempo',10],[/clutch/i,'Clutch',0],[/lava/i,'Lava Surge',50],[/light\s*speed/i,'Light Speed',10],[/ice\s*age/i,'Ice Age',0],[/consume/i,'Consume',15],[/preci[a-z]*\s*strike|presicion/i,'Presicion Strike',0],[/punk\s*clash/i,'Punk Clash',50],[/punisher/i,'Punisher',35],[/mantra/i,'Mantra',50],[/shamble/i,'Shamble!',0],[/karyudon/i,'Karyudon',15],[/fulgora/i,'Fulgora',50]];
+var AUTO_MOVES=[[/cooker/i,'Cooker',25],[/tatsumaki/i,'Tatsumaki',25],[/smoke(?!r)/i,'Smoke Star',0],[/doc[a-z]*\s*stage|stage/i,'Docter Stage',50],[/uchimizu/i,'Uchimizu',0],[/franky/i,'General Franky',0],[/cold\s*soul/i,'Cold Soul',10],[/thunder\s*tempo/i,'Thunder Tempo',10],[/clutch/i,'Clutch',0],[/lava/i,'Lava Surge',50],[/light\s*speed/i,'Light Speed',10],[/ice\s*age/i,'Ice Age',0],[/consume/i,'Consume',15],[/preci[a-z]*\s*strike|presicion/i,'Presicion Strike',0],[/punk\s*clash/i,'Punk Clash',50],[/punisher/i,'Punisher',35],[/mantra/i,'Mantra',50],[/shamble/i,'Shamble!',0],[/karyudon/i,'Karyudon',15],[/fulgora/i,'Fulgora',50]];
 /* Burgess: ใส่ท่าให้เสมอ แม้เคยบันทึกค่าการ์ดในหน้าจัดการไว้ */
 function bgFix(){
   var T=[[/versus[\s_]*burgess/i,[['Rock Throws',60],['Surge Elbow',50]]],[/berserker/i,[['Madness',65],['Overwhelming',25]]],[/world[\s_]*champions?/i,[['World Champions',0]]]];
@@ -2384,6 +2384,10 @@ function renderDeck(){
       if(c.sample||metaHas('skills',c)||!r[0].test(c.name)||!c.moves||c.moves[0].n!=='สกิล 1')return;
       r[1].forEach(function(m,i){c.moves[i]={n:m.n,d:m.d}});
     });
+  });
+  /* การ์ด Arlong / Smoker: กำหนดท่าตามชื่อเสมอ แม้มีข้อมูลเก่าบันทึกไว้ */
+  [[/shark\s*blitz/i,['Aqua Chasher','Ocean Predator']],[/shark\s*tooth/i,['Charge of Darkness','Blue Sea Massecre']],[/saw\s*tooth/i,['Saw Tooth Execution','สกิล 2']],[/chain\s*smoker/i,['Desolater','Smoke Barier']],[/fruit\s*hunter/i,['Air Clown','Anti-Hero']],[/annihilation/i,['Annihilation','สกิล 2']]].forEach(function(r){
+    deck.skills.forEach(function(c){if(!c.sample&&r[0].test(c.name))c.moves=r[1].map(function(n){return {n:n,d:n==='Desolater'?40:(n==='Ocean Predator'?25:0)}})});
   });
   deck.skills.forEach(function(c){if(!c.sample&&!metaHas('skills',c)&&/1080/.test(c.name)&&c.moves&&c.moves[0].n==='สกิล 1'){c.moves[0]={n:'1080 Pound Phoenix',d:150}}});
   deck.skills.forEach(function(c){
