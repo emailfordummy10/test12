@@ -10328,7 +10328,7 @@ var grid=E('div','shGrid');sbx.appendChild(grid);
 var card=E('div','shCard'),im=it.img();
 card.appendChild(im);card.appendChild(E('b','',it.name));
 card.appendChild(E('small','',num(it.price)+' เบรี'));
-var inp=document.createElement('input');inp.type='number';inp.inputMode='numeric';inp.min='1';inp.max='99';inp.step='1';inp.value='1';inp.className='shIn';inp.setAttribute('aria-label','จำนวนที่ซื้อ');
+var inp=document.createElement('input');inp.type='number';inp.inputMode='numeric';inp.min='1';inp.step='1';inp.value='1';inp.className='shIn';inp.setAttribute('aria-label','จำนวนที่ซื้อ');
 var buy=btn('qsBtn go','',function(){
 var q=getQ();if(!q)return;
 var total=it.price*q;
@@ -10337,14 +10337,14 @@ if(!window.cdCoins.spend(n,total,'ซื้อ '+it.name+' x'+q))return;
 Q=load();rec(n).chest=(rec(n).chest||0)+q;note(n,'ซื้อ '+it.name+' x'+q+' · -'+num(total)+' เบรี');store();
 toast('ซื้อแล้ว',it.name+' x'+q+' อยู่ในคลัง');drawShop();if(!inv.hidden)drawInv();
 });
-function getQ(){var v=Math.floor(+inp.value);return isFinite(v)&&v>=1?Math.min(99,v):0}
+function getQ(){var v=Math.floor(+inp.value);return Number.isSafeInteger(v)&&v>=1?v:0}
 function upd(){var q=getQ(),t=it.price*q;buy.disabled=!q||bal<t;buy.textContent=!q?'ใส่จำนวน':(bal>=t?'ซื้อ '+num(t):'เบรีไม่พอ')}
 inp.addEventListener('input',upd);
 inp.addEventListener('blur',function(){var q=getQ();inp.value=q?String(q):'1';upd()});
 card.appendChild(inp);buy.style.width='100%';card.appendChild(buy);upd();
 grid.appendChild(card);
 });
-sbx.appendChild(E('small','','แตะรูปกล่องเพื่อดูของรางวัล · พิมพ์จำนวนที่ต้องการซื้อได้ (1-99)'));
+sbx.appendChild(E('small','','แตะรูปกล่องเพื่อดูของรางวัล · พิมพ์จำนวนที่ต้องการซื้อได้ไม่จำกัด'));
 sbx.appendChild(btn('qsBtn','ปิด',function(){sbg.hidden=true}));
 }
 document.addEventListener('click',function(e){
@@ -10878,8 +10878,10 @@ document.head.appendChild(shCss);
 /* ---- สุ่ม 10 ครั้ง: วงล้อแสดงเฉพาะผลที่ดีที่สุด แล้วสรุปรางวัลรวม ---- */
 function boxCount(n,box){var m=rec(n);return box?(bxMap(m)[box.id]||0):(m.chest||0)}
 function add10(ov,n,box,before){
- if(boxCount(n,box)<10)return;
- ov.appendChild(btn('qsBtn go','สุ่ม 10 ครั้ง',function(){ov.remove();if(before)before();drawInv();openTen(n,box)}));
+ [10,50].forEach(function(N){
+  if(boxCount(n,box)<N)return;
+  ov.appendChild(btn('qsBtn go','สุ่ม '+N+' ครั้ง',function(){ov.remove();if(before)before();drawInv();openTen(n,box,N)}));
+ });
 }
 function rank10(p,box){
  if(p.nikka)return 1e10;
@@ -10895,13 +10897,14 @@ function pic10(p){
  if(p.ky)return scrapImg(p.sc);
  return p.sk?prizeImg(p.sk):coinIco();
 }
-function openTen(n,box){
+function openTen(n,box,N){
+ N=N||10;
  if(spinning||!online())return;
  Q=load();settle(n);var m=rec(n);
- if(m.pend||boxCount(n,box)<10)return;
+ if(m.pend||boxCount(n,box)<N)return;
  var got=[];
  /* บันทึกรางวัลทีละกล่องทันที ปิดหน้ากลางคันก็ไม่หาย */
- for(var i=0;i<10;i++){
+ for(var i=0;i<N;i++){
   m=rec(n);if(m.pend)break;
   var lk=takeLuck(n),prize;
   if(box){prize=rollFor(n,box,lk);bxMap(m)[box.id]--;if(bxMap(m)[box.id]<=0)delete bxMap(m)[box.id]}
@@ -10911,7 +10914,7 @@ function openTen(n,box){
  if(!got.length)return;
  var best=got.reduce(function(a,b){return rank10(b,box)>rank10(a,box)?b:a});
  spinning=true;acx();
- var WIN=45,STEP=126,ov=E('div','rlBg'),win=E('div','rlWin'),strip=E('div','rlStrip'),txt=E('b','','กำลังสุ่ม 10 กล่อง…');
+ var WIN=45,STEP=126,ov=E('div','rlBg'),win=E('div','rlWin'),strip=E('div','rlStrip'),txt=E('b','','กำลังสุ่ม '+N+' กล่อง…');
  for(var j=0;j<52;j++)strip.appendChild(cellX(j===WIN?best:box?rollRaw(box):(Math.random()<RATE?{nikka:1}:randBeri())));
  win.appendChild(strip);ov.appendChild(win);ov.appendChild(txt);
  document.body.appendChild(ov);
@@ -11024,8 +11027,8 @@ function shopPop(n,it){
   ov.appendChild(prizeRows(it.prizes));
   if(it.box){var pyS=pityEl(n,it.box);if(pyS)ov.appendChild(pyS)}
 ov.appendChild(E('span','sub',(it.box&&it.box.dupTxt)||'ถ้าได้สกินที่มีอยู่แล้ว: โอกาสดรอป 1.5% ลงไปได้ 100,000 เบรี · สูงกว่านั้นได้ 50,000 เบรี'));
-  var inp=document.createElement('input');inp.type='number';inp.inputMode='numeric';inp.min='1';inp.max='99';inp.step='1';inp.value='1';inp.className='shIn';inp.setAttribute('aria-label','จำนวนที่ซื้อ');
-  function getQ(){var v=Math.floor(+inp.value);return isFinite(v)&&v>=1?Math.min(99,v):0}
+  var inp=document.createElement('input');inp.type='number';inp.inputMode='numeric';inp.min='1';inp.step='1';inp.value='1';inp.className='shIn';inp.setAttribute('aria-label','จำนวนที่ซื้อ');
+  function getQ(){var v=Math.floor(+inp.value);return Number.isSafeInteger(v)&&v>=1?v:0}
   var buy=btn('qsBtn go','',function(){
    var q=getQ();if(!q)return;
    if(it.until&&Date.now()>it.until){toast('หมดเวลาขาย',it.name+' ถูกนำออกจากร้านแล้ว');ov.remove();drawShop();return}
@@ -11039,7 +11042,7 @@ ov.appendChild(E('span','sub',(it.box&&it.box.dupTxt)||'ถ้าได้สก
   function upd(){var q=getQ(),t=it.price*q;buy.disabled=!q||bal<t;buy.textContent=!q?'ใส่จำนวน':(bal>=t?'ซื้อ '+num(t)+' เบรี':'เบรีไม่พอ')}
   inp.addEventListener('input',upd);
   inp.addEventListener('blur',function(){var q=getQ();inp.value=q?String(q):'1';upd()});
-  ov.appendChild(E('span','sub','จำนวน (1-99) · มีเบรี '+num(bal)));
+  ov.appendChild(E('span','sub','จำนวน · มีเบรี '+num(bal)));
   ov.appendChild(inp);ov.appendChild(buy);upd();
   if(own>0)ov.appendChild(btn('qsBtn','เปิดกล่อง (มี '+own+')',function(){ov.remove();sbg.hidden=true;it.open(n)}));
   add10(ov,n,it.box,function(){sbg.hidden=true});
