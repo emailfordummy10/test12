@@ -1594,7 +1594,7 @@ function smWatch(){
     if(n.hp<o.hp||n.f.some(function(v,k){return v&&!o.f[k]})){z.hidden=true;b.got[i]=1}
   });
 }
-function smHide(side){G.fields[side].forEach(function(z){if(z&&z.annih&&!z.dying)z.hidden=true})}
+function smHide(side){G.fields[side].forEach(function(z){if(z&&z.annih&&!z.annShow&&!z.dying)z.hidden=true})}
 function fxOf(n){
   var rawN=String(n);if(/30[\s,._]*0{3}[\s,._]*0{3}\s*volt/i.test(rawN))return 'volt30';if(/60[\s,._]*0{3}[\s,._]*0{3}\s*volt/i.test(rawN))return 'volt60';
   n=String(n).toLowerCase().replace(/[^a-z]/g,'');
@@ -3344,6 +3344,7 @@ function endTurn(){
   if(G.kpa)G.kpa[G.current]=0;
   if(G.ban1)G.ban1[G.current]=[];
   if(G.smk&&G.current!==G.smk.side){for(var smI in G.smk.got){var smZ=G.fields[G.smk.side][smI];if(smZ)smZ.hidden=false}G.smk=null}
+  G.fields[other(G.current)].forEach(function(z){if(z)z.annShow=false});smHide(other(G.current));
   smHide(G.current);
   zombieEnd();if(G.over)return;
   if(G.peace===G.current)G.peace=null;
@@ -4671,7 +4672,7 @@ function resolveCast0(p){
     }else{msg=pre+' · ชุบไม่สำเร็จ';render()}
   }else if(fx==='smdes'||fx==='smair'){
     var smT=p.chosen.filter(function(i){return G.fields[foe][i]}),smH=smT.map(function(i){return {ts:foe,ti:i,dmg:fx==='smdes'?40:25+Math.floor(Math.random()*56),via:VIA}});
-    c.hidden=false;
+    c.hidden=false;if(c.annih)c.annShow=true;
     if(fx==='smdes'){G.ban1=G.ban1||{p1:[],p2:[]};smT.forEach(function(i){G.ban1[foe].push(G.fields[foe][i].name)})}
     if(!p.own)smT.forEach(function(i){G.fields[foe][i].noSkill=true});
     applyHits(smH,pre+(p.own?'':' · Moku Moku: Milky Road'),side);
@@ -6017,7 +6018,7 @@ function attack(side,from,to,mv,to2){
   var rf=0,hits2=[],rfBy=null;
   hits.forEach(function(h){var tt=G.fields[foe][h.ti];if(tt&&tt.amp&&via==='normal'&&!(tt.immLeft>0||tt.kaifu||tt.logia>0)){rf+=calcDmg(tt,dv,via,true);rfBy={s:foe,i:h.ti}}else hits2.push(h)});
   if(rf>0)hits2.push({ts:side,ti:from,dmg:rf,via:'reflect',hostile:false,by:rfBy});
-  a.acted=true;a.hidden=false;
+  a.acted=true;a.hidden=false;if(a.annih)a.annShow=true;
   if(via==='normal'&&G.anni&&G.anni[other(side)])G.fields[side].forEach(function(z,i){if(z&&!z.dying)hits2.push({ts:side,ti:i,dmg:10,via:'direct',hostile:false})});
   curSrc={s:side,i:from};
   if(fromCard&&use.csrc)evFake=use.csrc;
@@ -16565,7 +16566,7 @@ window.addEventListener('load',function(){setTimeout(run,6000)});
    เวอร์ชันบนสุดจะแสดงเป็นเวอร์ชันปัจจุบัน และมีจุดแดงขึ้นที่ไอคอนให้ผู้เล่นที่ยังไม่ได้อ่าน */
 var OPCU_NEWS=[
  {v:'opcu.v.2.14',d:'1 ม.ค. 2027',t:'กล่องใหม่: Japan Omori Box',items:['ราคา 7,000 เบรี · ขายถึง 4 ม.ค. 2027 เวลา 23:59','สกิน Omori: Kaido, Catarina Devon, Shiryu, Jesus Burgess (ใบละ 0.15%)','Slot Ticket, Double Coin, Golden Scraps, Silver Scraps หรือเงิน 100-400 เบรี']},
- {v:'opcu.v.2.13',d:'1 ม.ค. 2027',t:'ตัวละครใหม่: Smoker',items:['Moku Moku (พาสซีฟ): เป้าหมายศัตรูของการ์ดสกิล Smoker ติด Milky Road จนจบเทิร์นถัดไปของศัตรู','Chain Smoker · Desolater: ศัตรู 2 ตัว โดน 40 และการ์ดสกิลของเป้าหมายไม่ถูกสุ่มในเทิร์นหน้า','Chain Smoker · Smoke Barier: เทิร์นถัดไปของศัตรู ทีมเรา (รวม Smoker) ที่โดนดาเมจ สกิล หรือดีบัฟ จะ Invisible จนจบเทิร์น','Fruit Hunter · Air Clown: ศัตรู 2 ตัว โดนดาเมจ 25-80 (สุ่มแยกทีละตัว)','Fruit Hunter · Anti-Hero: ศัตรูที่กระทำการแล้ว รับดาเมจ ×2 จนจบเทิร์นนี้','Annihilation: Smoker เป็น Invisible ทุกเทิร์น (หลุดเมื่อโจมตี) และทุกครั้งที่ศัตรูโจมตีปกติ ทีมศัตรูทุกตัวโดน 10 (ลบล้างไม่ได้)']},
+ {v:'opcu.v.2.13',d:'1 ม.ค. 2027',t:'ตัวละครใหม่: Smoker',items:['Moku Moku (พาสซีฟ): เป้าหมายศัตรูของการ์ดสกิล Smoker ติด Milky Road จนจบเทิร์นถัดไปของศัตรู','Chain Smoker · Desolater: ศัตรู 2 ตัว โดน 40 และการ์ดสกิลของเป้าหมายไม่ถูกสุ่มในเทิร์นหน้า','Chain Smoker · Smoke Barier: เทิร์นถัดไปของศัตรู ทีมเรา (รวม Smoker) ที่โดนดาเมจ สกิล หรือดีบัฟ จะ Invisible จนจบเทิร์น','Fruit Hunter · Air Clown: ศัตรู 2 ตัว โดนดาเมจ 25-80 (สุ่มแยกทีละตัว)','Fruit Hunter · Anti-Hero: ศัตรูที่กระทำการแล้ว รับดาเมจ ×2 จนจบเทิร์นนี้','Annihilation: Smoker เป็น Invisible ทุกเทิร์น (ถ้าโจมตี จะหลุดจนจบเทิร์นถัดไปของศัตรู) และทุกครั้งที่ศัตรูโจมตีปกติ ทีมศัตรูทุกตัวโดน 10 (ลบล้างไม่ได้)']},
  {v:'opcu.v.2.12',d:'29 ธ.ค. 2026',t:'ตัวละครใหม่: Basil Hawkins & Doc Q',items:['Doc Q · Fair Trade (ครั้งเดียวต่อเกม): สลับ HP ศัตรู 2 ตัว','Witch Doctor: Prescription ล้างดีบัฟเพื่อน 1 ตัว ฮีล 25 ต่อดีบัฟ · Cancer Traveller สุ่มศัตรู 3 ตัวติด Cancer (10 ดาเมจต่อสแต็กทุกเทิร์นของฝั่งที่ติด สูงสุด 10)','The Stronger: ฮีลเพื่อนที่ HP ต่ำกว่า 150 สุ่ม 25-100 · Poison Explosion สแต็ก Cancer ×3','D.E.A.T.H: ศัตรูที่ติด Cancer โดน 40 × จำนวนสแต็ก','Basil Hawkins · Destiny (ครั้งเดียวต่อเกม): ผูกศัตรู 2 ตัวให้รับดาเมจร่วมกัน จนกว่า Hawkins จะถูกทำลาย','Blind Drawer: ศัตรูเลือกไพ่คว่ำ Good (ทีมผู้เลือกฮีล 25) หรือ Bad (ทีมผู้เลือกโดน 65)','50 Percent: Black Omen (เทิร์นหน้าโจมตีและใช้การ์ดสกิลไม่ได้) หรือ White Omen (เทิร์นหน้าได้การ์ดกลาง 2 ใบ)','Another Pain: เทิร์นหน้าของศัตรู ดาเมจที่เพื่อนเป้าหมายได้รับจะแชร์ให้ศัตรูเป้าหมาย · Cut off: ศัตรูโจมตีและใช้การ์ดสกิลได้อย่างละ 1 ครั้ง','Scarecrow: แชร์ดาเมจและดีบัฟของ Hawkins ให้ศัตรู 1 ตัว (เป้าหมายเหลืออย่างน้อย 1 HP)','Rank Match AI สุ่มเลือกไพ่เอง · Friend Match เพื่อนเป็นคนเลือก']},
  {v:'opcu.v.2.11',d:'28 ธ.ค. 2026',t:'กล่องใหม่ Office Box · ปรับ AI และสกิล',items:['กล่องสุ่มใหม่ Office Box ราคา 5,000 เบรี ขายถึง 29 ธ.ค. 2026 เวลา 23:59 น.','Office Box: ลุ้นสกิน Office 10 แบบ (Nami, Luffy, Monkey D. Garp, King, Doflamingo, Nico Robin, Kizaru, Zoro, Dracule Mihawk, Boa Hancock), ตั๋วสล็อต, Bounty Shield, Bounty x2, Double Coin และ Scraps','AI ใช้การ์ดสกิลสายบัฟ/ดีบัฟบ่อยขึ้น และใช้สกิลของ Law, Catarina Devon, Burgess และอีกหลายตัวได้แล้ว','AI เลือกเป้าหมายฉลาดขึ้น ไม่ทุ่มโจมตีใส่ศัตรูที่อมตะ มีโล่ สะท้อนดาเมจ หรือยังทำลายไม่ได้','Dead Wink: ศัตรู 2 ตัวโดน 50 แล้วติดสถานะรับดาเมจ ×2 จนจบเทิร์นถัดไปของผู้ใช้','God Thread: ตัวละครศัตรูรับดาเมจ ×2 ตลอดช่วงที่คุมกระดาน','คู่มือ: เพิ่มข้อมูลการ์ดกลางทุกใบ','แก้บัค: กล่องสุ่มในคลังหายเมื่อซิงก์ชนกัน (เช่น เปิดเกมหลายแท็บหรือหลายเครื่อง)']},
  {v:'opcu.v.2.10',d:'27 ธ.ค. 2026',t:'แก้ไข Catarina Devon',items:['เพิ่มห้องเชิญ 3 คน (ระบบต่อสู้ยังไม่เปิด)','Mirror Egde ยืมบัฟดีได้ครบทุกชนิด และคืนเวลาที่เหลือ','Tail of Dangerous ไม่สุ่มได้การ์ดที่ถูกแบน']},
