@@ -1584,7 +1584,12 @@ var EXEC_HP=100;
 /* ---- Smoker ---- */
 var SM_FX={mokumoku:'passive',desolater:'smdes',smokebarier:'smbar',smokebarrier:'smbar',airclown:'smair',antihero:'smanti',annihilation:'smanni',
   bloodthirt:'passive',bloodthirst:'passive',aquachasher:'araqua',aquachaser:'araqua',oceanpredator:'arocean',chargeofdarkness:'archarge',blueseamassecre:'arblue',blueseamassacre:'arblue',sawtoothexecution:'arsaw'};
-function smMoves(c){var m=c.moves||[];if(/arlong/i.test(c.name)&&!m.some(function(x){return /bloodthi/i.test(x.n)}))return [{n:'Bloodthirt',d:0}].concat(m);return /smoker/i.test(c.name)&&!m.some(function(x){return /moku/i.test(x.n)})?[{n:'Moku Moku',d:0}].concat(m):m}
+function smMoves(c){var m=c.moves||[];
+  var k=/smoker/i.test(c.name)?['Cloud Burst',25,'Moku Moku']:(/arlong/i.test(c.name)?['Jaw Cracker',30,'Bloodthirt']:null);
+  if(!k)return m;
+  var key=k[0].toLowerCase().replace(/ /g,''),own=m.filter(function(x){return String(x.n).toLowerCase().replace(/[^a-z]/g,'')===key&&x.d>0})[0];
+  return [{n:k[0],d:own?own.d:k[1]},{n:k[2],d:0}];
+}
 function smSig(z){return {hp:z.hp,f:['noSkill','frozen','silenced','vuln','noBasic','locked','delPass','mark2'].map(function(k){return z[k]?1:0})}}
 function smWatch(){
   var b=G&&G.smk;if(!b)return;
@@ -6066,7 +6071,7 @@ function attack(side,from,to,mv,to2){
   }
   vfxDelay=0;if(vfxOn){if(vlunge(side,from,foe,list[0],via==='card'?FXC.card:(via==='skill'?FXC.skill:FXC.normal)))vfxDelay=290}
   if(via==='normal'&&a.aqua)dv*=2;
-  var hits=list.map(function(ti){var tt=G.fields[foe][ti];return {ts:foe,ti:ti,dmg:(via==='normal'&&has(a,'arlong')&&tt&&tt.hp<a.hp)?dv*2:dv,via:via,instant:fx==='exec'&&!!tt&&tt.hp<=EXEC_HP}});
+  var hits=list.map(function(ti){var tt=G.fields[foe][ti];return {ts:foe,ti:ti,dmg:(via==='normal'&&/arlong/i.test(a.name)&&!a.noPassive&&!a.delPass&&tt&&tt.hp<a.hp)?dv*2:dv,via:via,instant:fx==='exec'&&!!tt&&tt.hp<=EXEC_HP}});
   var rf=0,hits2=[],rfBy=null;
   hits.forEach(function(h){var tt=G.fields[foe][h.ti];if(tt&&tt.amp&&via==='normal'&&!(tt.immLeft>0||tt.kaifu||tt.logia>0)){rf+=calcDmg(tt,dv,via,true);rfBy={s:foe,i:h.ti}}else hits2.push(h)});
   if(rf>0)hits2.push({ts:side,ti:from,dmg:rf,via:'reflect',hostile:false,by:rfBy});
