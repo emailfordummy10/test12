@@ -413,6 +413,8 @@ body[data-drag="char"] .slot.target .cardbox{outline-color:var(--danger)}
 .once input{width:16px;height:16px;accent-color:var(--skill);flex:0 0 auto}
 .dot1{position:absolute;top:4px;right:4px;width:12px;height:12px;border-radius:50%;background:#ee3b3b;border:2px solid #fff;box-shadow:0 0 0 1px rgba(0,0,0,.45);z-index:2}
 .st{position:absolute;left:3px;top:21px;background:#0b1115;color:var(--p1);font:600 10px/1 var(--f-display);padding:3px 5px;border-radius:5px;max-width:calc(100% - 6px);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cardbox.bbaura{animation:bbAura 1.4s ease-in-out infinite}
+@keyframes bbAura{0%,100%{box-shadow:0 0 6px 2px #ff2d2d,0 0 14px 4px rgba(140,0,0,.7)}50%{box-shadow:0 0 12px 4px #ffb02e,0 0 28px 10px rgba(255,40,40,.75)}}
 .cardbox.ghost{opacity:.14;filter:blur(2px)}
 .testpanel{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px;display:flex;flex-direction:column;gap:10px}
 .tray{display:grid;grid-template-columns:repeat(auto-fill,minmax(76px,1fr));gap:8px;max-height:340px;overflow:auto;padding:2px}
@@ -1622,6 +1624,7 @@ function arTick(){
 }
 /* ---- Ben Beckman ---- */
 function bbIs(c){return !!c&&/beckman/i.test(c.name)}
+function bbGuard(a,ts,ti){var t=G&&G.fields[ts]&&G.fields[ts][ti];return !!(a&&t&&a.bbBy===ti&&bbIs(t)&&G.fields[ts].indexOf(a)<0)}
 function bbVx(z){return z&&z.vuln?2:1}
 function bbWrap(side,i,isAct,fn){
   var c=G&&G.fields[side]&&G.fields[side][i];
@@ -2020,7 +2023,7 @@ function isUntar(t){
   }
   return true;
 }
-function blockReason(src,ts,ti,via){
+function blockReason(src,ts,ti,via){if(bbGuard(src,ts,ti))return 'bbjudge';
   var t=G.fields[ts][ti];if(!t)return 'x';
   if(t.kaifu)return 'kaifu';
   if(isUntar(t)&&src&&G.fields[ts].indexOf(src)<0)return 'untar';
@@ -2059,7 +2062,8 @@ function hitChar(ts,ti,base,via,hostile,instant){
   var tt=G.fields[ts][ti];if(!tt||tt.dying)return null;
   var direct=via==='direct';
   var shield=!direct&&hostile!==false&&(tt.kaifu||(tt.logia>0&&via!=='normal'));
-  var d=(!direct&&(tt.immLeft>0||tt.bbImm||shield))?0:(instant?tt.hp:(direct?base:calcDmg(tt,base,via,hostile))),floor=((has(tt,'marco')&&via!=='normal')||tt.surv)?1:0,b0=tt.hp;
+  var bbNo=!!(curSrc&&curSrc.s!==ts&&G.fields[curSrc.s]&&bbGuard(G.fields[curSrc.s][curSrc.i],ts,ti));
+  var d=(bbNo||(!direct&&(tt.immLeft>0||(tt.bbImm&&via!=='normal')||shield)))?0:(instant?tt.hp:(direct?base:calcDmg(tt,base,via,hostile))),floor=((has(tt,'marco')&&via!=='normal')||tt.surv)?1:0,b0=tt.hp;
   if(!direct&&tt.krz>G.turn&&!instant)d=Math.ceil(d/2);
   var rfAmt=0;if(!direct&&hostile!==false&&tt.refl&&curSrc&&!instant&&d>0&&G.fields[curSrc.s][curSrc.i]){rfAmt=d;d=0}
   var edAmt=(!direct&&hostile!==false&&tt.edge&&curSrc&&curSrc.s!==ts&&!instant&&d>0&&G.fields[curSrc.s][curSrc.i])?d:0;
@@ -6096,7 +6100,7 @@ function attack0(side,from,to,mv,to2){
   if(G.peace===side){if(!(G.aiv||(G.ai&&side==='p2')))toast('Super Haki','ฝั่งคุณโจมตีไม่ได้ในเทิร์นนี้');return}
   if(!a||!t||(a.attacked&&!a.charge&&!(a.xAtk>0&&!fxOf((mv&&mv.n)||'')))||t.dying||(G.attacks>=maxAtk()&&!(a.charge&&!a.charge.own)&&!((tempoFree(a)||(a.noq&&!a.charge))&&!(a.charge&&a.charge.fx)&&!(mv&&fxOf(mv.n))))||a.frozen||a.locked)return;
   var use=a.charge||mv||{n:'โจมตีปกติ',d:BASIC_DMG},fx=use.fx||'',fromCard=!!a.charge&&!a.charge.own,via=fromCard?'card':(fx?'skill':'normal');
-  if(blockReason(a,foe,to,via))return;
+  if(blockReason(a,foe,to,via)){if(bbGuard(a,foe,to)&&!(G.aiv||(G.ai&&side==='p2')))toast('Emperer\u2019s Judgment','โจมตี Ben Beckman ไม่ได้');return}
   if(via==='normal'&&unarmed(side,from))return;
   if(tsarName(a))return;
   if(maserHit(side,from))return;
@@ -6295,6 +6299,7 @@ function renderField(side){
       var num=document.createElement('b');num.textContent='HP '+c.hp;
       hp.appendChild(bar);hp.appendChild(num);
       if(c.hit){slot.classList.add('hit');c.hit=false}
+      if(c.bbImm)box.classList.add('bbaura');
       if(c.hidden){box.classList.add('ghost');if(!(/(^|[^a-z])(shiryu|smoker)([^a-z]|$)/i.test(c.name)&&!c.gone&&!c.holeUntil&&G.current===side))delete box.dataset.cap; /* Shiryu หายตัว: เจ้าของยังแตะเพื่อโจมตีได้ */hp.textContent=c.holeUntil?'กลับเทิร์น '+c.holeUntil:'หายตัว'}
       if(c.dying)slot.classList.add('dying');
       if(G.current===side&&!G.over){
@@ -16681,7 +16686,7 @@ window.addEventListener('load',function(){setTimeout(run,6000)});
    ทุกครั้งที่อัปเดตเกม: เพิ่มรายการใหม่ "ไว้บนสุด" ของ OPCU_NEWS ด้านล่าง (v = เลขเวอร์ชันใหม่, d = วันที่, t = ชื่อหัวข้อ, items = รายการที่เพิ่ม/แก้)
    เวอร์ชันบนสุดจะแสดงเป็นเวอร์ชันปัจจุบัน และมีจุดแดงขึ้นที่ไอคอนให้ผู้เล่นที่ยังไม่ได้อ่าน */
 var OPCU_NEWS=[
- {v:'opcu.v.2.17',d:'2 ม.ค. 2027',t:'ตัวละครใหม่: Ben Beckman',items:['Crimson Verdict (พาสซีฟ): หลังโจมตีหรือใช้การ์ดสกิล ได้ Immune จนจบเทิร์นถัดไปของศัตรู','Deadlock · Deadlock Shot: 80 ทะลุการป้องกัน / One Shot Dominion: 45 ×2 ทะลุการป้องกัน','Black Trigger · Absolute Precision: ศัตรูด้านหน้า HP มากกว่า โดน 100 และรับดาเมจ ×2 / Fetal Crosshair: 25 ถ้าเป้าหมายกระทำการ ทีมศัตรูโดน 40','Emperer’s Judgment: เป้าหมายทำอะไร Ben Beckman ไม่ได้ และโดน 50% ของดาเมจที่เขาทำ','แก้บั๊ก: โจมตีปกติไม่ทำดาเมจ (ทุกตัวละคร)','แก้บั๊ก: การ์ดสกิล Smoker ขึ้นเป็น Smoke Star','แก้บั๊ก: การ์ดสกิล Arlong ใช้ท่าตามชื่อการ์ดเสมอ แม้มีข้อมูลเก่าบันทึกไว้','ตั้งท่าโจมตีปกติตามการ์ด: Jaw Cracker 30 (Arlong) / Cloud Burst 25 (Smoker)']},
+ {v:'opcu.v.2.17',d:'2 ม.ค. 2027',t:'ตัวละครใหม่: Ben Beckman',items:['Crimson Verdict (พาสซีฟ): หลังโจมตีหรือใช้การ์ดสกิล ได้ Immune (ไม่กันการโจมตีปกติ) จนจบเทิร์นถัดไปของศัตรู พร้อมออร่ารอบการ์ด','Deadlock · Deadlock Shot: 80 ทะลุการป้องกัน / One Shot Dominion: 45 ×2 ทะลุการป้องกัน','Black Trigger · Absolute Precision: ศัตรูด้านหน้า HP มากกว่า โดน 100 และรับดาเมจ ×2 / Fetal Crosshair: 25 ถ้าเป้าหมายกระทำการ ทีมศัตรูโดน 40','Emperer’s Judgment: เป้าหมายทำอะไร Ben Beckman ไม่ได้ และโดน 50% ของดาเมจที่เขาทำ','แก้บั๊ก: โจมตีปกติไม่ทำดาเมจ (ทุกตัวละคร)','แก้บั๊ก: การ์ดสกิล Smoker ขึ้นเป็น Smoke Star','แก้บั๊ก: การ์ดสกิล Arlong ใช้ท่าตามชื่อการ์ดเสมอ แม้มีข้อมูลเก่าบันทึกไว้','ตั้งท่าโจมตีปกติตามการ์ด: Jaw Cracker 30 (Arlong) / Cloud Burst 25 (Smoker)']},
  {v:'opcu.v.2.16',d:'1 ม.ค. 2027',t:'ปรับปรุง Smoker / Arlong และร้านค้า',items:['Smoker ที่หายตัวอยู่ แตะเพื่อโจมตีได้','Annihilation: ถ้าโจมตี จะหลุดจากการหายตัวจนจบเทิร์นถัดไปของศัตรู','Smoke Barier: ครอบคลุมตัว Smoker ด้วย','Charge of Darkness: ระหว่างชาร์จ โจมตีและใช้การ์ดสกิลได้ปกติ','ซื้อกล่องได้ไม่จำกัดจำนวน (จากเดิมสูงสุด 99)','เพิ่มปุ่มสุ่มกล่องทีละ 50 ครั้ง']},
  {v:'opcu.v.2.15',d:'1 ม.ค. 2027',t:'ตัวละครใหม่: Arlong',items:['Bloodthirt (พาสซีฟ): โจมตีปกติแรง 2 เท่าใส่ศัตรูที่ HP น้อยกว่า Arlong','Shark Blitz · Aqua Chasher: เทิร์นนี้โจมตีปกติ ×2 และเป้าหมายติด Wound (โดนดาเมจเพิ่ม 25) 2 เทิร์นศัตรู','Shark Blitz · Ocean Predator: ศัตรูที่ HP น้อยกว่า โดน 25 และ Freeze','Shark Tooth · Charge of Darkness: ชาร์จ 2 เทิร์นตัวเอง (ระหว่างชาร์จโจมตีและใช้การ์ดได้ปกติ) โจมตีด้านหน้า 250 ฆ่าได้ฮีล 250','Shark Tooth · Blue Sea Massecre: ศัตรู 2 ตัว ใช้การ์ดสกิลไม่ได้ 2 เทิร์น','Saw Tooth Execution: ศัตรู HP สูงสุดติด Wound โดน 40 ทุกเทิร์น และ Arlong ฮีลตามดาเมจ']},
  {v:'opcu.v.2.14',d:'1 ม.ค. 2027',t:'กล่องใหม่: Japan Omori Box',items:['ราคา 7,000 เบรี · ขายถึง 4 ม.ค. 2027 เวลา 23:59','สกิน Omori: Kaido, Catarina Devon, Shiryu, Jesus Burgess (ใบละ 0.15%)','Slot Ticket, Double Coin, Golden Scraps, Silver Scraps หรือเงิน 100-400 เบรี']},
